@@ -1,0 +1,3030 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e1a13">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>⚽축구⚽</title>
+<script>
+/* ---- 자동 업데이트 부트스트랩 ----
+   앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
+   그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
+var FC_EMBEDDED_VERSION = '1.0.1';
+var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
+(function () {
+  function cmp(a, b) {
+    a = String(a).split('.'); b = String(b).split('.');
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      var x = parseInt(a[i], 10) || 0, y = parseInt(b[i], 10) || 0;
+      if (x !== y) return x > y ? 1 : -1;
+    }
+    return 0;
+  }
+  try {
+    if (FC_FROM_UPDATE) return;                         // 이미 업데이트 파일로 실행 중이면 그대로 진행
+    var v = localStorage.getItem('fc27_upd_ver'), h = localStorage.getItem('fc27_upd_html');
+    if (!v || !h) return;
+    if (cmp(v, FC_EMBEDDED_VERSION) <= 0) {            // 앱(APK)이 더 새롭거나 같으면 저장해 둔 업데이트는 버린다
+      localStorage.removeItem('fc27_upd_ver'); localStorage.removeItem('fc27_upd_html'); return;
+    }
+    var tries = parseInt(localStorage.getItem('fc27_upd_tries'), 10) || 0;
+    if (tries >= 1) {                                   // 지난번 업데이트 파일이 정상 시작을 못 했으면 내장 버전으로 복구
+      localStorage.setItem('fc27_upd_bad', v);           // 시작에 실패한 버전은 자동으로 다시 받지 않는다
+      localStorage.removeItem('fc27_upd_ver'); localStorage.removeItem('fc27_upd_html'); localStorage.setItem('fc27_upd_tries', '0'); return;
+    }
+    localStorage.setItem('fc27_upd_tries', String(tries + 1));
+    window.__fcSwapPending = true;                       // 내장 본체 스크립트가 같이 실행되지 않도록 표시
+    document.open(); document.write(h); document.close();
+  } catch (e) { /* 저장소를 못 쓰면 내장 버전 그대로 실행 */ }
+})();
+</script>
+<link rel="stylesheet" href="fonts/black-han-sans/400.css">
+<link rel="stylesheet" href="fonts/noto-sans-kr/500.css">
+<link rel="stylesheet" href="fonts/noto-sans-kr/800.css">
+<style>
+/* Layout: scoreboard on top, one-screen pitch in the middle, thumb controls (stick left, shoot right) at the bottom */
+:root {
+  color-scheme: dark;
+  --bg: #0e1a13;
+  --panel: #19291f;
+  --ink: #f2f7f1;
+  --muted: #9bb4a3;
+  --me: #2f80fa;
+  --foe: #f0553f;
+  --gold: #ffd23f;
+  --font-display: 'Black Han Sans', 'Noto Sans KR', system-ui, sans-serif;
+  --font-body: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+}
+/* .overlay sets display:flex, which would otherwise override the hidden attribute */
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overscroll-behavior: none;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#app {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: max(8px, env(safe-area-inset-top, var(--safe-area-inset-top, 0px)));
+  padding-bottom: max(8px, env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px)));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  touch-action: none;
+}
+#hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.team { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.team.foe { justify-content: flex-end; }
+.team b { font-family: var(--font-display); font-weight: 400; font-size: 36px; line-height: 1; font-variant-numeric: tabular-nums; }
+.team .lbl { font-size: 13px; font-weight: 800; color: var(--muted); }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; }
+.me .dot { background: var(--me); }
+.foe .dot { background: var(--foe); }
+#clock {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  background: var(--panel);
+  padding: 4px 14px;
+  border-radius: 999px;
+}
+#clock.low { color: var(--gold); }
+#stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#cv { display: block; border-radius: 12px; }
+#toast {
+  position: absolute;
+  left: 0; right: 0; top: 40%;
+  text-align: center;
+  pointer-events: none;
+  animation: pop .35s ease-out;
+}
+#toast strong { display: block; font-family: var(--font-display); font-weight: 400; font-size: 60px; line-height: 1; color: var(--gold); text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+#toast span { display: block; margin-top: 6px; font-weight: 800; font-size: 15px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+#warn {
+  position: absolute;
+  left: 50%; top: 8px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(240, 85, 63, .92);
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+  background: rgba(9, 18, 12, .88);
+  border-radius: 12px;
+}
+.overlay h1, .overlay h2 { margin: 0; font-family: var(--font-display); font-weight: 400; line-height: 1.05; }
+.overlay h1 { font-size: 46px; }
+.overlay h2 { font-size: 52px; color: var(--gold); }
+.overlay p { margin: 0; max-width: 32ch; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.big-score { font-family: var(--font-display); font-size: 40px; font-variant-numeric: tabular-nums; }
+.btns { display: flex; flex-direction: column; gap: 10px; width: min(240px, 100%); }
+.btn {
+  font: 800 17px var(--font-body);
+  color: var(--ink);
+  background: var(--panel);
+  border: 2px solid rgba(255, 255, 255, .18);
+  border-radius: 14px;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+.btn:active { transform: scale(.97); }
+.btn:focus-visible, #kick:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.btn.primary { background: var(--gold); color: #1c1600; border-color: var(--gold); }
+.btn small { display: block; margin-top: 2px; font-weight: 500; font-size: 12px; opacity: .75; }
+.keys { font-size: 12px; color: var(--muted); }
+#controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: clamp(132px, 22vh, 176px);
+  padding-inline: 4px;
+  touch-action: none;
+}
+#pad {
+  position: relative;
+  flex: none;
+  width: 136px; height: 136px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .07);
+  border: 2px solid rgba(255, 255, 255, .2);
+  touch-action: none;
+}
+#knob {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: var(--me);
+  border: 3px solid rgba(255, 255, 255, .85);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#kick {
+  width: 108px; height: 108px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, .25);
+  background: #34463a;
+  color: var(--ink);
+  font: 400 30px var(--font-display);
+  touch-action: none;
+  cursor: pointer;
+  transition: background .08s, color .08s;
+  padding: 0;
+}
+#kick.ready { background: var(--gold); color: #1c1600; border-color: #fff; }
+#kick:active { transform: scale(.94); }
+@media (prefers-reduced-motion: reduce) { #toast { animation: none; } }
+
+/* FC27 menu and collection UI */
+#menu { padding-top: 74px; box-sizing: border-box; }
+.menu-topbar {
+  position: absolute; top: 14px; left: 14px; right: 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.menu-side { display: flex; align-items: center; gap: 7px; }
+.menu-col { flex-direction: column; align-items: flex-start; }
+.menu-right { align-items: flex-end; }
+button.coin-pill { cursor: pointer; }
+.menu-row { display: flex; align-items: center; gap: 7px; }
+.mini-btn, .coin-pill {
+  border: 1px solid rgba(255,255,255,.22); border-radius: 12px;
+  background: #24392b; color: var(--ink); padding: 9px 11px;
+  font: 800 13px var(--font-body);
+}
+.mini-btn { cursor: pointer; }
+.coin-pill { color: var(--gold); white-space: nowrap; }
+#menu h1 { font-size: 54px; letter-spacing: .5px; }
+#menu .btns { margin-top: 8px; }
+.modal-screen {
+  position: fixed; inset: 0; z-index: 50; display: flex;
+  align-items: center; justify-content: center; padding: 18px;
+  box-sizing: border-box; background: rgba(4,10,6,.94);
+}
+.modal-card {
+  width: min(520px, 100%); max-height: 92%; overflow: auto;
+  background: #19291f; border: 1px solid rgba(255,255,255,.16);
+  border-radius: 18px; padding: 18px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 12px; text-align: center;
+}
+.modal-card h2 { margin: 0; color: var(--gold); font: 400 30px var(--font-display); }
+.modal-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.modal-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.modal-actions .btn { flex: 1; min-width: 110px; }
+.roster-list { display: grid; grid-template-columns: 1fr; gap: 8px; text-align: left; }
+.player-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #22372a; border: 1px solid rgba(255,255,255,.12);
+  border-radius: 12px; padding: 10px;
+}
+.player-card.selected { border: 2px solid var(--gold); }
+.player-info { min-width: 0; }
+.player-info b { display: block; font-size: 14px; }
+.player-info small { white-space: pre-line; display: block; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.player-count { color: var(--gold); font-size: 12px; white-space: nowrap; }
+.player-card button { background: #344b3a; border: 0; color: white; border-radius: 9px; padding: 8px 10px; font-weight: 800; }
+
+.win-card { width: min(640px, 100%); }
+.win-bar { position: relative; height: 10px; border-radius: 99px; background: #22372a; border: 1px solid rgba(255,255,255,.15); overflow: hidden; }
+.win-fill { height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ffb300); transition: width .3s; }
+.win-nodes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.win-node { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 6px; border-radius: 12px; background: #22372a; border: 1px solid rgba(255,255,255,.12); }
+.win-node.done { border-color: var(--gold); }
+.win-node .win-n { font: 400 24px var(--font-display); color: var(--gold); }
+.win-node .win-name { font-weight: 800; font-size: 14px; }
+.win-node small { color: var(--muted); font-size: 11px; line-height: 1.4; text-align: center; }
+.win-node .btn { width: 100%; padding: 8px 6px; font-size: 14px; }
+.win-stats { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 12px; background: #22372a; border: 1px solid rgba(255,255,255,.12); }
+.win-stats b { color: var(--gold); font-size: 17px; }
+.win-stats span { color: var(--muted); font-size: 12px; }
+.shop-list { display: grid; gap: 10px; width: 100%; text-align: left; }
+.shop-card { display: grid; grid-template-columns: 58px minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 10px; border-radius: 13px; border: 1px solid rgba(255,255,255,.18); background: linear-gradient(135deg,#263c30,#17281f); }
+.shop-avatar { width: 54px; height: 64px; border: 2px solid var(--gold); border-radius: 9px; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%,#d8b47a 0 13%,transparent 14%), linear-gradient(90deg,transparent 35%,#e7e9e5 36% 64%,transparent 65%); color: #172016; font-size: 22px; font-weight: 900; }
+.shop-info { min-width: 0; }
+.shop-info b { display: block; font-size: 15px; color: var(--gold); }
+.shop-info small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.shop-card .btn { min-width: 78px; padding: 8px 9px; font-size: 12px; }
+
+.gacha-result { font-size: 16px; font-weight: 800; color: var(--gold); line-height: 1.6; }
+/* ---- 1vs1 (실시간 1대1, 가로 화면) ---- */
+#pad2 { position: relative; flex: none; width: 136px; height: 136px; border-radius: 50%; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.2); touch-action: none; }
+#knob2 { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; border-radius: 50%; background: var(--foe); border: 3px solid rgba(255,255,255,.85); transform: translate(-50%, -50%); pointer-events: none; }
+#kick2 { width: 108px; height: 108px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); background: #34463a; color: var(--ink); font: 400 30px var(--font-display); touch-action: none; cursor: pointer; padding: 0; }
+#kick2.ready { background: var(--foe); color: #fff; border-color: #fff; }
+body #app { position: relative; padding-top: 4px; padding-bottom: 4px; }
+body #controls { position: absolute; inset: 0; height: auto; padding: 0; pointer-events: none; display: block; }
+body #controls > * { position: absolute; pointer-events: auto; opacity: .88; }
+body #pad, body #pad2 { width: 104px; height: 104px; bottom: 10px; }
+body #knob, body #knob2 { width: 44px; height: 44px; }
+body #kick, body #kick2 { width: 74px; height: 74px; font-size: 22px; bottom: 124px; }
+body #pad, body #kick { left: max(12px, env(safe-area-inset-left, 0px)); }
+body #pad2, body #kick2 { right: max(12px, env(safe-area-inset-right, 0px)); }
+/* 오른쪽 플레이 설정에서는 이동 패드와 슛 버튼의 위치를 좌우 반전 */
+body.player-right:not(.pvp) #pad { left: auto; right: max(12px, env(safe-area-inset-right, 0px)); }
+body.player-right:not(.pvp) #kick { left: max(12px, env(safe-area-inset-left, 0px)); right: auto; }
+body #kick, body #kick2 { margin-inline: 15px; }
+body #hud { padding-inline: 8px; }
+#clockWrap { display: flex; align-items: center; gap: 8px; }
+.hud-btn { font: 800 13px var(--font-body); color: var(--ink); background: var(--panel); border: 2px solid rgba(255,255,255,.2); border-radius: 999px; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
+.hud-btn:active { transform: scale(.95); }
+#exitBtn { background: var(--foe); border-color: #fff; }
+@media (max-height: 375px) {
+  .mode-row .btn { padding: 2px 12px; font-size: 13px; }
+  .menu-right .coin-pill, .menu-right .mini-btn { padding: 4px 9px; font-size: 12px; }
+  .menu-right { gap: 3px; }
+  .menu-topbar { top: 6px; }
+}
+body #speedBtn { left: 50%; transform: translateX(-50%); bottom: 10px; font: 800 14px var(--font-body); color: var(--ink); background: var(--panel); border: 2px solid rgba(255,255,255,.3); border-radius: 999px; padding: 8px 16px; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+body #speedBtn.on { background: var(--gold); color: #1c1600; border-color: #fff; }
+body #speedBtn:active { transform: translateX(-50%) scale(.95); }
+/* 메뉴·팝업도 가로 화면에 맞게 */
+#menu { padding-top: 56px; gap: 8px; }
+#menu h1 { font-size: 40px; }
+#menu h1 { position: absolute; left: 6%; top: 50%; transform: translateY(-50%); font-size: 46px; text-align: left; }
+.mode-list { position: absolute; right: max(14px, env(safe-area-inset-right, 0px)); bottom: 10px; display: flex; flex-direction: column; gap: 7px; align-items: flex-end; }
+#updateBanner { position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); bottom: 56px; background: var(--gold); color: #1c1600; border-color: #fff; }
+#openSettings { position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); bottom: 14px; }
+.mode-row { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.mode-row .reward { font-size: 12px; font-weight: 800; color: var(--gold); text-align: right; white-space: nowrap; }
+.mode-row .btn { width: 140px; padding: 4px 12px; font-size: 14px; }
+.mode-list { gap: 3px; }
+.menu-right { gap: 5px; }
+.menu-right .coin-pill, .menu-right .mini-btn { padding: 6px 10px; }
+#end { gap: 8px; }
+#end .btns { flex-direction: row; width: min(420px, 100%); }
+#end .btns .btn { flex: 1; }
+#end h2 { font-size: 40px; }
+.modal-card { max-height: 96%; }
+@media (orientation: portrait) {
+  /* 세로로 들고 있으면 화면 전체를 가로로 돌려서 보여준다 (세로모드 설정이 켜진 일반 경기는 제외) */
+  body:not(.vmode) #app { position: fixed; top: 0; left: 100%; width: 100vh; width: 100dvh; height: 100vw; height: 100dvw; transform-origin: 0 0; transform: rotate(90deg); }
+}
+/* ---- 세로모드: 경기장을 세로로 (내 선수는 아래, 조이스틱 왼쪽 아래 · 슛 오른쪽 아래) ---- */
+body.vmode.inmatch #stage { margin-bottom: 142px; }
+body.vmode:not(.pvp) #pad { width: 116px; height: 116px; bottom: 14px; left: max(16px, env(safe-area-inset-left, 0px)) !important; right: auto !important; }
+body.vmode:not(.pvp) #knob { width: 48px; height: 48px; }
+body.vmode:not(.pvp) #kick { width: 92px; height: 92px; font-size: 28px; bottom: 26px; margin-inline: 0; left: auto !important; right: max(16px, env(safe-area-inset-right, 0px)) !important; }
+body.vmode #speedBtn { bottom: 14px; }
+body.vmode #clockWrap { gap: 4px; }
+body.vmode .hud-btn { padding: 4px 8px; font-size: 12px; }
+body.vmode .team .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 64px; }
+body.vmode #menu { padding-top: 74px; }
+body.vmode #menu h1 { position: static; transform: none; text-align: center; font-size: 44px; }
+body.vmode .mode-list { position: static; align-items: stretch; width: min(380px, 100%); gap: 8px; margin-top: 8px; }
+body.vmode .mode-row { justify-content: space-between; }
+body.vmode .mode-row .reward { flex: 1; text-align: left; white-space: normal; font-size: 11px; }
+body.vmode .mode-row .btn { width: 108px; padding: 8px 10px; font-size: 15px; }
+#upgradeScreen .modal-card > *, #rosterScreen .modal-card > * { flex: none; }
+#upgradeScreen .modal-card { overflow-y: auto; }
+body.vmode #openSettings { left: 14px; bottom: 14px; }
+body.vmode #updateBanner { bottom: 56px; }
+#menu h1 { top: auto; bottom: 66px; transform: none; }
+.menu-topbar { align-items: flex-start; }
+@media (max-height: 430px) {
+  .mode-row .btn { padding: 1px 12px; font-size: 13px; line-height: 1.25; }
+  .mode-list { gap: 2px; bottom: 6px; }
+  .mode-row .reward { font-size: 11px; }
+  .menu-right { gap: 3px; }
+  .menu-right .coin-pill, .menu-right .mini-btn { padding: 4px 9px; font-size: 12px; }
+}
+/* 1vs1 봇전: 선수 고르기 + 관전 */
+#botScreen .modal-card { width: min(1040px, 100%); height: 96%; overflow: hidden; gap: 8px; padding: 12px 16px; }
+#botScreen .modal-card h2 { font-size: 26px; }
+.bot-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1 1 auto; min-height: 0; }
+.bot-col { display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 8px; }
+.bot-col h3 { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--gold); font-size: 16px; }
+.bot-dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; display: inline-block; }
+.bot-search { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.22); background: #22372a; color: var(--ink); font: 800 13px var(--font-body); }
+.bot-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; overflow-y: auto; flex: 1 1 auto; min-height: 0; align-content: start; text-align: left; }
+.bot-pick { text-align: left; background: #22372a; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 7px 9px; color: var(--ink); cursor: pointer; font-family: var(--font-body); }
+.bot-pick b { display: block; font-size: 13px; }
+.bot-pick small { display: block; color: var(--muted); font-size: 10px; line-height: 1.35; margin-top: 2px; }
+.bot-pick.sel { border: 2px solid var(--gold); background: #2c4a35; }
+#botScreen .gacha-result { font-size: 14px; line-height: 1.3; }
+@media (max-height: 430px) { #botScreen .modal-card > p { display: none; } #botScreen .modal-card h2 { font-size: 22px; } }
+body.vmode #botScreen .bot-cols { grid-template-columns: 1fr; overflow-y: auto; }
+body.vmode #botScreen .bot-col { min-height: 260px; }
+/* 봇전 관전 중에는 조종 버튼 숨김 (2배속 버튼은 유지) */
+body.botmode #pad, body.botmode #kick, body.botmode #pad2, body.botmode #kick2 { display: none !important; }
+/* ---- UI 정리 ---- */
+.menu-side.menu-col:not(.menu-right) .mini-btn { min-width: 96px; text-align: left; }
+.menu-right .coin-pill, .menu-right .mini-btn { border-radius: 10px; }
+.mini-btn:active, .coin-pill:active { transform: scale(.96); }
+.mode-list { gap: 4px; }
+.mode-row { padding: 2px 4px 2px 10px; border-radius: 12px; background: rgba(255,255,255,.04); }
+.mode-row .reward { font-weight: 500; font-size: 11px; color: var(--muted); }
+.mode-row .btn { width: 124px; border-radius: 10px; }
+.mode-row .btn.primary { box-shadow: 0 0 0 2px rgba(255,210,63,.25); }
+.modal-card { border-radius: 16px; gap: 10px; }
+.modal-card h2 { letter-spacing: .5px; }
+.modal-actions .btn, .modal-card > .btn { border-radius: 10px; }
+.player-card, .shop-card, .bot-pick { transition: border-color .12s, background .12s; }
+.bot-pick:active, .player-card button:active { transform: scale(.97); }
+.bot-pick small, .player-info small { opacity: .9; }
+#botScreen .modal-card { border-radius: 16px; }
+.bot-col { background: rgba(255,255,255,.03); }
+/* 선수단: 카드(동그라미 아바타 + 내용) 격자 */
+#rosterScreen .modal-card { width: min(920px, 100%); }
+#rosterList { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#rosterList .player-card { flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 10px 8px; }
+#rosterList .player-info b { font-size: 13px; }
+#rosterList .player-info small { font-size: 10px; line-height: 1.35; }
+#rosterList .player-info { width: 100%; }
+#rosterList .player-card button { width: 100%; }
+/* 강화 · 아이템 장착 화면도 선수단처럼 카드 격자 */
+#upgradeScreen .modal-card { width: min(920px, 100%); }
+#upgList, #eqList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#upgList .player-card, #eqList .player-card { flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 10px 8px; }
+#upgList .player-info, #eqList .player-info { width: 100%; }
+#upgList .player-info b, #eqList .player-info b { font-size: 13px; }
+#upgList .player-card button, #eqList .player-card button { width: 100%; }
+.eq-items { display: grid; grid-template-columns: 1fr; gap: 8px; text-align: left; flex: 1; min-width: 0; }
+.eq-body { display: flex; gap: 10px; align-items: flex-start; }
+.eq-tabs { display: flex; flex-direction: column; gap: 6px; flex: 0 0 128px; }
+.eq-tabs .btn { padding: 9px 8px; font-size: 13px; text-align: left; }
+.upg-pane { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; align-items: start; text-align: left; }
+.upg-pane > p { grid-column: 1 / -1; text-align: center; }
+.upg-left, .upg-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.upg-left .roster-list { max-height: 46vh; overflow-y: auto; }
+/* 모든 팝업 탭: 오른쪽 위 X 버튼 (누르면 바로 닫힘) */
+.modal-x { position: sticky; top: 0; align-self: flex-end; flex: none; width: 34px; height: 34px; margin: 0 0 -44px 0; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); background: var(--foe); color: #fff; font: 800 16px var(--font-body); line-height: 1; cursor: pointer; z-index: 5; }
+.modal-x:active { transform: scale(.9); }
+.eq-now { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+/* 뽑기 탭 / 아이템 장착 칸 */
+.gpane { display: flex; flex-direction: column; gap: 10px; }
+.eq-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.eq-slot .eq-label { min-width: 118px; font-weight: 800; font-size: 13px; color: var(--ink); text-align: left; }
+.eq-slot .eq-note { color: var(--muted); font-size: 11px; }
+.eq-btn { border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: #2c4a35; color: var(--ink); padding: 6px 9px; font: 800 12px var(--font-body); cursor: pointer; }
+.eq-btn.on { border: 2px solid var(--gold); color: var(--gold); }
+.eq-btn:disabled { opacity: .4; cursor: default; }
+/* 1vs1: 조이스틱 1.4배 */
+body.pvp #pad, body.pvp #pad2 { width: 146px; height: 146px; }
+body.pvp #knob, body.pvp #knob2 { width: 62px; height: 62px; }
+body.pvp #kick, body.pvp #kick2 { bottom: 166px; }
+.roster-avatar { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--gold); display: grid; place-items: center; background: #2c4a35; color: var(--gold); font: 400 20px var(--font-display); }
+@media (max-width: 390px) {
+  #menu h1 { font-size: 46px; }
+  .mini-btn, .coin-pill { font-size: 11px; padding: 8px; }
+}
+
+
+/* ---- 폰 가로 화면(낮은 높이): UI 겹침 방지 ---- */
+#menu h1 { pointer-events: none; }
+@media (max-height: 430px) {
+  #menu h1 { left: 150px; top: 50%; bottom: auto; transform: translateY(-50%); font-size: 32px; white-space: nowrap; }
+  .menu-side.menu-col:not(.menu-right) { gap: 5px; }
+  .menu-side.menu-col:not(.menu-right) .mini-btn { padding: 6px 10px; }
+  .modal-screen { padding: 6px; }
+  .modal-card { padding: 8px 12px; gap: 5px; max-height: 98%; }
+  .modal-card h2 { font-size: 20px; }
+  .modal-card p { font-size: 11px; line-height: 1.3; }
+  .modal-actions { gap: 6px; }
+  .modal-actions .btn, .modal-card > .btn { padding: 6px 10px; font-size: 13px; min-width: 90px; }
+  .modal-card .coin-pill { padding: 4px 10px; font-size: 12px; }
+  .gacha-result { font-size: 13px; line-height: 1.3; }
+  .modal-x { width: 30px; height: 30px; margin-bottom: -38px; }
+  .shop-card { padding: 6px 8px; gap: 8px; }
+  .shop-avatar { width: 42px; height: 50px; font-size: 18px; }
+  .shop-info small { font-size: 10px; margin-top: 2px; }
+  .shop-card .btn { padding: 5px 8px; }
+  .win-stats { padding: 6px 8px; }
+  #rosterList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-height: 430px) and (max-width: 700px) {
+  #menu h1 { left: 120px; font-size: 26px; }
+  .mode-row .reward { font-size: 10px; }
+}
+
+/* ---- 쉬움/보통/어려움/보스전: 조이스틱 1.4배 (1vs1은 기존 1.4배 그대로) ---- */
+body:not(.pvp):not(.botmode) #pad { width: 146px; height: 146px; }
+body:not(.pvp):not(.botmode) #knob { width: 62px; height: 62px; }
+body:not(.pvp):not(.botmode) #kick { bottom: 166px; }
+body.vmode:not(.pvp):not(.botmode) #pad { width: 162px; height: 162px; }
+body.vmode:not(.pvp):not(.botmode) #knob { width: 67px; height: 67px; }
+body.vmode:not(.pvp):not(.botmode) #kick { bottom: 26px; }
+body.vmode.inmatch:not(.pvp):not(.botmode) #stage { margin-bottom: 184px; }
+
+/* ---- 아주 낮은 폰 가로 화면: 오른쪽 위(재화/승수)와 아래(모드 버튼) 겹침 방지 ---- */
+@media (max-height: 345px) {
+  #menu { padding-top: 40px; gap: 3px; }
+  .menu-right { gap: 2px; }
+  .menu-right .coin-pill, .menu-right .mini-btn { padding: 2px 8px; font-size: 11px; line-height: 1.2; }
+  .menu-right .menu-row { gap: 4px; }
+  #menu .btns { margin-top: 2px; gap: 3px; }
+  .mode-row { gap: 6px; padding: 0 4px 0 8px; }
+  .mode-row .btn { padding: 0 10px; font-size: 12px; line-height: 1.3; width: 112px; }
+  .mode-row .reward { font-size: 9px; }
+  .menu-side.menu-col:not(.menu-right) .mini-btn { padding: 4px 8px; font-size: 12px; min-width: 84px; }
+}
+@media (max-height: 345px) and (max-width: 600px) {
+  #menu h1 { font-size: 22px; left: 112px; }
+  .mode-row .reward { display: none; }
+}
+
+body.vk-open .modal-card { margin-bottom: 140px; }
+#vk button:active { filter: brightness(1.4); }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header id="hud">
+    <div class="team me"><span class="dot"></span><span class="lbl" id="meLbl">기본</span><b id="sMe">0</b></div>
+    <div id="clockWrap"><div id="clock">1:30</div><button class="hud-btn" id="pauseBtn" type="button" hidden>⏸ 일시정지</button><button class="hud-btn" id="exitBtn" type="button" hidden>나가기</button></div>
+    <div class="team foe"><b id="sFoe">0</b><span class="lbl" id="foeLbl">상대</span><span class="dot"></span></div>
+  </header>
+
+  <div id="stage">
+    <canvas id="cv" aria-label="축구 경기장"></canvas>
+    <div id="toast" hidden><strong id="toastMain"></strong><span id="toastSub"></span></div>
+    <div id="warn" hidden></div>
+
+    <div id="menu" class="overlay">
+      <div class="menu-topbar">
+        <div class="menu-side menu-col"><button class="mini-btn" id="openGacha" type="button">🎁 뽑기</button><button class="mini-btn" id="openSpecial" type="button">⭐ 특별뽑기</button><button class="mini-btn" id="openShop" type="button">🛒 상점</button><button class="mini-btn" id="openUpgrade" type="button">⚒ 강화</button></div>
+        <div class="menu-side menu-col menu-right">
+          <div class="menu-row"><span class="coin-pill"><span id="coinCount">0</span>원</span><button class="mini-btn" id="openRoster" type="button">선수단</button></div>
+          <div class="menu-row"><span class="coin-pill">🎫 손흥민 <span id="ticketPill">0</span> · 알레띠 <span id="alettiPill">0</span> · 카를로스 <span id="carlosPill">0</span></span></div>
+          <div class="menu-row"><button class="coin-pill" id="winPill" type="button">🏆 0승</button></div>
+        </div>
+      </div>
+      <h1>⚽축구⚽</h1>
+      <button class="mini-btn" id="openSettings" type="button">⚙ 설정</button>
+      <button class="mini-btn" id="updateBanner" type="button" hidden>🔔 새 버전 업데이트</button>
+      <div class="mode-list">
+        <div class="mode-row"><span class="reward">승리 시 100원 · 10% 손흥민카드팩 · +1승</span><button class="btn" type="button" data-level="easy">쉬움</button></div>
+        <div class="mode-row"><span class="reward">승리 시 300원 · 30% 손흥민카드팩 · +3승</span><button class="btn primary" type="button" data-level="normal">보통</button></div>
+        <div class="mode-row"><span class="reward">승리 시 500원 · 70% 손흥민카드팩 · +5승</span><button class="btn" type="button" data-level="hard">어려움</button></div>
+        <div class="mode-row"><span class="reward">승리 시 1000원 · 캐릭터뽑기권 100% · +5승</span><button class="btn" type="button" id="openBoss">보스전</button></div>
+        <div class="mode-row"><span class="reward">AI끼리 대결 · 양쪽 선수 직접 선택 · 보상 없음</span><button class="btn" type="button" id="openBot">1vs1 봇전</button></div>
+        <div class="mode-row"><span class="reward">보상 없음 · 둘이서 1대1</span><button class="btn" type="button" id="openDuel">1vs1</button></div>
+      </div>
+    </div>
+
+    <div id="gachaScreen" class="modal-screen" hidden>
+      <div class="modal-card">
+        <h2>뽑기</h2>
+        <div class="modal-actions">
+          <button class="btn primary" id="gTabPlayer" type="button">선수뽑기</button>
+          <button class="btn" id="gTabItem" type="button">아이템뽑기</button>
+        </div>
+        <div class="coin-pill">보유 금액: <span id="gachaCoins">0</span>원</div>
+        <div id="gPanePlayer" class="gpane">
+          <p>같은 선수도 제한 없이 모을 수 있어요.</p>
+        </div>
+        <div id="gPaneItem" class="gpane" hidden>
+          <div class="modal-actions">
+            <button class="btn primary" id="itTabSpeed" type="button">속도</button>
+            <button class="btn" id="itTabSave" type="button">선방율감소</button>
+            <button class="btn" id="itTabCurl" type="button">감차강화</button>
+            <button class="btn" id="itTabSpecial" type="button">전용</button>
+          </div>
+          <p id="itDesc"></p>
+          <div id="itInv" class="win-stats"></div>
+        </div>
+        <div id="gachaResult" class="gacha-result">원하는 뽑기를 선택하세요!</div>
+        <div class="modal-actions">
+          <button class="btn primary" id="pullOne" type="button">1회 뽑기 · 100원</button>
+          <button class="btn" id="pullTen" type="button">10회 뽑기 · 800원</button>
+        </div>
+        <button class="btn" id="closeGacha" type="button">닫기</button>
+      </div>
+    </div>
+
+    <div id="specialScreen" class="modal-screen" hidden>
+      <div class="modal-card">
+        <h2>특별 뽑기</h2>
+        <div class="modal-actions">
+          <button class="btn primary" id="spTabSon" type="button">손흥민</button>
+          <button class="btn" id="spTabAletti" type="button">알레띠</button>
+          <button class="btn" id="spTabCarlos" type="button">카를로스</button>
+        </div>
+        <p id="spDesc">손흥민 카드 뽑기! 경기에서 이기면 확률적으로 뽑기권을 얻어요.</p>
+        <div class="coin-pill" id="spSonPill">보유 손흥민뽑기카드: <span id="ticketCount">0</span>개</div>
+        <div class="coin-pill" id="spAlPill" hidden>보유 알레띠뽑기권: <span id="alettiCount">0</span>장</div>
+        <div class="coin-pill" id="spCarPill" hidden>보유 카를로스뽑기권: <span id="carlosCount">0</span>장</div>
+        <div id="specialResult" class="gacha-result">원하는 뽑기를 선택하세요!</div>
+        <div class="modal-actions">
+          <button class="btn primary" id="spPullOne" type="button">1회 뽑기 · 카드 1개</button>
+          <button class="btn" id="spPullTen" type="button">10회 뽑기 · 카드 10개</button>
+        </div>
+        <button class="btn" id="closeSpecial" type="button">닫기</button>
+      </div>
+    </div>
+
+    <div id="shopScreen" class="modal-screen" hidden>
+      <div class="modal-card">
+        <h2>선수 상점</h2>
+        <p>특별 선수는 한 번 구매하면 계속 보유할 수 있어요.</p>
+        <div class="coin-pill">보유 금액: <span id="shopCoins">0</span>원</div>
+        <div id="shopList" class="shop-list"></div>
+        <div id="shopResult" class="gacha-result" aria-live="polite"></div>
+        <button class="btn" id="closeShop" type="button">닫기</button>
+      </div>
+    </div>
+
+    <div id="upgradeScreen" class="modal-screen" hidden>
+      <div class="modal-card">
+        <h2>강화</h2>
+        <div class="modal-actions">
+          <button class="btn primary" id="upgTabUp" type="button">강화</button>
+          <button class="btn" id="upgTabItem" type="button">아이템 장착</button>
+        </div>
+        <div id="upgPaneItem" class="upg-pane" style="display:none">
+          <p>캐릭터를 고르고 아이템을 장착하세요. 캐릭터 1명당 아이템은 최대 1개만 장착할 수 있어요. (아이템은 뽑기에서 얻어요)</p>
+          <div class="upg-left">
+            <input id="eqSearch" type="search" placeholder="캐릭터 검색 (예: 메시, 알레띠)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#22372a;color:var(--ink);font:800 14px var(--font-body)">
+            <div id="eqList" class="roster-list"></div>
+          </div>
+          <div class="upg-right">
+            <div id="eqDetail" class="win-stats"></div>
+            <div id="eqResult" class="gacha-result" aria-live="polite"></div>
+          </div>
+        </div>
+        <div id="upgPaneUp" class="upg-pane">
+          <p>캐릭터를 고르고 최대 5강까지 강화하세요. 강화는 캐릭터마다 따로 적용돼요.</p>
+          <div class="upg-left">
+            <input id="upgSearch" type="search" placeholder="캐릭터 검색 (예: 메시, 알레띠)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#22372a;color:var(--ink);font:800 14px var(--font-body)">
+            <div id="upgList" class="roster-list"></div>
+          </div>
+          <div class="upg-right">
+            <div class="coin-pill">보유 금액: <span id="upgCoins">0</span>원</div>
+            <div id="upgDetail" class="win-stats"></div>
+            <div id="upgResult" class="gacha-result" aria-live="polite"></div>
+          </div>
+        </div>
+        <button class="btn" id="closeUpgrade" type="button">닫기</button>
+      </div>
+    </div>
+
+    <div id="botScreen" class="modal-screen" hidden>
+      <div class="modal-card bot-card-wrap">
+        <h2 id="botTitle">1vs1 봇전 선수 선택</h2>
+        <p id="botDesc">왼쪽 AI와 오른쪽 AI가 사용할 캐릭터를 각각 선택하세요. 모든 선수를 고를 수 있고, 두 선수를 고르면 경기를 관전할 수 있어요.</p>
+        <div class="bot-cols">
+          <div class="bot-col">
+            <h3><span class="bot-dot" style="background:#2f80fa"></span><span id="botH0">왼쪽 AI</span></h3>
+            <input id="botSearch0" class="bot-search" type="search" placeholder="선수 검색 (예: 메시, 알레띠)" autocomplete="off">
+            <div id="botList0" class="bot-list"></div>
+          </div>
+          <div class="bot-col">
+            <h3><span class="bot-dot" style="background:#f0553f"></span><span id="botH1">오른쪽 AI</span></h3>
+            <input id="botSearch1" class="bot-search" type="search" placeholder="선수 검색 (예: 메시, 알레띠)" autocomplete="off">
+            <div id="botList1" class="bot-list"></div>
+          </div>
+        </div>
+        <div id="botStatus" class="gacha-result">왼쪽과 오른쪽 AI의 캐릭터를 각각 선택하세요.</div>
+        <div class="modal-actions">
+          <button class="btn" id="botCancel" type="button">취소</button>
+          <button class="btn primary" id="botStart" type="button" disabled>AI 경기 시작</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="bossScreen" class="modal-screen" hidden>
+      <div class="modal-card">
+        <h2>보스전</h2>
+        <p>강력한 보스를 3골 먼저 넣어 이기면 큰 보상을 받아요.</p>
+        <div id="bossList" class="shop-list"></div>
+        <button class="btn" id="closeBoss" type="button">닫기</button>
+      </div>
+    </div>
+
+    <div id="winsScreen" class="modal-screen" hidden>
+      <div class="modal-card win-card">
+        <h2>승수 보상</h2>
+        <p>현재 <b id="winsNow">0</b>승 · 목표 승수를 채우면 선수를 받을 수 있어요.</p>
+        <div class="win-bar"><div class="win-fill" id="winFill"></div></div>
+        <div class="win-nodes" id="winNodes"></div>
+        <div id="winsResult" class="gacha-result" aria-live="polite"></div>
+        <button class="btn" id="closeWins" type="button">닫기</button>
+      </div>
+    </div>
+
+    <div id="settingsScreen" class="modal-screen" hidden>
+      <div class="modal-card">
+        <h2>플레이 설정</h2>
+        <p>경기장에서 내 선수가 표시될 쪽을 선택하세요.</p>
+        <div class="modal-actions">
+          <button class="btn" id="sideLeft" type="button">왼쪽에서 플레이</button>
+          <button class="btn" id="sideRight" type="button">오른쪽에서 플레이</button>
+        </div>
+        <p id="sideStatus" aria-live="polite"></p>
+        <p>화면 방향 · 세로모드를 켜면 쉬움/보통/어려움/보스전이 세로 화면으로 바뀌고 내 선수는 아래쪽에 고정돼요. (1vs1은 가로 유지)</p>
+        <div class="modal-actions">
+          <button class="btn" id="modeLandscape" type="button">가로모드</button>
+          <button class="btn" id="modePortrait" type="button">세로모드</button>
+        </div>
+        <p id="modeStatus" aria-live="polite"></p>
+        <p>현재 버전 <b id="appVersion">1.0.1</b></p>
+        <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
+        <p id="updateStatus" aria-live="polite"></p>
+        <button class="btn" id="closeSettings" type="button">닫기</button>
+      </div>
+    </div>
+
+    <div id="rosterScreen" class="modal-screen" hidden>
+      <div class="modal-card">
+        <h2>선수단</h2>
+        <p>사용할 선수를 선택하세요. 선택한 선수의 능력치가 경기에 적용됩니다.</p>
+        <input id="rosterSearch" type="search" placeholder="캐릭터 검색 (예: 메시, 알레띠)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#22372a;color:var(--ink);font:800 14px var(--font-body)">
+        <div id="rosterList" class="roster-list"></div>
+        <div id="winStats" class="win-stats"></div>
+        <button class="btn" id="closeRoster" type="button">닫기</button>
+      </div>
+    </div>
+
+    <div id="end" class="overlay" hidden>
+      <h2 id="endTitle">승리</h2>
+      <div class="big-score" id="endScore">0 : 0</div>
+      <p id="endNote"></p>
+      <div class="btns">
+        <button class="btn primary" type="button" id="again">다시 하기</button>
+        <button class="btn" type="button" id="toMenu">메뉴</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="controls" hidden>
+    <div id="pad"><div id="knob"></div></div>
+    <button id="speedBtn" type="button">⏩ 2배속</button>
+    <button id="kick" type="button">슛</button>
+    <button id="kick2" type="button" hidden>슛</button>
+    <div id="pad2" hidden><div id="knob2"></div></div>
+  </div>
+</div>
+
+<script>
+(async function () {
+  'use strict';
+  // 업데이트 파일로 화면을 바꾸는 중이면, 내장(옛) 버전의 본체는 실행하지 않고 멈춘다.
+  // (이 줄의 false 는 업데이트로 내려받을 때 true 로 바뀌어서, 새 파일의 본체만 실행된다)
+  const FC_IS_UPDATE_COPY = false;
+  if (window.__fcSwapPending && !FC_IS_UPDATE_COPY) return;
+
+  // 저장소: localStorage(동기, 주 저장소) + IndexedDB(보조 백업) 이중 저장.
+  // 핵심: localStorage는 IndexedDB 상태와 상관없이 "먼저, 동기적으로" 읽어서
+  // 완전히 껐다 켜도 데이터가 절대 비어 보이지 않게 한다.
+  const store = (() => {
+    const mem = Object.create(null);
+    const skipKey = (k) => String(k).indexOf('fc27_upd_') === 0;   // 업데이트 파일 자체는 백업·복구 대상이 아니다
+    let localOK = false;
+    let db = null;
+    try {
+      const k = '__fc27_test__';
+      window.localStorage.setItem(k, '1');
+      window.localStorage.removeItem(k);
+      localOK = true;
+    } catch (e) { localOK = false; }
+
+    // 1) localStorage를 즉시 메모리로 로드 (IndexedDB 실패/지연과 무관)
+    if (localOK) {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key != null && !skipKey(key)) mem[key] = localStorage.getItem(key);
+        }
+      } catch (e) { localOK = false; }
+    }
+
+    // 브라우저가 저장 공간을 임의로 지우지 못하게 요청 (지원하는 곳만)
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    } catch (e) { /* 무시 */ }
+
+    // 2) IndexedDB는 localStorage에 없는 키만 보충 (localStorage가 지워졌을 때 복구용)
+    const ready = new Promise(resolve => {
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      setTimeout(finish, 2000); // IndexedDB가 멈춰도 게임이 시작되도록
+      if (!('indexedDB' in window)) { finish(); return; }
+      try {
+        const req = window.indexedDB.open('fc27-persistent-save', 1);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv', { keyPath: 'key' });
+        };
+        req.onsuccess = () => {
+          db = req.result;
+          try {
+            const tx = db.transaction('kv', 'readonly');
+            const getAll = tx.objectStore('kv').getAll();
+            getAll.onsuccess = () => {
+              if (!done) {
+                for (const item of (getAll.result || [])) {
+                  if (!skipKey(item.key) && !(item.key in mem)) {
+                    mem[item.key] = String(item.value);
+                    try { if (localOK) window.localStorage.setItem(item.key, mem[item.key]); } catch (e) {}
+                  }
+                }
+              }
+              // 현재 메모리 내용을 IndexedDB에도 백업
+              try {
+                const tx2 = db.transaction('kv', 'readwrite');
+                const os2 = tx2.objectStore('kv');
+                for (const k in mem) if (!skipKey(k)) os2.put({ key: k, value: String(mem[k]) });
+              } catch (e) {}
+              finish();
+            };
+            getAll.onerror = () => finish();
+          } catch (e) { finish(); }
+        };
+        req.onerror = () => finish();
+        req.onblocked = () => finish();
+      } catch (e) { finish(); }
+    });
+
+    function persistIDB(key, value, remove = false) {
+      if (!db) return;
+      try {
+        const tx = db.transaction('kv', 'readwrite');
+        const os = tx.objectStore('kv');
+        if (remove) os.delete(key);
+        else os.put({ key, value: String(value) });
+      } catch (e) { /* 제한된 환경에서는 무시 */ }
+    }
+    return {
+      ready,
+      get(key, fallback) {
+        return key in mem ? mem[key] : fallback;
+      },
+      set(key, value) {
+        const v = String(value);
+        mem[key] = v;
+        try { if (localOK) window.localStorage.setItem(key, v); }
+        catch (e) { /* 용량 초과 등: 이번 키만 건너뜀 */ }
+        if (!skipKey(key)) persistIDB(key, v, false);
+      },
+      remove(key) {
+        delete mem[key];
+        try { if (localOK) window.localStorage.removeItem(key); }
+        catch (e) {}
+        persistIDB(key, null, true);
+      }
+    };
+  })();
+
+  // Wait until persistent data has been loaded before applying first-run defaults.
+  await store.ready;
+
+  // ---- Field and tuning -------------------------------------------------
+  const W = 360, H = 560, PAD = 20, NET = 18;
+  const GOAL_W = 112, GOAL_L = (W - GOAL_W) / 2, GOAL_R = GOAL_L + GOAL_W;
+  const PSPEED = 158, PKICK = 440, MAXB = 560, MATCH = 90;
+  // 카를로스 보스전 보스 능력치: 이동 1.4배 · 슛 속도 1.45배 · 슛 거리 1.3배 · 내 골키퍼 선방율 -40%p
+  const BOSS_STAT = { speed: 1.4, shot: 1.45, distance: 1.3, saveCut: 0.40 };
+  const BOSS_DRAG = 1.15 / BOSS_STAT.distance;
+  const SAVE = { 0: 0.65, 1: 0.65 }; // chance a keeper stops an on-target shot (0 = my keeper, 1 = the opponent's) - same for both
+  const STUN = 0.6;                 // seconds a player is stunned after losing the ball
+  const FR = 13 * 2 / 3;            // field player radius (two thirds of the old size)
+  const DIFF = {
+    easy:   { speed: 100, accel: 5, err: 0.32, power: 330, delay: 0.65, steal: 0.30 },
+    normal: { speed: 128, accel: 7, err: 0.18, power: 390, delay: 0.38, steal: 0.60 },
+    boss:   { speed: PSPEED * BOSS_STAT.speed, accel: 10, err: 0.04, power: PKICK * BOSS_STAT.shot, delay: 0.15, steal: 0.97 },
+    hard:   { speed: 152, accel: 9, err: 0.07, power: 440, delay: 0.22, steal: 0.90 }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  let scale = 1;
+
+  // ---- Players ----------------------------------------------------------
+  // team 0 = me (defends the bottom goal), team 1 = opponent (defends the top goal)
+  function mk(team, role, r) {
+    return { team: team, role: role, r: r, x: 0, y: 0, vx: 0, vy: 0, cd: 0, think: 0.3, stun: 0,
+             noGrab: 0, tackleT: 0, hold: 0, fdx: 0, fdy: team === 0 ? -1 : 1, save: false, decided: -1 };
+  }
+  const G0 = mk(0, 'gk', 14), M = mk(0, 'f', FR);
+  const G1 = mk(1, 'gk', 14), A = mk(1, 'f', FR);
+  const ALL = [G0, M, G1, A];
+  const B = { x: 0, y: 0, vx: 0, vy: 0, r: 8, rot: 0, passFor: null, passT: 0, drag: 1.15 };
+
+  // ---- State ------------------------------------------------------------
+  let state = 'menu';       // menu | goalkick | pk | playing | goal | over
+  let level = 'normal';
+  let score = [0, 0];
+  let timeLeft = MATCH;
+  let kickId = 0;           // changes whenever the ball is struck; goalkeepers decide once per strike
+  let holder = null;        // the field player the ball is stuck to (null = loose ball)
+  let gkTeam = 0, gkAge = 0, gkWait = 1.4;
+  let goalT = 0, conceded = 0;
+  let kickBuf = 0, kickBuf2 = 0;
+  let aim2X = 0, aim2Y = 0;
+  let pvp = false;          // 1vs1: 두 사람이 각자 조이스틱으로 조종
+  let botMode = false;      // 1vs1 봇전: 양쪽 모두 AI (관전)
+  let botChars = ['basic', 'basic'];   // 봇전 왼쪽(team 0) / 오른쪽(team 1) 캐릭터
+  let playerSide = store.get('fc27_player_side', 'left') === 'right' ? 'right' : 'left';
+  document.body.classList.toggle('player-right', playerSide === 'right');
+  let portraitMode = store.get('fc27_portrait', '0') === '1';   // 세로모드 설정 (1vs1은 항상 가로)
+  let inGame = false;       // 경기 화면일 때만 true (로비는 항상 가로)
+  const isV = () => portraitMode && inGame && !pvp && !botMode;
+  document.body.classList.toggle('vmode', isV());
+  let aimX = 0, aimY = 0;
+  let pkTeam = 0, pkAge = 0;          // penalty kick (always from the halfway line)
+  let cornerT = 0, cornerTeam = -1;   // how long one team has held the ball in a corner
+  let fx = [];
+  let toastTimer = null;
+  let shownSec = -1;
+  let clockT = 0;
+
+  // ---- FC27 collection / currency ---------------------------------------
+  const CHARACTERS = [
+    { id: 'basic', name: '기본', odds: 60, desc: '기본 능력치', shot: 1, speed: 1, saveCut: 0 },
+    { id: 'master', name: '축구달인', odds: 25, desc: '상대 골키퍼 선방율 -10%p', shot: 1, speed: 1, saveCut: 0.1 },
+    { id: 'artisan', name: '축구 장인', odds: 10, desc: '슛 속도 1.2배 · 상대 골키퍼 선방율 절반', shot: 1.2, speed: 1, saveHalf: true },
+    { id: 'oops', name: '호날두', pool: 'shop', odds: 0, desc: '이동 속도 1.6배 · 슛 속도 1.4배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -55%p · 감아차기 65% · 무회전 35%(필중) · 선방율 감소 아이템 장착 불가 · 호날두 전용 강화', shot: 1.4, speed: 1.6, distanceBoost: 1.55, saveCut: 0.55, curl: true, curlChance: 0.65, knuckleChance: 0.35 },
+    { id: 'goat', name: '메시', pool: 'shop', odds: 0, desc: '이동 속도 1.4배 · 슛 속도 1.25배 · 상대 골키퍼 선방율 -35%p · 감아차기 85% · 무회전 15%(필중)', shot: 1.25, speed: 1.4, saveCut: 0.35, curl: true, curlChance: 0.85, knuckleChance: 0.15 },
+    { id: 'haaland', name: '홀란드', pool: 'shop', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.25배 · 상대 골키퍼 선방율 -45%p', shot: 1.25, speed: 1.55, saveCut: 0.45 },
+    { id: 'kane', name: '해리 케인', pool: 'shop', odds: 0, desc: '이동 속도 1.45배 · 슛 속도 1.25배 · 공 거리 1.25배 · 상대 골키퍼 선방율 -35%p', shot: 1.25, speed: 1.45, distanceBoost: 1.25, saveCut: 0.35 },
+    { id: 'neymar', name: '네이마르', pool: 'shop', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.1배 · 감아차기 90%', shot: 1.1, speed: 1.55, saveCut: 0, curl: true, curlChance: 0.90 },
+    { id: 'salah', name: '살라', pool: 'shop', odds: 0, desc: '이동 속도 1.6배 · 슛 속도 1.2배 · 상대 골키퍼 선방율 -35%p', shot: 1.2, speed: 1.6, saveCut: 0.35 },
+    { id: 'bellingham', name: '벨링엄', pool: 'shop', odds: 0, desc: '이동 속도 1.4배 · 슛 속도 1.2배 · 상대 골키퍼 선방율 -30%p', shot: 1.2, speed: 1.4, saveCut: 0.30 },
+    { id: 'kdb', name: '데 브라위너', pool: 'shop', odds: 0, desc: '이동 속도 1.3배 · 슛 속도 1.35배 · 공 거리 1.5배 · 상대 골키퍼 선방율 -25%p', shot: 1.35, speed: 1.3, distanceBoost: 1.5, saveCut: 0.25 },
+    { id: 'leekangin', name: '이강인', pool: 'shop', odds: 0, desc: '이동 속도 1.4배 · 슛 속도 1.15배 · 상대 골키퍼 선방율 -20%p · 감아차기 85%', shot: 1.15, speed: 1.4, saveCut: 0.20, curl: true, curlChance: 0.85 },
+    { id: 'beckham', name: '베컴', pool: 'shop', odds: 0, desc: '이동 속도 1.2배 · 슛 속도 1.2배 · 공 거리 1.4배 · 감아차기 100%', shot: 1.2, speed: 1.2, distanceBoost: 1.4, saveCut: 0, curl: true, curlChance: 1 },
+    { id: 'zidane', name: '지단', pool: 'shop', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.15배 · 상대 골키퍼 선방율 -20%p · 감아차기 100%', shot: 1.15, speed: 1.5, saveCut: 0.20, curl: true, curlChance: 1 },
+    { id: 'maradona', name: '마라도나', pool: 'shop', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.2배 · 상대 골키퍼 선방율 -20%p · 감아차기 70% · 무회전 30%(필중)', shot: 1.2, speed: 1.5, saveCut: 0.20, curl: true, curlChance: 0.70, knuckleChance: 0.30 },
+    { id: 'ronaldinho', name: '호나우지뉴', pool: 'shop', odds: 0, desc: '이동 속도 1.35배 · 슛 속도 1.2배 · 상대 골키퍼 선방율 -25%p · 감아차기 50% · 무회전 50%(필중)', shot: 1.2, speed: 1.35, saveCut: 0.25, curl: true, curlChance: 0.50, knuckleChance: 0.50 },
+    { id: 'kimminjae', name: '김민재', pool: 'shop', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.0배', shot: 1, speed: 1.5, saveCut: 0 },
+    { id: 'ramen', name: '라민야말', odds: 4, desc: '이동 속도 1.2배 · 슛 속도 1.05배 · 감아차기 90% · 무회전 10%(필중)', shot: 1.05, speed: 1.2, saveCut: 0, curl: true, curlChance: 0.90, knuckleChance: 0.10 },
+    { id: 'mbappe', name: '음바페', odds: 1, desc: '이동 속도 1.75배 · 슛 속도 1.2배 · 슛 거리 1.5배 · 상대 골키퍼 선방율 -20%p · 감아차기 95% · 무회전 5%(필중)', shot: 1.2, speed: 1.75, distanceBoost: 1.5, saveCut: 0.20, curl: true, curlChance: 0.95, knuckleChance: 0.05 },
+    { id: 'ivan', name: '이반 페리시치', pool: 'reward', odds: 0, desc: '이동 속도 1.3배 · 슛 속도 1.1배', shot: 1.1, speed: 1.3, saveCut: 0 },
+    { id: 'kaka', name: '카카', pool: 'reward', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.15배', shot: 1.15, speed: 1.55, saveCut: 0 },
+    { id: 'pele', name: '펠레', pool: 'reward', odds: 0, desc: '이동 속도 1.3배 · 슛 속도 1.3배 · 상대 골키퍼 선방율 -30%p', shot: 1.3, speed: 1.3, saveCut: 0.30 },
+    { id: 'carlos', name: '카를로스', pool: 'boss', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.5배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -30%p · 필중슛 35%(빨간 직선, 무조건 골) · 감아차기 60% · UFO 5%(주황, 무조건 골)', shot: 1.5, speed: 1.55, distanceBoost: 1.55, saveCut: 0.30, shotMix: { sure: 0.35, curl: 0.60, ufo: 0.05 } },
+    { id: 'knucklemaster', name: '무회전 장인', pool: 'shop', odds: 0, desc: '기본 능력치 · 무회전 15%(필중) · 강화할 때마다 무회전 +5%', shot: 1, speed: 1, saveCut: 0, knuckleChance: 0.15, upgKnuckle: true },
+    { id: 'griezmann', name: '그리즈만', pool: 'aletti', odds: 5, desc: '이동 속도 1.45배 · 슛 속도 1.3배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -35%p · 감아차기 100%', shot: 1.3, speed: 1.45, distanceBoost: 1.3, saveCut: 0.35, curl: true, curlChance: 1 },
+    { id: 'forlan', name: '디에고 포를란', pool: 'aletti', odds: 4, desc: '이동 속도 1.35배 · 슛 속도 1.25배 · 슛 거리 1.2배 · 상대 골키퍼 선방율 -30%p · 감아차기 85% · 무회전 15%(필중)', shot: 1.25, speed: 1.35, distanceBoost: 1.2, saveCut: 0.3, curl: true, curlChance: 0.85, knuckleChance: 0.15 },
+    { id: 'manolo', name: '마놀로 산체스', pool: 'aletti', odds: 8, desc: '이동 속도 1.35배 · 슛 속도 1.25배 · 슛 거리 1.1배 · 상대 골키퍼 선방율 -25%p · 감아차기 70%', shot: 1.25, speed: 1.35, distanceBoost: 1.1, saveCut: 0.25, curl: true, curlChance: 0.70 },
+    { id: 'aletileekangin', name: '알레띠 이강인', pool: 'aletti', odds: 12, desc: '이동 속도 1.4배 · 슛 속도 1.2배 · 슛 거리 1.1배 · 상대 골키퍼 선방율 -20%p · 감아차기 90% (일반 이강인보다 강해요)', shot: 1.2, speed: 1.4, distanceBoost: 1.1, saveCut: 0.20, curl: true, curlChance: 0.90 },
+    { id: 'juninho', name: '주니뉴 파울리스타', pool: 'aletti', odds: 15, desc: '이동 속도 1.35배 · 슛 속도 1.15배 · 슛 거리 1배 · 상대 골키퍼 선방율 -20%p · 감아차기 60%', shot: 1.15, speed: 1.35, distanceBoost: 1., saveCut: 0.20, curl: true, curlChance: 0.60 },
+    { id: 'joaofelix', name: '주앙 펠릭스', pool: 'aletti', odds: 17, desc: '이동 속도 1.4배 · 슛 속도 1.15배 · 상대 골키퍼 선방율 -15%p · 감아차기 50%', shot: 1.15, speed: 1.4, saveCut: 0.15, curl: true, curlChance: 0.50 },
+    { id: 'adrianlopez', name: '아드리안 로페스', pool: 'aletti', odds: 20, desc: '이동 속도 1.3배 · 슛 속도 1.1배 · 상대 골키퍼 선방율 -10%p', shot: 1.1, speed: 1.3, saveCut: 0.10 },
+    { id: 'galletti', name: '루시아노 갈레티', pool: 'aletti', odds: 19, desc: '이동 속도 1.25배 · 슛 속도 1.05배 · 상대 골키퍼 선방율 -5%p', shot: 1.05, speed: 1.25, saveCut: 0.05 },
+    { id: 'son', name: '소농민', pool: 'special', odds: 95, desc: '기본 능력치 · 감아차기 50% 확률', shot: 1, speed: 1, saveCut: 0, curl: true, curlChance: 0.5 },
+    { id: 'son2', name: '손흥민', pool: 'special', odds: 5, desc: '슛 속도 1.05배 · 이동 속도 1.5배 · 상대 선방율 -40%p · 감아차기', shot: 1.15, speed: 1.5, saveCut: 0.40, curl: true }
+  ];
+  // ---- 아이템 (뽑기로 얻고 강화 화면의 '아이템 장착'에서 캐릭터마다 칸별 1개씩 장착) ----
+  const ITEMS = {
+    s1: { slot: 'speed', short: '속도 +0.05', v: 0.05, odds: 70 },
+    s2: { slot: 'speed', short: '속도 +0.10', v: 0.10, odds: 20 },
+    s3: { slot: 'speed', short: '속도 +0.15', v: 0.15, odds: 10 },
+    v1: { slot: 'save', short: '선방율 -5%p', v: 0.05, odds: 80 },
+    v2: { slot: 'save', short: '선방율 -10%p', v: 0.10, odds: 20 },
+    c1: { slot: 'curl', short: '감차강화 I (슛 1.1배 · 꺾임 1.1배)', spd: 1.1, bend: 1.1, odds: 80 },
+    c2: { slot: 'curl', short: '감차강화 II (슛 1.2배 · 꺾임 1.3배)', spd: 1.2, bend: 1.3, odds: 20 },
+    sonp: { slot: 'only', short: '손흥민 전용', only: 'son2', owner: '손흥민', odds: 100 },
+    // 한정판: 이미 가진 사람만 계속 쓸 수 있고, 뽑기에서는 더 이상 나오지 않는다
+    griez: { slot: 'only', short: '그리즈만 전용 (한정판)', only: 'griezmann', owner: '그리즈만' },
+    c3: { slot: 'special', short: '감아차기 III (한정판)', spd: 1.3, bend: 1.2, cut: 0.05 },
+    fanta: { slot: 'special', short: '판타지스타 (한정판)', v: 0.15, spd: 1.2, bend: 1.3 }
+  };
+  const ITEM_KINDS = {
+    speed: { label: '속도', ids: ['s1', 's2', 's3'], price: 100, desc: '속도 아이템! 70% 이속 +0.05 · 20% 이속 +0.10 · 10% 이속 +0.15 (음바페는 장착 불가)' },
+    save: { label: '선방율감소', ids: ['v1', 'v2'], price: 100, desc: '상대 골키퍼 선방율 감소 아이템! 80% -5%p (호날두도 가능) · 20% -10%p (호날두 장착 불가)' },
+    curl: { label: '감차강화', ids: ['c1', 'c2'], price: 100, desc: '감아차기 강화! 80% 감아차기 슛속도 1.1배 · 꺾임 1.1배 / 20% 슛속도 1.2배 · 꺾임 1.3배' },
+    special: { label: '전용', ids: ['sonp'], price: 9000, desc: '손흥민 전용 아이템 (100%) · 장착하면 전성기 손흥민! 이속 1.6 · 슛 1.45 · 슛거리 1.3 · 선방율 -40%p · 감아차기 45% · 감아차기 v2(남색, 100% 득점) 50% · 무회전 5%(필중)' }
+  };
+  const EQ_SLOTS = ['speed', 'save', 'curl', 'special', 'only'];
+  const EQ_LABEL = { speed: '⚡ 속도', save: '🧤 선방율 감소', curl: '🌀 감차강화', special: '💎 한정판', only: '⭐ 전용' };
+  // 손흥민 전용 아이템 장착 시 (강화 0 기준) 손흥민 능력치
+  const GRIEZ_ITEM = { speed: 1.55, shot: 1.4, distanceBoost: 1.55, saveCut: 0.40, curl: true, curlChance: 0.50, ecurlChance: 0.50, knuckleChance: 0 };
+  const SON_ITEM = { speed: 1.6, shot: 1.45, distanceBoost: 1.3, saveCut: 0.40, curl: true, curlChance: 0.45, ecurlChance: 0.50, knuckleChance: 0.05 };
+  // 저장 데이터는 업데이트해도 절대 지우거나 초기화하지 않습니다.
+  // (처음 실행이라 저장값이 없을 때만 아래 기본값이 쓰입니다: 코인 0, 뽑기권 0, 기본 선수 1명)
+  let coins = Math.max(0, Number(store.get('fc27_coins', '0')) || 0);
+  let tickets = Math.max(0, Number(store.get('fc27_tickets', '0')) || 0);
+  let alettiTickets = Math.max(0, Number(store.get('fc27_aletti_tickets', '0')) || 0);   // 알레띠 뽑기권
+  let carlosTickets = Math.max(0, Number(store.get('fc27_carlos_tickets', '0')) || 0);   // 카를로스 뽑기권 (보스전 보상)
+  let items = {};   // 보유 아이템 개수 { s1: 2, ... }
+  try { items = JSON.parse(store.get('fc27_items', '{}')) || {}; } catch (e) { items = {}; }
+  if (typeof items !== 'object' || Array.isArray(items)) items = {};
+  let owned = {};
+  try { owned = JSON.parse(store.get('fc27_owned', '{"basic":1}')); } catch (e) { owned = { basic: 1 }; }
+  if (!owned || typeof owned !== 'object' || Array.isArray(owned)) owned = {};
+  owned.basic = Math.max(1, Number(owned.basic) || 0);
+  let selectedCharacter = store.get('fc27_selected', 'basic') || 'basic';
+  if (!owned[selectedCharacter]) selectedCharacter = 'basic';
+  store.set('fc27_selected', selectedCharacter);
+  store.set('fc27_coins', String(coins));
+  store.set('fc27_tickets', String(tickets));
+  store.set('fc27_owned', JSON.stringify(owned));
+  let rewardGranted = false;
+  // ---- 강화 (캐릭터별 최대 5강) ----
+  const UPG_COST = [1500, 1500, 1500, 1500, 1500];
+  const UPG_TEXT = ['이동 속도 +0.05', '슛 속도 +0.1', '상대 골키퍼 선방율 -5%p', '이동 속도 +0.05', '슛 속도 +0.05'];
+  const upgText = (ch, i) => (ch.id === 'oops' ? ['이동 속도 +0.05', '슛 속도 +0.05', '이동 속도 +0.05', '감아차기 휘는 정도 +0.03', '무회전 +5%'] : UPG_TEXT)[i];
+  let upgrades = {};
+  try { upgrades = JSON.parse(store.get('fc27_upgrades', '{}')) || {}; } catch (e) { upgrades = {}; }
+  if (typeof upgrades !== 'object' || Array.isArray(upgrades)) upgrades = {};
+  const upgLevel = (id) => Math.max(0, Math.min(5, Number(upgrades[id]) || 0));
+  let equips = {};   // 캐릭터별 장착 아이템 { 캐릭터id: { speed:'s1', save:null, curl:null, special:null } }
+  try { equips = JSON.parse(store.get('fc27_equips', '{}')) || {}; } catch (e) { equips = {}; }
+  if (typeof equips !== 'object' || Array.isArray(equips)) equips = {};
+  // 아이템은 캐릭터당 최대 1개만: 예전 저장 데이터에 여러 개가 있으면 첫 번째만 남긴다
+  for (const k in equips) {
+    const q = equips[k] || {}; if (k === 'oops') delete q.save;
+    if (q.special === 'griez' || q.special === 'sonp') { q.only = q.special; delete q.special; }   // 예전 저장 데이터: 전용 칸으로 이동
+    for (const s in q) if (q[s] && (!EQ_SLOTS.includes(s) || !ITEMS[q[s]])) delete q[s];   // 알 수 없는 아이템은 장착만 해제
+    const first = EQ_SLOTS.find(s => q[s]);
+    if (!first) { delete equips[k]; continue; }
+    if (k === 'son2' || k === 'griezmann') {   // 손흥민·그리즈만은 전용 아이템 + 다른 아이템 1개까지
+      const o = {}; if (q.only) o.only = q.only;
+      const other = ['speed', 'save', 'curl', 'special'].find(s => q[s]); if (other) o[other] = q[other];
+      equips[k] = o;
+    } else equips[k] = { [first]: q[first] };
+  }
+  const effCache = {};
+  // 손흥민 전용 아이템을 끼면 이름이 '전성기 손흥민'이 된다
+  function syncSonName() {
+    CHARACTERS.find(c => c.id === 'son2').name = (equips.son2 && equips.son2.only === 'sonp') ? '전성기 손흥민' : '손흥민';
+    for (const k in effCache) delete effCache[k];
+  }
+  syncSonName();
+  function eqSig(id) { const q = equips[id]; return q ? EQ_SLOTS.map(s => q[s] || '').join(',') : ''; }
+  function equipText(id) {
+    const q = equips[id]; if (!q) return '';
+    const arr = EQ_SLOTS.map(s => (q[s] && ITEMS[q[s]]) ? ITEMS[q[s]].short : null).filter(Boolean);
+    return arr.length ? '🎒 ' + arr.join(' · ') : '';
+  }
+  // 강화·아이템이 적용된 선수는 '바뀐 후' 능력치만 보여준다 (기본 능력치는 숨김)
+  function pct(v) { return Math.round((v || 0) * 100) + '%'; }
+  function effDesc(ch) {
+    const e = effChar(ch);
+    if (e === ch) return ch.desc;
+    const p = ['이동 속도 ' + e.speed.toFixed(2) + '배', '슛 속도 ' + e.shot.toFixed(2) + '배'];
+    if (e.distanceBoost && e.distanceBoost !== 1) p.push('슛 거리 ' + e.distanceBoost + '배');
+    p.push(ch.saveHalf ? '상대 골키퍼 선방율 절반' : '상대 골키퍼 선방율 -' + Math.round((e.saveCut || 0) * 100) + '%p');
+    if (e.shotMix) {
+      const m = e.shotMix, n = [];
+      if (m.sure) n.push('필중슛 ' + pct(m.sure)); if (m.curl) n.push('감아차기 ' + pct(m.curl));
+      if (m.knuckle) n.push('무회전 ' + pct(m.knuckle)); if (m.ufo) n.push('UFO ' + pct(m.ufo));
+      p.push(n.join(' · '));
+    } else if (e.curl) {
+      const c = e.curlChance == null ? 1 : e.curlChance;
+      if (c) p.push('감아차기 ' + pct(c));
+      if (e.ecurlChance) p.push('감아차기 v2 ' + pct(e.ecurlChance) + '(남색, 100% 득점)');
+      if (e.knuckleChance) p.push('무회전 ' + pct(e.knuckleChance) + '(필중)');
+    }
+    if (e.curlBoost) p.push((e.curlBoost.spd !== 1 ? '감아차기 슛 ' + e.curlBoost.spd + '배 · ' : '') + '감아차기 꺾임 ' + e.curlBoost.bend + '배' + (e.curlBoost.cut ? ' · 감아차기 득점률 +' + Math.round(e.curlBoost.cut * 100) + '%p' : ''));
+    return p.join(' · ');
+  }
+  function upgStatLine(ch) {
+    const e = effChar(ch);
+    return '이동 ' + e.speed.toFixed(2) + '배 · 슛 ' + e.shot.toFixed(2) + '배 · 선방율 ' + (ch.saveHalf ? '절반' : '-' + Math.round((e.saveCut || 0) * 100) + '%p') + (ch.upgKnuckle ? ' · 무회전 ' + Math.round((e.knuckleChance || 0) * 100) + '%' : ''); 
+  }
+  function effChar(ch) {
+    const lv = upgLevel(ch.id), q = equips[ch.id] || {}, sig = eqSig(ch.id);
+    if (!lv && !sig.replace(/,/g, '')) return ch;
+    const key = ch.id + ':' + lv + ':' + sig;
+    if (effCache[key]) return effCache[key];
+    const e = Object.assign({}, ch);
+    if (q.only === 'griez' && ch.id === 'griezmann') Object.assign(e, GRIEZ_ITEM);
+    if (q.only === 'sonp' && ch.id === 'son2') Object.assign(e, SON_ITEM);   // 전용 아이템: 노강 손흥민 기준 능력치
+    if (ch.id === 'oops') {            // 호날두 전용 강화: 속도 / 슛속도 / 속도 / 감아차기 휘는 정도 / 무회전
+      if (lv >= 1) e.speed += 0.05;
+      if (lv >= 2) e.shot += 0.05;
+      if (lv >= 3) e.speed += 0.05;
+      if (lv >= 5) e.knuckleChance = (e.knuckleChance || 0) + 0.05;
+    } else {
+      if (lv >= 1) e.speed += 0.05;
+      if (lv >= 2) e.shot += 0.1;
+      if (lv >= 3) e.saveCut = (e.saveCut || 0) + 0.05;
+      if (lv >= 4) e.speed += 0.05;
+      if (lv >= 5) e.shot += 0.05;
+    }
+    if (ch.upgKnuckle) e.knuckleChance = (e.knuckleChance || 0) + 0.05 * lv;
+    // 장착 아이템 (음바페는 속도 아이템 불가 · 호날두는 선방율 -10%p 아이템 불가)
+    if (q.speed && ITEMS[q.speed] && ch.id !== 'mbappe') e.speed += ITEMS[q.speed].v;
+    if (q.save && ITEMS[q.save] && ch.id !== 'oops') e.saveCut = (e.saveCut || 0) + ITEMS[q.save].v;
+    if (q.curl && ITEMS[q.curl]) e.curlBoost = { spd: ITEMS[q.curl].spd, bend: ITEMS[q.curl].bend };
+    const lim = ITEMS[q.special];       // 한정판 (감아차기 III · 판타지스타)
+    if (lim) {
+      if (lim.v && ch.id !== 'mbappe') e.speed += lim.v;
+      e.curlBoost = { spd: lim.spd, bend: lim.bend, cut: lim.cut || 0 };
+    }
+    if (ch.id === 'oops' && lv >= 4) e.curlBoost = { spd: e.curlBoost ? e.curlBoost.spd : 1, cut: (e.curlBoost && e.curlBoost.cut) || 0, bend: +((e.curlBoost ? e.curlBoost.bend : 1) + 0.03).toFixed(3) };   // 4강: 휘는 정도 +0.03
+    return (effCache[key] = e);
+  }
+
+  // 승수 기록 (난이도별 + 합계)
+  let wins = { easy: 0, normal: 0, hard: 0, boss: 0 };
+  try {
+    const w = JSON.parse(store.get('fc27_wins', '{}'));
+    ['easy', 'normal', 'hard', 'boss'].forEach(k => { wins[k] = Math.max(0, Number(w && w[k]) || 0); });
+  } catch (e) { /* 기록이 깨졌으면 0부터 */ }
+  const WIN_POINTS = { easy: 1, normal: 3, hard: 5, boss: 5 };   // 난이도별 1번 승리 = 쉬움 1승 / 보통 3승 / 어려움 5승
+  const totalWins = () => wins.easy * WIN_POINTS.easy + wins.normal * WIN_POINTS.normal + wins.hard * WIN_POINTS.hard + wins.boss * WIN_POINTS.boss;
+  function renderWins() {
+    const wp = $('winPill');
+    if (wp) wp.textContent = '🏆 ' + totalWins() + '승 ▸';
+    const el = $('winStats');
+    if (!el) return;
+    el.innerHTML = '<b>🏆 승수 ' + totalWins() + '승</b><span>쉬움 ' + wins.easy + '번 (+1승씩) · 보통 ' + wins.normal + '번 (+3승씩) · 어려움 ' + wins.hard + '번 (+5승씩) · 보스전 ' + wins.boss + '번 (+5승씩)</span>';
+  }
+  const WIN_REWARDS = [{ wins: 100, id: 'ivan' }, { wins: 200, id: 'kaka' }, { wins: 300, id: 'pele' }];
+  let winClaimed = [];
+  try { const c = JSON.parse(store.get('fc27_win_claimed', '[]')); if (Array.isArray(c)) winClaimed = c.filter(x => typeof x === 'string'); } catch (e) { /* 0부터 */ }
+  function renderWinRewards(msg) {
+    const total = totalWins();
+    $('winsNow').textContent = total;
+    $('winFill').style.width = Math.min(100, total / WIN_REWARDS[WIN_REWARDS.length - 1].wins * 100) + '%';
+    const root = $('winNodes'); root.innerHTML = '';
+    WIN_REWARDS.forEach(r => {
+      const ch = CHARACTERS.find(c => c.id === r.id);
+      const got = winClaimed.includes(r.id), can = total >= r.wins;
+      const node = document.createElement('div'); node.className = 'win-node' + (got ? ' done' : '');
+      const n = document.createElement('div'); n.className = 'win-n'; n.textContent = r.wins + '승';
+      const nm = document.createElement('div'); nm.className = 'win-name'; nm.textContent = ch.name;
+      const sm = document.createElement('small'); sm.textContent = ch.desc;
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'btn' + (can && !got ? ' primary' : '');
+      b.textContent = got ? '받음' : can ? '받기' : (r.wins - total) + '승 남음';
+      b.disabled = got || !can;
+      b.addEventListener('click', () => {
+        if (winClaimed.includes(r.id) || totalWins() < r.wins) return;
+        winClaimed.push(r.id); owned[r.id] = Math.max(1, Number(owned[r.id]) || 0);
+        saveCollection(); renderWinRewards(ch.name + ' 획득! 선수단에서 선택할 수 있어요.');
+      });
+      node.append(n, nm, sm, b); root.appendChild(node);
+    });
+    $('winsResult').textContent = msg || '';
+  }
+  function saveCollection() {
+    syncSonName();
+    store.set('fc27_win_claimed', JSON.stringify(winClaimed));
+    store.set('fc27_wins', JSON.stringify(wins));
+    store.set('fc27_coins', String(coins));
+    store.set('fc27_tickets', String(tickets));
+    store.set('fc27_aletti_tickets', String(alettiTickets));
+    store.set('fc27_carlos_tickets', String(carlosTickets));
+    store.set('fc27_upgrades', JSON.stringify(upgrades));
+    store.set('fc27_items', JSON.stringify(items));
+    store.set('fc27_equips', JSON.stringify(equips));
+    store.set('fc27_owned', JSON.stringify(owned));
+    store.set('fc27_selected', selectedCharacter);
+    store.set('fc27_user_chose_char', '1');
+    updateCoinLabels();
+    updateTeamLabel();
+  }
+
+  function updateTeamLabel() {
+    const ch = currentCharacter();
+    const lbl = $('meLbl');
+    const botLbl = (t) => botCharObj(t).name + (upgLevel(botChars[t]) ? ' +' + upgLevel(botChars[t]) : '');
+    if (lbl) lbl.textContent = botMode ? botLbl(0) : pvp ? '1P ' + pvpCharObj(0).name : ch.name + (upgLevel(selectedCharacter) ? ' +' + upgLevel(selectedCharacter) : '');
+    const fl = $('foeLbl');
+    if (fl) fl.textContent = botMode ? botLbl(1) : pvp ? '2P ' + pvpCharObj(1).name : (level === 'boss' ? '카를로스' : '상대');
+  }
+
+  // Save the live match as well as the collection, so closing the app/browser
+  // and reopening this same HTML resumes the match from the last checkpoint.
+  const MATCH_SAVE_KEY = 'fifa_online_fake_match_v1';
+  function saveGame() {
+    if (pvp || botMode) return;
+    try {
+      saveCollection();
+      const snapshot = {
+        state, level, score, timeLeft, clockT, goalT, conceded,
+        playerSide, selectedCharacter, coins, tickets, owned,
+        gkTeam, gkAge, gkWait, pkTeam, pkAge, cornerT, cornerTeam,
+        kickId, kickBuf, aimX, aimY, shownSec, rewardGranted,
+        players: ALL.map(p => ({ ...p })),
+        ball: { ...B, passFor: B.passFor === M ? 'M' : B.passFor === A ? 'A' : null },
+        holder: holder === M ? 'M' : holder === A ? 'A' : null,
+        fx
+      };
+      store.set(MATCH_SAVE_KEY, JSON.stringify(snapshot));
+    } catch (e) {
+      // Saving is best-effort; the game should remain playable if storage is unavailable.
+    }
+  }
+
+  function restoreGame() {
+    try {
+      const raw = store.get(MATCH_SAVE_KEY, null);
+      if (!raw) return false;
+      const v = JSON.parse(raw);
+      if (!v || !['menu', 'countdown', 'goalkick', 'pk', 'playing', 'goal', 'over'].includes(v.state)) return false;
+      if (Array.isArray(v.players) && v.players.length === ALL.length) {
+        ALL.forEach((p, i) => Object.assign(p, v.players[i]));
+      }
+      if (v.ball && typeof v.ball === 'object') {
+        Object.assign(B, v.ball);
+        B.passFor = v.ball.passFor === 'M' ? M : v.ball.passFor === 'A' ? A : null;
+      }
+      holder = v.holder === 'M' ? M : v.holder === 'A' ? A : null;
+      state = v.state;
+      if (state === 'countdown') { cdT = 3; cdShown = 0; }
+      inGame = state !== 'menu';
+      document.body.classList.toggle('vmode', isV());
+      if (v.playerSide === 'left' || v.playerSide === 'right') {
+        playerSide = v.playerSide;
+        store.set('fc27_player_side', playerSide);
+        document.body.classList.toggle('player-right', playerSide === 'right');
+      }
+      level = ['easy', 'normal', 'hard', 'boss'].includes(v.level) ? v.level : 'normal';
+      score = Array.isArray(v.score) && v.score.length === 2 ? v.score : [0, 0];
+      timeLeft = Number.isFinite(v.timeLeft) ? Math.max(0, Math.min(MATCH, v.timeLeft)) : MATCH;
+      clockT = Number(v.clockT) || 0;
+      goalT = Number(v.goalT) || 0;
+      conceded = Number(v.conceded) || 0;
+      gkTeam = Number(v.gkTeam) || 0;
+      gkAge = Number(v.gkAge) || 0;
+      gkWait = Number(v.gkWait) || 1.4;
+      pkTeam = Number(v.pkTeam) || 0;
+      pkAge = Number(v.pkAge) || 0;
+      cornerT = Number(v.cornerT) || 0;
+      cornerTeam = Number.isFinite(v.cornerTeam) ? v.cornerTeam : -1;
+      kickId = Number(v.kickId) || 0;
+      kickBuf = 0;
+      aimX = Number(v.aimX) || 0;
+      aimY = Number(v.aimY) || 0;
+      shownSec = -1;
+      rewardGranted = !!v.rewardGranted;
+      fx = Array.isArray(v.fx) ? v.fx : [];
+      $('menu').hidden = state !== 'menu';
+      $('end').hidden = state !== 'over';
+      if (state === 'over') {
+        $('endTitle').textContent = score[0] > score[1] ? '승리' : score[0] < score[1] ? '패배' : '무승부';
+        $('endScore').textContent = score[0] + ' : ' + score[1];
+        $('endNote').textContent = '저장된 경기 결과';
+      }
+      hud();
+      updateClock();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  window.addEventListener('pagehide', () => { saveCollection(); saveGame(); });
+  window.addEventListener('beforeunload', () => { saveCollection(); saveGame(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { saveCollection(); saveGame(); }
+  });
+  function updateCoinLabels() {
+    $('coinCount').textContent = coins.toLocaleString();
+    $('gachaCoins').textContent = coins.toLocaleString();
+    if ($('shopCoins')) $('shopCoins').textContent = coins.toLocaleString();
+    if ($('upgCoins')) $('upgCoins').textContent = coins.toLocaleString();
+    $('ticketCount').textContent = tickets.toLocaleString();
+    $('ticketPill').textContent = tickets.toLocaleString();
+    $('alettiCount').textContent = alettiTickets.toLocaleString();
+    $('alettiPill').textContent = alettiTickets.toLocaleString();
+    $('carlosCount').textContent = carlosTickets.toLocaleString();
+    $('carlosPill').textContent = carlosTickets.toLocaleString();
+    renderWins();
+  }
+  function currentCharacter() {
+    return effChar(CHARACTERS.find(c => c.id === selectedCharacter) || CHARACTERS[0]);
+  }
+
+  // ---- Sound ------------------------------------------------------------
+  let ac = null;
+  function beep(freq, dur, type) {
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'square';
+      o.frequency.value = freq;
+      g.gain.value = 0.05;
+      o.connect(g); g.connect(ac.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+      o.stop(ac.currentTime + dur);
+    } catch (e) { /* sound is optional */ }
+  }
+
+  // Mobile WebViews keep audio locked until the first touch
+  window.addEventListener('pointerdown', () => {
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { /* sound is optional */ }
+  }, { passive: true });
+
+  // ---- Input ------------------------------------------------------------
+  const pad = $('pad'), knob = $('knob'), kickBtn = $('kick');
+  const pad2 = $('pad2'), knob2 = $('knob2'), kick2Btn = $('kick2');
+  const joy = { x: 0, y: 0 }, joy2 = { x: 0, y: 0 };
+  const keys = { l: 0, r: 0, u: 0, d: 0 }, keys2 = { l: 0, r: 0, u: 0, d: 0 };
+  const portraitMQ = window.matchMedia ? window.matchMedia('(orientation: portrait)') : { matches: false };
+
+  // 가상 조이스틱: 화면이 세로로 들려 CSS로 돌아가 있으면 손가락 좌표도 같이 돌려서 읽는다
+  function makePad(padEl, knobEl, j, onRelease) {
+    let id = null;
+    function move(e) {
+      const r = padEl.getBoundingClientRect();
+      const max = Math.min(padEl.offsetWidth, padEl.offsetHeight) / 2 - 14;
+      let cdx = e.clientX - (r.left + r.width / 2), cdy = e.clientY - (r.top + r.height / 2);
+      let dx = cdx, dy = cdy;
+      if (portraitMQ.matches && !isV()) { dx = cdy; dy = -cdx; }
+      const l = Math.hypot(dx, dy);
+      const k = Math.min(1, l / max);
+      if (l > 0) { dx = dx / l * k; dy = dy / l * k; }
+      if (Math.hypot(dx, dy) < 0.12) { dx = 0; dy = 0; }
+      j.x = dx; j.y = dy;
+      knobEl.style.transform = 'translate(calc(-50% + ' + (dx * max) + 'px), calc(-50% + ' + (dy * max) + 'px))';
+    }
+    function end(e) {
+      if (e.pointerId !== id) return;
+      if (onRelease) onRelease(j.x, j.y);
+      id = null; j.x = 0; j.y = 0;
+      knobEl.style.transform = 'translate(-50%, -50%)';
+    }
+    padEl.addEventListener('pointerdown', (e) => {
+      id = e.pointerId;
+      try { padEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      move(e); e.preventDefault();
+    });
+    // Pointer capture keeps the thumb tracking the finger even when it leaves the pad's circle.
+    window.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    padEl.addEventListener('lostpointercapture', end);
+  }
+  // 1vs1 모드: 조이스틱을 끌어서(조준) 놓으면(릴리즈) 그 방향으로 슛
+  const relAim = [null, null];   // 놓은 순간의 조준 방향 (경기장 좌표)
+  function releaseShoot(i, jx, jy) {
+    if (paused || state === 'menu' || state === 'over') return;
+    if (Math.hypot(jx, jy) < 0.35) return;            // 살짝 건드린 것은 슛 아님
+    relAim[i] = isV() ? { x: jx, y: jy } : playerSide === 'right' ? { x: -jy, y: jx } : { x: jy, y: -jx }; // 화면 방향에 맞춘 조준 변환
+    if (i === 0) kickBuf = 0.18; else kickBuf2 = 0.18;
+  }
+  makePad(pad, knob, joy, (x, y) => releaseShoot(0, x, y));
+  makePad(pad2, knob2, joy2, (x, y) => releaseShoot(1, x, y));
+
+  kickBtn.addEventListener('pointerdown', (e) => { kickBuf = 0.18; e.preventDefault(); });
+  kick2Btn.addEventListener('pointerdown', (e) => { kickBuf2 = 0.18; e.preventDefault(); });
+
+  const keyMap = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'd', s: 'd', S: 'd' };
+  // 1vs1 모드: 1P = WASD + Space, 2P = 방향키 + Enter
+  const keyMap1 = { a: 'l', A: 'l', d: 'r', D: 'r', w: 'u', W: 'u', s: 'd', S: 'd' };
+  const keyMap2 = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' };
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;   // 검색창 입력 중에는 게임 키 무시
+    if (botMode) return;                                      // 봇전은 관전만
+    if (pvp) {
+      if (keyMap1[e.key]) { keys[keyMap1[e.key]] = 1; e.preventDefault(); }
+      if (keyMap2[e.key]) { keys2[keyMap2[e.key]] = 1; e.preventDefault(); }
+      if (e.key === ' ' && state !== 'menu' && state !== 'over') { kickBuf = 0.18; e.preventDefault(); }
+      if (e.key === 'Enter' && state !== 'menu' && state !== 'over') { kickBuf2 = 0.18; e.preventDefault(); }
+      return;
+    }
+    if (keyMap[e.key]) { keys[keyMap[e.key]] = 1; e.preventDefault(); }
+    if ((e.key === ' ' || e.key === 'Enter') && state !== 'menu' && state !== 'over') { kickBuf = 0.18; e.preventDefault(); }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (keyMap[e.key]) keys[keyMap[e.key]] = 0;
+    if (keyMap2[e.key]) keys2[keyMap2[e.key]] = 0;
+  });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ---- Helpers ----------------------------------------------------------
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function near(p) { return Math.hypot(B.x - p.x, B.y - p.y) < p.r + B.r + 10; }
+  function fmt(t) { const s = Math.ceil(t); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function say(main, sub, ms) {
+    $('toastMain').textContent = main;
+    $('toastSub').textContent = sub || '';
+    const t = $('toast');
+    t.hidden = true; void t.offsetWidth; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, ms || 1200);
+  }
+  function hud() { $('sMe').textContent = score[0]; $('sFoe').textContent = score[1]; }
+  function updateClock() {
+    if (pvp) {
+      if (shownSec !== -2) { shownSec = -2; const c0 = $('clock'); c0.textContent = '∞'; c0.classList.remove('low'); }
+      return;
+    }
+    const s = Math.ceil(timeLeft);
+    if (s !== shownSec) {
+      shownSec = s;
+      const c = $('clock');
+      c.textContent = fmt(timeLeft);
+      c.classList.toggle('low', timeLeft <= 10);
+    }
+  }
+  function launch(tx, ty, power, drag = 1.15) {
+    const dx = tx - B.x, dy = ty - B.y, l = Math.hypot(dx, dy) || 1;
+    B.vx = dx / l * power; B.vy = dy / l * power;
+    B.drag = drag;
+    B.sure = false; B.mark = null;
+    B.passFor = null;
+    kickId++;
+    fx.push({ x: B.x, y: B.y, t: 0, c: '#ffd23f' });
+  }
+  // Ball sticks to this player until he shoots or loses it
+  function grab(p) {
+    holder = p; B.passFor = null; kickId++; B.sure = false; B.mark = null;
+    if (p.team === 1 || botMode) p.think = DIFF[level].delay * 0.6;
+    p.hold = 0;
+  }
+  function release(p) { if (holder === p) holder = null; p.noGrab = 0.4; }
+
+  // ---- Restarts ---------------------------------------------------------
+  function formation(kickTeam) {
+    G0.x = W / 2; G0.y = H - 26; M.x = W / 2 - 60; M.y = H * 0.66;
+    G1.x = W / 2; G1.y = 26;     A.x = W / 2 + 60; A.y = H * 0.34;
+    ALL.forEach((p) => { p.vx = 0; p.vy = 0; p.cd = 0; p.stun = 0; p.noGrab = 0; p.tackleT = 0; p.hold = 0; p.save = false; p.decided = -1; });
+    M.fdx = 0; M.fdy = -1; A.fdx = 0; A.fdy = 1;
+    B.x = W / 2; B.y = kickTeam === 0 ? H - 52 : 52; B.vx = 0; B.vy = 0; B.drag = 1.15; B.passFor = null; B.sure = false; B.mark = null;
+    holder = null; kickBuf = 0; kickBuf2 = 0; cornerT = 0; cornerTeam = -1;
+  }
+
+  function startGoalKick(team) {
+    state = 'goalkick'; gkTeam = team; gkAge = 0; gkWait = 1.1;                         // 골킥은 자동으로 찬다
+    formation(team);
+    say('골킥', pvp ? (team + 1) + 'P 골키퍼가 자동으로 차요' : team === 0 ? '같은 편 선수에게 자동으로 가요' : '상대 골키퍼 차례', 1000);
+    beep(520, 0.1);
+  }
+
+  // The goal kick always goes to the keeper's own player and steers to him
+  function doGoalKick() {
+    const gk = gkTeam === 0 ? G0 : G1, tgt = gkTeam === 0 ? M : A;
+    const tx = tgt.x + tgt.vx * 0.3, ty = tgt.y + tgt.vy * 0.3;
+    const d = Math.hypot(tx - B.x, ty - B.y);
+    launch(tx, ty, clamp(d * 1.45 + 30, 180, 430));
+    B.passFor = tgt; B.passT = 3;
+    gk.cd = 0.4; holder = null;
+    state = 'playing';
+    beep(200, 0.1);
+  }
+
+  // Penalty kick: always taken from the halfway line, at the goal of the team that held the ball in a corner
+  function startPK(team) {
+    state = 'pk'; pkTeam = team; pkAge = 0;
+    ALL.forEach((p) => { p.vx = 0; p.vy = 0; p.cd = 0; p.stun = 0; p.noGrab = 0; p.tackleT = 0; p.decided = -1; });
+    G0.x = W / 2; G0.y = H - 26; G1.x = W / 2; G1.y = 26;
+    B.x = W / 2; B.y = H / 2; B.vx = 0; B.vy = 0; B.passFor = null;
+    if (team === 0) { M.x = W / 2; M.y = H / 2 + 20; A.x = 30; A.y = 60; }
+    else { A.x = W / 2; A.y = H / 2 - 20; M.x = W - 30; M.y = H - 60; }
+    holder = null; kickBuf = 0; kickBuf2 = 0; cornerT = 0; cornerTeam = -1;
+    say('PK', pvp ? '하프라인에서 ' + (team + 1) + 'P 페널티킥 · 방향을 잡고 슛!' : team === 0 ? '하프라인에서 내 페널티킥 · 방향을 잡고 슛!' : '하프라인에서 상대 페널티킥', 1600);
+    beep(600, 0.12);
+  }
+
+  function doPK() {
+    const sh = pkTeam === 0 ? M : A;
+    if (botMode) launch(W / 2 + (Math.random() * 2 - 1) * GOAL_W * 0.38, pkTeam === 0 ? -8 : H + 8, PKICK * charOf(sh).shot, charOf(sh).distanceBoost ? 1.15 / charOf(sh).distanceBoost : 1.15);
+    else if (pkTeam === 0) launch(W / 2 + aimX * GOAL_W * 0.42, -8, PKICK);
+    else if (pvp) launch(W / 2 + aim2X * GOAL_W * 0.42, H + 8, PKICK);
+    else launch(W / 2 + (Math.random() * 2 - 1) * GOAL_W * 0.38, H + 8, Math.max(380, DIFF[level].power), level === 'boss' ? BOSS_DRAG : 1.15);
+    sh.cd = 0.5; sh.noGrab = 0.4; state = 'playing';
+    beep(240, 0.07);
+  }
+
+  function startMatch(lv) {
+    if (lv) level = lv;
+    rewardGranted = false;
+    score = [0, 0]; timeLeft = MATCH; shownSec = -1;
+    hud(); updateClock();
+    $('menu').hidden = true; $('end').hidden = true;
+    kickBuf = 0; kickBuf2 = 0; rollShotType(charOf(M), 0); rollShotType(charOf(A), 1);
+    updateTeamLabel();
+    inGame = true;
+    document.body.classList.toggle('vmode', isV());
+    landscapeOn(true);
+    resize();
+    showPauseUI(true);
+    startCountdown();
+    saveGame();
+  }
+
+  // 첫 라운드: 3-2-1 카운트다운 후 시작
+  let cdT = 3, cdShown = 0;
+  function startCountdown() {
+    formation(0);
+    state = 'countdown'; cdT = 3; cdShown = 0;
+    $('warn').hidden = true;
+  }
+  const WIN_GOALS = 3;
+  function scoreGoal(who) {
+    if (state !== 'playing') return;
+    state = 'goal'; goalT = 1.7; conceded = 1 - who; holder = null;
+    score[who]++;
+    hud();
+    saveGame();
+    if (pvp) { say('골!', (who + 1) + 'P 득점', 1500); beep(660, 0.12); setTimeout(() => beep(880, 0.2), 130); }
+    else if (who === 0) { say('골!', '내 득점', 1500); beep(660, 0.12); setTimeout(() => beep(880, 0.2), 130); }
+    else { say('실점', '상대 득점', 1500); beep(200, 0.3, 'sawtooth'); }
+  }
+
+  function finish() {
+    state = 'over';
+    showPauseUI(false);
+    const me = score[0], foe = score[1];
+    $('endTitle').textContent = botMode ? (me > foe ? '왼쪽 AI 승리' : me < foe ? '오른쪽 AI 승리' : '무승부') : pvp ? (me > foe ? '1P 승리' : me < foe ? '2P 승리' : '무승부') : (me > foe ? '승리' : me < foe ? '패배' : '무승부');
+    $('endScore').textContent = me + ' : ' + foe;
+    if (pvp || botMode) {
+      $('endNote').textContent = botMode ? '봇전은 보상이 없어요. 한 판 더 볼까요?' : '1vs1은 보상이 없어요. 한 판 더 해볼까요?';
+      $('end').hidden = false;
+      beep(440, 0.15); setTimeout(() => beep(330, 0.25), 160);
+      return;
+    }
+    const reward = me > foe ? ({ easy: 100, normal: 300, hard: 500, boss: 1000 }[level] || 0) : 0;
+    if (reward > 0 && !rewardGranted) {
+      coins += reward; rewardGranted = true;
+      if (wins[level] != null) wins[level]++;
+      saveCollection(); renderWins();
+      $('endNote').textContent = '승리 보상 +' + reward + '원 · 승수 +' + WIN_POINTS[level] + '승! · ' + coins.toLocaleString() + '원 보유';
+      const chance = { easy: 0.1, normal: 0.3, hard: 0.7 }[level] || 0;
+      if (Math.random() < chance) {
+        tickets += 1; saveCollection();
+        $('endNote').textContent += ' · 손흥민뽑기권 +1장 획득!';
+      }
+      if (level === 'boss') {                               // 보스전 보상: 카를로스 뽑기권 100%
+        carlosTickets += 1; saveCollection();
+        $('endNote').textContent += ' · 🎉 캐릭터 뽑기권 +1장 획득! (특별뽑기에서 사용)';
+      }
+    } else {
+      $('endNote').textContent = me > foe ? '멋진 경기였어요!' : me < foe ? '한 번 더 도전해 볼까요?' : '아슬아슬한 승부였어요.';
+    }
+    $('end').hidden = false;
+    beep(440, 0.15); setTimeout(() => beep(330, 0.25), 160);
+  }
+
+  // ---- Movement ---------------------------------------------------------
+  function drive(p, tx, ty, speed, accel, dt) {
+    const ex = tx - p.x, ey = ty - p.y, el = Math.hypot(ex, ey) || 1;
+    const sp = Math.min(speed * (p.stun > 0 ? 0.55 : 1), el * 7);
+    const k = Math.min(1, dt * accel);
+    p.vx += (ex / el * sp - p.vx) * k;
+    p.vy += (ey / el * sp - p.vy) * k;
+    p.x = clamp(p.x + p.vx * dt, p.r, W - p.r);
+    p.y = clamp(p.y + p.vy * dt, p.r, H - p.r);
+  }
+  function idle(p, dt) {
+    const k = Math.min(1, dt * 8);
+    p.vx -= p.vx * k; p.vy -= p.vy * k;
+    p.x = clamp(p.x + p.vx * dt, p.r, W - p.r);
+    p.y = clamp(p.y + p.vy * dt, p.r, H - p.r);
+  }
+  function updateFacing(p, dt) {
+    const sp = Math.hypot(p.vx, p.vy);
+    if (sp > 25) {
+      const k = Math.min(1, dt * 10);
+      p.fdx += (p.vx / sp - p.fdx) * k;
+      p.fdy += (p.vy / sp - p.fdy) * k;
+      const l = Math.hypot(p.fdx, p.fdy) || 1;
+      p.fdx /= l; p.fdy /= l;
+    }
+  }
+
+  // 조이스틱/키보드 입력을 경기장 좌표로 바꾼다 (1vs1 모드는 필드가 가로로 눕혀져 있어서 축을 돌려준다)
+  function humanInput(j, kk) {
+    let ix = j.x + (kk.r - kk.l), iy = j.y + (kk.d - kk.u);
+    const l = Math.hypot(ix, iy);
+    if (l > 1) { ix /= l; iy /= l; }
+    if (isV()) return { x: ix, y: iy };                    // 세로모드: 화면 방향 = 경기장 방향
+    return playerSide === 'right' ? { x: -iy, y: ix } : { x: iy, y: -ix }; // 선택한 화면 쪽에 맞춰 조작 방향 변환
+  }
+  // 1vs1 전용 능력치: 이동 속도 1.3배, 슛 속도 1.8배
+  // (1vs1은 이제 두 사람이 고른 보유 캐릭터의 능력치·강화·장착 아이템을 그대로 쓴다)
+  let pvpChars = ['basic', 'basic'];
+  function pvpCharObj(t) { return effChar(CHARACTERS.find(c => c.id === pvpChars[t]) || CHARACTERS[0]); }
+  function botCharObj(t) { return effChar(CHARACTERS.find(c => c.id === botChars[t]) || CHARACTERS[0]); }   // 강화 단계 적용
+  function charOf(p) { return pvp ? pvpCharObj(p.team) : botMode ? botCharObj(p.team) : (p === M ? currentCharacter() : CHARACTERS[0]); }
+  function moveHuman(p, v, dt) {
+    const sp = PSPEED * charOf(p).speed * (p.stun > 0 ? 0.55 : 1);
+    const k = Math.min(1, dt * 12);
+    p.vx += (v.x * sp - p.vx) * k;
+    p.vy += (v.y * sp - p.vy) * k;
+    p.x = clamp(p.x + p.vx * dt, p.r, W - p.r);
+    p.y = clamp(p.y + p.vy * dt, p.r, H - p.r);
+  }
+  function moveMe(dt) {
+    const v = humanInput(joy, keys);
+    aimX = v.x; aimY = v.y;
+    if (relAim[0] && kickBuf > 0) { aimX = relAim[0].x; aimY = relAim[0].y; }
+    moveHuman(M, v, dt);
+  }
+  function moveP2(dt) {
+    const v = humanInput(joy2, keys2);
+    aim2X = v.x; aim2Y = v.y;
+    if (relAim[1] && kickBuf2 > 0) { aim2X = relAim[1].x; aim2Y = relAim[1].y; }
+    moveHuman(A, v, dt);
+  }
+
+  // 슛 계획: 직선 슛인지 감아차기인지, 출발 방향/세기를 정한다 (미리보기와 실제 슛이 같은 계산을 쓴다)
+  let paused = false;
+  let shotPreview = null;
+  let nextShot = ['straight', 'straight'];                 // 팀(0/1)별 다음 슛 종류
+  let nextKnuck = [{ off: 0, wobble: 0.12 }, { off: 0, wobble: 0.12 }];
+  function rollShotType(ch, team) {
+    const t = team || 0, r = Math.random();
+    if (ch.shotMix) {                                   // 슛 종류별 확률표 (필중/감아차기/무회전/UFO)
+      let acc = 0, pick = 'straight';
+      for (const k of ['sure', 'curl', 'knuckle', 'ufo']) { acc += ch.shotMix[k] || 0; if (r < acc) { pick = k; break; } }
+      nextShot[t] = pick;
+      nextKnuck[t] = { off: (Math.random() - 0.5) * 0.18, wobble: 0.10 + Math.random() * 0.06 };
+      return;
+    }
+    const curlChance = ch.curl ? (ch.curlChance == null ? 1 : ch.curlChance) : 0;
+    const knuckleChance = ch.knuckleChance || 0, ecurlChance = ch.ecurlChance || 0;
+    nextShot[t] = r < curlChance ? 'curl' : r < curlChance + knuckleChance ? 'knuckle' : r < curlChance + knuckleChance + ecurlChance ? 'ecurl' : 'straight';
+    nextKnuck[t] = { off: (Math.random() - 0.5) * 0.18, wobble: 0.10 + Math.random() * 0.06 };
+  }
+  function planShot(p, aX, aY) {
+    let dx = W / 2 - B.x, dy = (p.team === 0 ? -8 : H + 8) - B.y;
+    const gl = Math.hypot(dx, dy) || 1; dx /= gl; dy /= gl;
+    if (Math.hypot(aX, aY) > 0.3) { dx += aX * 0.9; dy += aY * 0.9; }
+    const ch = charOf(p);
+    let pw = PKICK * ch.shot;
+    const shotType = (p.team === 0 || botMode || pvp) ? nextShot[p.team] : 'straight';
+    if (ch.curlBoost && (shotType === 'curl' || shotType === 'ufo' || shotType === 'ecurl')) pw *= ch.curlBoost.spd;   // 감차강화 아이템: 감아차기 슛 속도
+    const dkP = ch.distanceBoost ? 1.15 / ch.distanceBoost : 1.15;
+    if (shotType === 'sure') {
+      // 필중슛: 골대 안쪽의 한 점을 정확히 겨냥하는 빨간 직선 (골키퍼가 막지 못한다)
+      const gx = W / 2 + clamp(aX || 0, -1, 1) * GOAL_W * 0.4, gy = p.team === 0 ? -8 : H + 8;
+      return { a: Math.atan2(gy - B.y, gx - B.x), pw, curve: false, type: 'sure', sure: true };
+    }
+    if (shotType === 'straight') return { a: Math.atan2(dy, dx), pw, curve: false };
+    if (shotType === 'knuckle') {
+      // 무회전: 출발 각도와 좌우 흔들림을 불규칙하게 바꿔 예측하기 어려운 궤적을 만든다
+      // 공이 멈출 때까지 계속 좌우로 와리가리 (T를 크게 잡아 슛 후에도 흔들림 유지)
+      // 무회전도 필중: 흔들리면서도 반드시 골대 안으로 들어가는 각도를 시뮬레이션으로 찾고, 골키퍼는 건드리지 못한다.
+      const goalY = p.team === 0 ? -8 : H + 8;
+      const gx = W / 2 + clamp(aX || 0, -1, 1) * GOAL_W * 0.3;
+      const aimA = Math.atan2(goalY - B.y, gx - B.x);
+      const nk = nextKnuck[p.team];
+      const offs = [nk.off, nk.off * 0.5, 0, 0.04, -0.04, 0.08, -0.08];
+      for (const wob of [nk.wobble, nk.wobble * 0.5, nk.wobble * 0.25]) {
+        for (const o of offs) {
+          const r = simShot(aimA + o, pw, 0, 4, false, wob, dkP, p.team === 1);
+          if ((p.team === 1 ? r[1] >= goalY - 1 : r[1] <= goalY + 1) && Math.abs(r[0] - W / 2) < GOAL_W / 2 - 10) {
+            return { a: aimA + o, pw, curve: true, type: 'knuckle', w: 0, T: 4, wobble: wob, sure: true };
+          }
+        }
+      }
+      return { a: aimA, pw, curve: false, type: 'knuckle', sure: true };   // 흔들려서는 못 들어가는 위치면 골대를 직접 겨냥
+    }
+    // 감아차기: 골대 바깥쪽으로 크게 휘어 나갔다가 골대 안쪽으로 확 꺾여 들어간다
+    const isUfo = shotType === 'ufo', isSure = isUfo || shotType === 'ecurl';   // ecurl = 감아차기 v2(남색, 100% 득점)
+    const isg = B.x < W / 2 ? 1 : -1, sgn = isg * (p.team === 0 ? 1 : -1), T = 0.9, dwn = p.team === 1;
+    const tgtA = Math.atan2(dy, dx);
+    const goalX = W / 2 + clamp((aX || 0), -1, 1) * GOAL_W * 0.25;
+    // 감아차기: 골대 바깥쪽으로 크게 휘어 나갔다가 골대 안쪽으로 확 꺾여 들어간다.
+    // UFO는 일반 감아차기보다 1.5배 더 꺾인다. 단, 공이 경기장 옆선 밖으로 나가 튕기면 안 되므로
+    // 옆선 안에 머무는 가장 큰 꺾임을 고른다.
+    const baseScales = isUfo ? [1.5, 1.4, 1.3, 1.2, 1.1, 1.0, 0.85, 0.7, 0.55, 0.4] : [1.0, 0.85, 0.7, 0.55, 0.4];
+    // 감차강화 아이템: 꺾임을 더 크게 (옆선 밖으로 나가면 자동으로 더 작은 꺾임으로 내려간다)
+    const bendMul = ch.curlBoost ? ch.curlBoost.bend : 1;
+    const scales = bendMul > 1
+      ? Array.from(new Set(baseScales.map(s => +(s * bendMul).toFixed(3)).concat(baseScales.filter(s => s <= 1)))).sort((a, b) => b - a)
+      : baseScales;
+    let best = null, ok = false;
+    for (const sc of scales) {
+      const bend = 1.15 * sc;
+      // 시뮬레이션으로 골라인에서 목표 지점에 도착하도록 시작 각도를 맞춘다
+      const endX = (a0) => simShot(a0, pw, sgn * bend / T, T, false, 0, dkP, dwn)[0];
+      let lo = tgtA - sgn * bend, hi = tgtA;
+      for (let i = 0; i < 14; i++) {
+        const mid = (lo + hi) / 2;
+        // 목표보다 안쪽으로 넘어가면 시작 각도를 더 바깥쪽으로
+        if ((endX(mid) - goalX) * isg > 0) hi = mid; else lo = mid;
+      }
+      const a = (lo + hi) / 2;
+      const r = simShot(a, pw, sgn * bend / T, T, true, 0, dkP, dwn);
+      const xs = r[2].map(q => q[0]);
+      best = { a, w: sgn * bend / T };
+      if (Math.min(...xs) > 14 && Math.max(...xs) < W - 14 && Math.abs(r[0] - goalX) < 12) { ok = true; break; }
+    }
+    if (!ok && isSure) {
+      // 어떤 위치에서는 휘어서 골대로 들어갈 길이 없다 → UFO는 무조건 득점이므로 골대를 직접 겨냥한다
+      return { a: Math.atan2((p.team === 0 ? -8 : H + 8) - B.y, goalX - B.x), pw, curve: false, type: shotType, sure: true };
+    }
+    return { a: best.a, pw, curve: true, type: isSure ? shotType : 'curl', w: best.w, T, sure: isSure };
+  }
+  // 공의 이동을 흉내 내서 골라인에 닿는 x와 지나가는 길(점들)을 돌려준다
+  function simShot(a0, pw, w, T, wantPts, wob, dragK, down) {
+    let x = B.x, y = B.y, vx = Math.cos(a0) * pw, vy = Math.sin(a0) * pw, t = T, ph = 0;
+    const h = 1 / 60, pts = [], dk = dragK || 1.15;
+    for (let i = 0; i < 240 && (down ? y < H + 8 : y > -8); i++) {
+      if (t > 0 && wob) {
+        ph += h * 11;
+        const sway = Math.sin(ph) * wob + Math.sin(ph * 0.43) * wob * 0.45;
+        const ang = a0 + clamp(sway, -0.18, 0.18), spd = Math.hypot(vx, vy);
+        vx = Math.cos(ang) * spd; vy = Math.sin(ang) * spd; t -= h;
+      } else if (t > 0 && w) { const c = Math.cos(w * h), sn = Math.sin(w * h); const nx = vx * c - vy * sn; vy = vx * sn + vy * c; vx = nx; t -= h; }
+      x += vx * h; y += vy * h; const f = Math.exp(-dk * h); vx *= f; vy *= f;
+      if (wantPts && i % 3 === 2) pts.push([x, y]);
+    }
+    return [x, y, pts];
+  }
+  function shootHuman(p, aX, aY) {
+    const pl = planShot(p, aX, aY);
+    const ch = charOf(p);
+    const drag = ch.distanceBoost ? 1.15 / ch.distanceBoost : 1.15;
+    launch(B.x + Math.cos(pl.a), B.y + Math.sin(pl.a), pl.pw, drag);
+    if (pl.sure) { B.sure = true; B.mark = pl.type; }   // 필중/UFO: 골키퍼가 막지 못한다 + 공에 색 표시
+    if (pl.curve) B.curve = { t: pl.T, w: pl.w, id: kickId, type: pl.type || 'curl', phase: 0, baseAngle: pl.a, wobble: pl.type === 'knuckle' ? pl.wobble : 0 };
+    B.curlCut = (pl.type === 'curl' && ch.curlBoost && ch.curlBoost.cut) ? { id: kickId, v: ch.curlBoost.cut } : null;   // 감아차기 III: 득점률 증가
+    release(p); p.cd = 0.28;
+    rollShotType(charOf(p), p.team);
+    beep(240, 0.07);
+  }
+
+  function aiShoot(d) {
+    const gx = W / 2 + (Math.random() * 2 - 1) * 30, gy = H + 10;
+    const ang = Math.atan2(gy - B.y, gx - B.x) + (Math.random() * 2 - 1) * d.err;
+    B.vx = Math.cos(ang) * d.power; B.vy = Math.sin(ang) * d.power;
+    if (level === 'boss') B.drag = BOSS_DRAG;          // 보스 슛 거리 1.3배
+    B.passFor = null; kickId++; B.sure = false; B.mark = null;
+    release(A);
+    A.cd = 0.5; A.think = d.delay + Math.random() * 0.3;
+    fx.push({ x: B.x, y: B.y, t: 0, c: '#f0553f' });
+    beep(260, 0.06);
+  }
+
+  function moveAI(dt) {
+    const d = DIFF[level];
+    if (state === 'goalkick') {                       // wait where the keeper can find him
+      const hx = gkTeam === 1 ? W / 2 + 60 : W / 2, hy = gkTeam === 1 ? H * 0.34 : H * 0.42;
+      drive(A, hx, hy, d.speed * 0.9, d.accel, dt);
+      return;
+    }
+    A.think = Math.max(0, A.think - dt);
+
+    if (holder === A) {
+      // Run at the goal with the ball and always shoot once close enough
+      A.hold += dt;
+      let tx = W / 2 + Math.sin(clockT * 1.6) * 55;
+      if (M.y > A.y && M.y - A.y < 90 && Math.abs(M.x - A.x) < 45) tx = A.x + (A.x < M.x ? -1 : 1) * 70;
+      drive(A, clamp(tx, 30, W - 30), H - 20, d.speed * 0.92, d.accel, dt);
+      if (A.think <= 0 && A.cd <= 0 && A.stun <= 0 && (B.y > H * 0.55 || A.hold > 3)) aiShoot(d);
+    } else {
+      A.hold = 0;
+      let tx, ty;
+      if (holder === M) { tx = B.x + M.fdx * 26; ty = B.y + M.fdy * 26; }   // meet the ball head on
+      else { tx = B.x + B.vx * 0.2; ty = B.y + B.vy * 0.2; }
+      drive(A, tx, ty, d.speed, d.accel, dt);
+    }
+  }
+
+  // 봇전: 양쪽 모두 AI. 각자 선택한 캐릭터의 속도·슛 종류(감아차기/무회전/UFO…)를 그대로 쓴다
+  function moveBot(p, o, dt) {
+    const ch = charOf(p), sp = PSPEED * ch.speed * 0.92, ac = 9, down = p.team === 1;
+    if (state === 'goalkick') {
+      const kicker = gkTeam === p.team;
+      const hx = kicker ? (p.team === 0 ? W / 2 - 60 : W / 2 + 60) : W / 2, hy = kicker ? (p.team === 0 ? H * 0.66 : H * 0.34) : (p.team === 0 ? H * 0.58 : H * 0.42);
+      drive(p, hx, hy, sp * 0.9, ac, dt);
+      return;
+    }
+    p.think = Math.max(0, p.think - dt);
+    if (holder === p) {
+      p.hold += dt;
+      let tx = W / 2 + Math.sin(clockT * 1.6 + p.team * 2.1) * 55;
+      if (Math.abs(o.y - p.y) < 90 && (down ? o.y > p.y : o.y < p.y) && Math.abs(o.x - p.x) < 45) tx = p.x + (p.x < o.x ? -1 : 1) * 70;
+      drive(p, clamp(tx, 30, W - 30), down ? H - 20 : 20, sp, ac, dt);
+      const close = down ? B.y > H * 0.55 : B.y < H * 0.45;
+      if (p.think <= 0 && p.cd <= 0 && p.stun <= 0 && (close || p.hold > 3)) {
+        rollShotType(ch, p.team); shootHuman(p, 0, 0);
+        p.think = 0.3 + Math.random() * 0.3;
+      }
+    } else {
+      p.hold = 0;
+      let tx, ty;
+      if (holder === o) { tx = B.x + o.fdx * 26; ty = B.y + o.fdy * 26; }
+      else { tx = B.x + B.vx * 0.2; ty = B.y + B.vy * 0.2; }
+      drive(p, tx, ty, sp, ac, dt);
+    }
+  }
+
+  // Goalkeepers: usually stop shots that are on target (SAVE), otherwise guess wrong
+  function gkUpdate(g, dt) {
+    const top = g.team === 1, goalY = top ? 0 : H;
+    let tx = clamp(B.x, GOAL_L + 14, GOAL_R - 14), sp = 120, snap = false;
+    if (state === 'goalkick') tx = W / 2;
+    const toGoal = top ? -B.vy : B.vy;
+    const speed = Math.hypot(B.vx, B.vy);
+    const shot = (speed > 190 && toGoal > 60) || (g.decided === kickId && toGoal > 15 && speed > 40);
+    if (state === 'playing' && !holder && shot) {
+      const t = (goalY - B.y) / B.vy;
+      if (t > 0 && t < 2) {
+        const px = B.x + B.vx * t;
+        if (Math.abs(px - W / 2) < GOAL_W / 2 + 6) {
+          if (g.decided !== kickId) {
+            g.decided = kickId;
+            let saveChance = pvp ? 0.40 : (level === 'boss' && g.team === 1 ? 0.80 : SAVE[g.team]); // 1vs1 40% · 보스전 보스 골키퍼 80%
+            if (botMode || pvp) {                                   // 봇전·1vs1: 슛 쏜 쪽 캐릭터의 선방율 감소 적용
+              const sc = charOf(g.team === 1 ? M : A);
+              if (sc.saveHalf) saveChance *= 0.5;
+              if (sc.saveCut) saveChance = Math.max(0, saveChance - sc.saveCut);
+            } else if (g.team === 1 && !pvp) {
+              const ch = currentCharacter();
+              if (ch.saveHalf) saveChance *= 0.5;
+              if (ch.saveCut) saveChance = Math.max(0, saveChance - ch.saveCut);
+            }
+            if (g.team === 0 && !pvp && level === 'boss') saveChance = Math.max(0, saveChance - BOSS_STAT.saveCut);   // 보스 슛: 내 골키퍼 선방 -40%p
+            if (B.curlCut && B.curlCut.id === kickId) saveChance = Math.max(0, saveChance - B.curlCut.v);
+            if (B.sure) saveChance = 0;
+            g.save = Math.random() < saveChance;
+          }
+          if (g.save) { tx = clamp(px, GOAL_L + 12, GOAL_R - 12); snap = true; }
+          else { tx = clamp(px < W / 2 ? px + 58 : px - 58, GOAL_L + 14, GOAL_R - 14); sp = 110; }
+        }
+      }
+    }
+    if (snap) {
+      const nx = g.x + (tx - g.x) * Math.min(1, dt * 14);
+      g.vx = (nx - g.x) / Math.max(dt, 0.001);
+      g.x = nx;
+    } else {
+      const want = clamp((tx - g.x) * 6, -sp, sp);
+      g.vx += (want - g.vx) * Math.min(1, dt * 10);
+      g.x += g.vx * dt;
+    }
+    g.x = clamp(g.x, GOAL_L + 12, GOAL_R - 12);
+    g.y = top ? 26 : H - 26;
+    g.vy = 0;
+  }
+
+  function separateAll() {
+    for (let i = 0; i < ALL.length; i++) {
+      for (let j = i + 1; j < ALL.length; j++) {
+        const a = ALL[i], b = ALL[j];
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
+        if (d < min && d > 0.01) {
+          const nx = dx / d, ny = dy / d, push = (min - d) / 2;
+          a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+          a.x = clamp(a.x, a.r, W - a.r); b.x = clamp(b.x, b.r, W - b.r);
+        }
+      }
+    }
+  }
+  function restrict() {
+    if (state !== 'goalkick') return;
+    if (gkTeam === 1 && M.y < 110) M.y = 110;         // keep clear of the opponent's goal kick
+    if (gkTeam === 0 && A.y > H - 110) A.y = H - 110;
+  }
+
+  // ---- Ball -------------------------------------------------------------
+  // A field player touches the ball: take a loose ball, receive a pass, or tackle the dribbler
+  function touch(pl) {
+    if (pl.stun > 0 || holder === pl) return;
+    if (B.passFor && B.passFor !== pl) return;        // a goal kick can only be received by the keeper's own player
+    const d = Math.hypot(B.x - pl.x, B.y - pl.y);
+    if (d > pl.r + B.r + 1) return;
+
+    if (B.passFor === pl) { grab(pl); return; }       // pass received: ball stays on him
+
+    if (holder) {                                     // tackle: dribbler -> ball -> me
+      if (holder.team === pl.team) return;
+      const ox = B.x - holder.x, oy = B.y - holder.y;
+      const px = pl.x - B.x, py = pl.y - B.y;
+      if (ox * px + oy * py > 0 && pl.tackleT <= 0) {
+        if ((pl.team === 0 && !botMode) || pvp || Math.random() < DIFF[level].steal) {
+          holder.stun = STUN; holder.noGrab = STUN;
+          grab(pl);
+          fx.push({ x: B.x, y: B.y, t: 0, c: '#5ee6ff' });
+          beep(420, 0.08);
+        } else {
+          pl.tackleT = 0.7;                           // failed this time
+        }
+      }
+      return;
+    }
+
+    if (pl.noGrab > 0) return;                        // just shot or just lost it
+    const sp = Math.hypot(B.vx, B.vy);
+    if (sp > 260) {                                   // a hard shot is blocked, not caught
+      const nx = (B.x - pl.x) / (d || 1), ny = (B.y - pl.y) / (d || 1);
+      B.x = pl.x + nx * (pl.r + B.r + 1); B.y = pl.y + ny * (pl.r + B.r + 1);
+      const rel = B.vx * nx + B.vy * ny;
+      if (rel < 0) { B.vx -= 1.6 * rel * nx; B.vy -= 1.6 * rel * ny; kickId++; }
+      pl.noGrab = 0.3;
+      return;
+    }
+    grab(pl);
+  }
+
+  // The ball rides in front of the player in his running direction
+  function carryBall(dt) {
+    const p = holder;
+    const off = p.r + B.r + 1.5;
+    const tx = clamp(p.x + p.fdx * off, B.r, W - B.r), ty = clamp(p.y + p.fdy * off, B.r, H - B.r);
+    const k = Math.min(1, dt * 22);
+    B.x += (tx - B.x) * k; B.y += (ty - B.y) * k;
+    B.vx = p.vx; B.vy = p.vy;
+    B.rot += Math.hypot(p.vx, p.vy) * dt / B.r;
+  }
+
+  // A keeper never holds the ball: he knocks it away from his goal
+  function gkCollide(g) {
+    if (state !== 'playing' || B.passFor || B.sure) return;   // 필중/UFO 슛은 골키퍼가 건드리지 못한다
+    const dx = B.x - g.x, dy = B.y - g.y, d = Math.hypot(dx, dy), min = g.r + B.r;
+    if (d < min && d > 0.001) {
+      const sp = Math.max(Math.hypot(B.vx, B.vy), 200);
+      let nx = dx / d, ny = dy / d;
+      const top = g.team === 1;
+      if (top && ny < 0.25) ny = 0.25;
+      if (!top && ny > -0.25) ny = -0.25;
+      const l = Math.hypot(nx, ny); nx /= l; ny /= l;
+      B.x = g.x + nx * min; B.y = g.y + ny * min;
+      B.vx = nx * sp * 0.45 + (Math.random() < 0.5 ? -60 : 60);
+      B.vy = ny * sp * 0.45;
+      if (holder) holder.noGrab = 0.5;
+      holder = null; B.passFor = null; kickId++;
+      fx.push({ x: B.x, y: B.y, t: 0, c: '#ffffff' });
+      beep(170, 0.08);
+    }
+  }
+
+  function ballPhysics(dt) {
+    if (holder && state === 'playing') {
+      carryBall(dt);
+      touch(M); touch(A);
+      gkCollide(G0); gkCollide(G1);
+      return;
+    }
+
+    // A kick from the keeper curves gently toward the receiver
+    if (B.passFor) {
+      B.passT -= dt;
+      const sp0 = Math.max(170, Math.hypot(B.vx, B.vy));   // keep rolling until he gets there
+      if (B.passT <= 0) B.passFor = null;
+      else {
+        const ex = B.passFor.x - B.x, ey = B.passFor.y - B.y, el = Math.hypot(ex, ey) || 1;
+        const k = Math.min(1, dt * 3.5);
+        B.vx += (ex / el * sp0 - B.vx) * k;
+        B.vy += (ey / el * sp0 - B.vy) * k;
+      }
+    }
+
+    if (B.curve) {
+      if (B.curve.id !== kickId || B.curve.t <= 0) B.curve = null;
+      else {
+        B.curve.phase += dt * 11;
+        if (B.curve.type === 'knuckle') {
+          // 무회전은 처음 슛 방향을 기준으로 좌우로만 살짝 흔들린다.
+          // 방향을 누적 회전시키지 않아 공이 뒤쪽으로 꺾이지 않는다.
+          const sway = Math.sin(B.curve.phase) * B.curve.wobble
+            + Math.sin(B.curve.phase * 0.43) * B.curve.wobble * 0.45;
+          const angle = B.curve.baseAngle + clamp(sway, -0.18, 0.18);
+          const speed = Math.hypot(B.vx, B.vy);
+          B.vx = Math.cos(angle) * speed;
+          B.vy = Math.sin(angle) * speed;
+        } else {
+          const da = B.curve.w * dt, c = Math.cos(da), sn = Math.sin(da);
+          const vx = B.vx * c - B.vy * sn, vy = B.vx * sn + B.vy * c;
+          B.vx = vx; B.vy = vy;
+        }
+        B.curve.t -= dt;
+      }
+    }
+    B.x += B.vx * dt; B.y += B.vy * dt;
+    const f = Math.exp(-(B.drag || 1.15) * dt);
+    B.vx *= f; B.vy *= f;
+    const sp = Math.hypot(B.vx, B.vy);
+    B.rot += sp * dt / B.r * (B.vx >= 0 ? 1 : -1);
+
+    if (state === 'playing') {
+      touch(M); touch(A);
+      gkCollide(G0); gkCollide(G1);
+      if (holder) return;
+    }
+
+    if (B.x < B.r) { B.x = B.r; B.vx = Math.abs(B.vx) * 0.7; }
+    if (B.x > W - B.r) { B.x = W - B.r; B.vx = -Math.abs(B.vx) * 0.7; }
+
+    const inMouth = B.x > GOAL_L + 3 && B.x < GOAL_R - 3;
+    if (B.y < B.r) {                                   // top goal (the opponent's)
+      if ((state === 'goal' && B.y < 0) || (state === 'playing' && inMouth && B.y < -2)) {
+        if (state === 'playing') scoreGoal(0);
+        B.x = clamp(B.x, GOAL_L + B.r, GOAL_R - B.r);
+        if (B.y < -NET + B.r) { B.y = -NET + B.r; B.vy = Math.abs(B.vy) * 0.2; B.vx *= 0.5; }
+      } else if (!(state === 'playing' && inMouth)) {
+        B.y = B.r; B.vy = Math.abs(B.vy) * 0.7;
+      }
+    }
+    if (B.y > H - B.r) {                               // bottom goal (mine)
+      if ((state === 'goal' && B.y > H) || (state === 'playing' && inMouth && B.y > H + 2)) {
+        if (state === 'playing') scoreGoal(1);
+        B.x = clamp(B.x, GOAL_L + B.r, GOAL_R - B.r);
+        if (B.y > H + NET - B.r) { B.y = H + NET - B.r; B.vy = -Math.abs(B.vy) * 0.2; B.vx *= 0.5; }
+      } else if (!(state === 'playing' && inMouth)) {
+        B.y = H - B.r; B.vy = -Math.abs(B.vy) * 0.7;
+      }
+    }
+  }
+
+  // Holding the ball in a corner for 5 seconds gives the other team a penalty
+  function updateCorner(dt) {
+    // 내가 구석에서 버티면 상대 골킥, 상대가 버티면 내 골킥
+    const inC = (B.x < 52 || B.x > W - 52) && (B.y < 52 || B.y > H - 52);
+    let secs = -1;
+    if (state === 'playing' && inC && holder) {
+      if (cornerTeam !== holder.team) { cornerTeam = holder.team; cornerT = 0; }
+      cornerT += dt;
+      if (cornerT >= 5) {
+        $('warn').hidden = true;
+        const kickTeam = 1 - holder.team; // 버틴 쪽의 상대가 골킥
+        startGoalKick(kickTeam);
+        return;
+      }
+      secs = Math.max(1, Math.ceil(5 - cornerT));
+    } else { cornerT = 0; cornerTeam = -1; }
+    const w = $('warn');
+    if (secs < 0) { w.hidden = true; return; }
+    const text = String(secs);
+    if (w.textContent !== text) w.textContent = text;
+    w.hidden = false;
+  }
+
+  // ---- Main step --------------------------------------------------------
+  function step(dt) {
+    if (paused) return;
+    clockT += dt;
+    ALL.forEach((p) => {
+      p.cd = Math.max(0, p.cd - dt); p.stun = Math.max(0, p.stun - dt);
+      p.noGrab = Math.max(0, p.noGrab - dt); p.tackleT = Math.max(0, p.tackleT - dt);
+    });
+    kickBuf = Math.max(0, kickBuf - dt); kickBuf2 = Math.max(0, kickBuf2 - dt);
+    fx.forEach((f) => { f.t += dt; });
+    fx = fx.filter((f) => f.t < 0.3);
+
+    if (state === 'menu' || state === 'over') { shotPreview = null; kickBtn.classList.remove('ready'); kick2Btn.classList.remove('ready'); $('warn').hidden = true; return; }
+
+    if (state === 'playing' && !pvp) {   // 1vs1은 시간제한 없음
+      timeLeft -= dt;
+      if (timeLeft <= 0) { timeLeft = 0; updateClock(); finish(); return; }
+    }
+
+    if (state === 'countdown') {
+      cdT -= dt;
+      const n = Math.ceil(cdT);
+      if (n >= 1 && n !== cdShown) { cdShown = n; say(String(n), '', 1000); beep(440, 0.1); }
+      ALL.forEach((p) => idle(p, dt));
+      if (cdT <= 0) { startGoalKick(0); }
+      updateClock();
+      return;
+    }
+
+    // The match restarts after a goal conceded: the keeper kicks it to his own player
+    if (state === 'goalkick') {
+      gkAge += dt;
+      if (gkAge >= gkWait) { kickBuf = 0; kickBuf2 = 0; doGoalKick(); }
+    }
+
+    // Penalty from the halfway line: aim with the stick, shoot with the button
+    if (state === 'pk') {
+      pkAge += dt;
+      aimX = clamp(relAim[0] && kickBuf > 0 ? relAim[0].x : humanInput(joy, keys).x, -1, 1); aimY = 0;
+      aim2X = clamp(relAim[1] && kickBuf2 > 0 ? relAim[1].x : humanInput(joy2, keys2).x, -1, 1); aim2Y = 0;
+      const pkGo = botMode ? pkAge >= 1.4 : pkTeam === 0 ? ((kickBuf > 0 && pkAge > 0.6) || pkAge >= 4)
+        : pvp ? ((kickBuf2 > 0 && pkAge > 0.6) || pkAge >= 4) : pkAge >= 1.4;
+      if (pkGo) { kickBuf = 0; kickBuf2 = 0; doPK(); }
+    }
+
+    if (state === 'goal') {
+      ALL.forEach((p) => idle(p, dt));
+    } else if (state === 'pk') {
+      idle(M, dt); idle(A, dt);
+      gkUpdate(G0, dt); gkUpdate(G1, dt);
+    } else {
+      if (botMode) { moveBot(M, A, dt); moveBot(A, M, dt); }
+      else { moveMe(dt); if (pvp) moveP2(dt); else moveAI(dt); }
+      gkUpdate(G0, dt); gkUpdate(G1, dt);
+      separateAll();
+      restrict();
+    }
+    updateFacing(M, dt); updateFacing(A, dt);
+
+    // Shots: the only way the ball leaves a player
+    const canShoot = !botMode && state === 'playing' && M.cd <= 0 && M.stun <= 0 && (holder === M || (!holder && near(M)));
+    if (canShoot && kickBuf > 0) { shootHuman(M, aimX, aimY); kickBuf = 0; relAim[0] = null; }
+    const canShoot2 = pvp && state === 'playing' && A.cd <= 0 && A.stun <= 0 && (holder === A || (!holder && near(A)));
+    if (canShoot2 && kickBuf2 > 0) { shootHuman(A, aim2X, aim2Y); kickBuf2 = 0; relAim[1] = null; }
+    if (kickBuf <= 0) relAim[0] = null;
+    if (kickBuf2 <= 0) relAim[1] = null;
+    kickBtn.classList.toggle('ready', canShoot || (state === 'pk' && pkTeam === 0 && pkAge > 0.6));
+    // 모든 선수: 공을 잡고 있는 동안 공이 갈 길을 미리 보여준다
+    if (!pvp && !botMode && canShoot) {
+      const pl = planShot(M, aimX, aimY), chM = charOf(M);
+      const dk = chM.distanceBoost ? 1.15 / chM.distanceBoost : 1.15;
+      shotPreview = { pts: simShot(pl.a, pl.pw, (pl.type === 'curl' || pl.type === 'ufo' || pl.type === 'ecurl') ? pl.w : 0, pl.T || 0, true, pl.type === 'knuckle' ? pl.wobble : 0, dk)[2], type: pl.type || 'straight' };
+    } else shotPreview = null;
+    kick2Btn.classList.toggle('ready', canShoot2 || (pvp && state === 'pk' && pkTeam === 1 && pkAge > 0.6));
+
+    if (state === 'playing' || state === 'goal') ballPhysics(dt);
+    updateCorner(dt);
+
+    if (state === 'goal') {
+      goalT -= dt;
+      // 쉬움·보통·어려움: 3골을 먼저 넣는 쪽이 승리 (1vs1은 제외)
+      if (goalT <= 0) { if (!pvp && !botMode && (score[0] >= WIN_GOALS || score[1] >= WIN_GOALS)) finish(); else startGoalKick(conceded); }
+    }
+    updateClock();
+  }
+
+  // ---- Drawing ----------------------------------------------------------
+  function drawNet(top) {
+    const y0 = top ? -NET : H;
+    ctx.fillStyle = 'rgba(255,255,255,.16)';
+    ctx.fillRect(GOAL_L, y0, GOAL_W, NET);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = GOAL_L + 8; x < GOAL_R; x += 8) { ctx.moveTo(x, y0); ctx.lineTo(x, y0 + NET); }
+    for (let y = y0 + 6; y < y0 + NET; y += 6) { ctx.moveTo(GOAL_L, y); ctx.lineTo(GOAL_R, y); }
+    ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+    ctx.strokeRect(GOAL_L, y0, GOAL_W, NET);
+  }
+
+  function drawPlayer(p) {
+    let color, label, size, lw;
+    if (p.role === 'gk') { color = p.team === 0 ? '#14b8a6' : '#ff9f2e'; label = 'GK'; size = 10; lw = 3; }
+    else if (p.team === 0) {
+      color = '#2f80fa';
+      const nm = botMode ? charOf(p).name : currentCharacter().name;
+      label = nm.length > 4 ? nm.slice(0, 4) : nm;
+      size = 8; lw = 2;
+    }
+    else { color = '#f0553f'; label = pvp ? '2P' : botMode ? charOf(p).name.slice(0, 4) : (level === 'boss' ? '보스' : 'AI'); size = 7; lw = 2; }
+    if (pvp && p.role !== 'gk' && p.team === 0) { label = '1P'; size = 8; }
+    ctx.globalAlpha = p.stun > 0 ? 0.5 : 1;
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    ctx.beginPath(); ctx.ellipse(p.x + 2, p.y + 3, p.r, p.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    if (p === M || (pvp && p === A)) {
+      ctx.strokeStyle = p === M ? '#ffd23f' : '#ff8a7a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 4, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = lw; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = '800 ' + size + 'px "Noto Sans KR", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.save(); ctx.translate(p.x, p.y + 1); ctx.rotate(isV() ? 0 : (playerSide === 'right' && !botMode) ? Math.PI / 2 : -Math.PI / 2); ctx.fillText(label, 0, 0); ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBall() {
+    if (B.mark) {                                         // 필중(빨강)/UFO(주황) 슛은 공 둘레에 색 표시
+      ctx.save(); ctx.strokeStyle = B.mark === 'sure' ? '#ff3b3b' : B.mark === 'knuckle' ? '#7fe3ff' : B.mark === 'ecurl' ? '#2c3bbf' : '#ff9f2e'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(B.x, B.y, B.r + 5, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.25)';
+    ctx.beginPath(); ctx.ellipse(B.x + 2, B.y + 3, B.r, B.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(B.x, B.y);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(0, 0, B.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.rotate(B.rot);
+    ctx.fillStyle = '#1b1b1b';
+    ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3;
+      ctx.beginPath(); ctx.arc(Math.cos(a) * B.r * 0.62, Math.sin(a) * B.r * 0.62, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    const v = isV();
+    const LW = v ? W : H + 2 * PAD, LH = v ? H + 2 * PAD : W;
+    const k = cv.width / LW;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.fillStyle = '#143322';
+    ctx.fillRect(0, 0, LW, LH);
+    // 1vs1 모드: 필드를 90도 눕혀서 1P(아래쪽 골대)가 왼쪽, 2P가 오른쪽
+    if (v) ctx.transform(1, 0, 0, 1, 0, PAD);
+    else if (playerSide === 'right' && !botMode) ctx.transform(0, -1, 1, 0, PAD, W);
+    else ctx.transform(0, 1, -1, 0, PAD + H, 0);
+
+    const n = 10, sh = H / n;
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = i % 2 ? '#2e8d4d' : '#339b56';
+      ctx.fillRect(0, i * sh, W, sh);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, W - 2, H - 2);
+    ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, 46, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeRect((W - 190) / 2, 1, 190, 84);
+    ctx.strokeRect((W - 190) / 2, H - 85, 190, 84);
+    ctx.strokeRect((W - 150) / 2, 1, 150, 36);
+    ctx.strokeRect((W - 150) / 2, H - 37, 150, 36);
+    drawNet(true); drawNet(false);
+
+    fx.forEach((f) => {
+      ctx.strokeStyle = f.c; ctx.globalAlpha = 1 - f.t / 0.3; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(f.x, f.y, 10 + f.t * 110, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+
+    if (shotPreview && shotPreview.pts.length) {
+      ctx.save();
+      ctx.strokeStyle = shotPreview.type === 'curl' ? '#ffd23f' : shotPreview.type === 'knuckle' ? '#7fe3ff' : shotPreview.type === 'sure' ? '#ff3b3b' : shotPreview.type === 'ufo' ? '#ff9f2e' : shotPreview.type === 'ecurl' ? '#2c3bbf' : 'rgba(255,255,255,.8)';
+      ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.setLineDash([2, 9]);
+      ctx.beginPath(); ctx.moveTo(B.x, B.y);
+      shotPreview.pts.forEach((q) => ctx.lineTo(q[0], q[1]));
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawBall();
+    ALL.slice().sort((a, b) => a.y - b.y).forEach(drawPlayer);
+  }
+
+  // ---- Wiring -----------------------------------------------------------
+  function resize() {
+    const st = $('stage');   // clientWidth는 CSS 회전의 영향을 받지 않는다
+    const LW = isV() ? W : H + 2 * PAD, LH = isV() ? H + 2 * PAD : W;
+    scale = Math.max(0.3, Math.min(st.clientWidth / LW, st.clientHeight / LH));
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cw = Math.floor(LW * scale), ch = Math.floor(LH * scale);
+    cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+    cv.width = Math.floor(cw * dpr); cv.height = Math.floor(ch * dpr);
+  }
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe($('stage'));
+
+  function setPvp(on) {
+    pvp = on; shownSec = -1; updateClock();
+    document.body.classList.toggle('pvp', on);
+    document.body.classList.toggle('vmode', isV());
+    $('pad2').hidden = !on; $('kick2').hidden = !on;
+    joy.x = joy.y = joy2.x = joy2.y = 0;
+    knob.style.transform = knob2.style.transform = 'translate(-50%, -50%)';
+    updateTeamLabel();
+    resize();
+  }
+  function setBot(on) {
+    botMode = on;
+    document.body.classList.toggle('botmode', on);
+    document.body.classList.toggle('vmode', isV());
+    joy.x = joy.y = joy2.x = joy2.y = 0;
+    kickBuf = kickBuf2 = 0;
+    updateTeamLabel();
+    resize();
+  }
+  // 모든 모드: 가로 화면 (기기가 잠금을 허용하면 잠그고, 아니면 CSS 회전이 가로로 보여준다)
+  function landscapeOn(on) {
+    try {
+      if (on) {
+        const fs = document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen() : null;
+        const lock = () => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock(isV() ? 'portrait' : 'landscape').catch(() => {}); };
+        if (fs && fs.then) fs.then(lock, lock); else lock();
+      } else {
+        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+        if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+      }
+    } catch (e) { /* 지원하지 않는 기기 */ }
+  }
+  // 일시정지 / 나가기
+  function setPaused(on) {
+    paused = on;
+    $('pauseBtn').textContent = on ? '▶ 계속하기' : '⏸ 일시정지';
+    $('exitBtn').hidden = !on;
+    joy.x = joy.y = joy2.x = joy2.y = 0;
+    knob.style.transform = knob2.style.transform = 'translate(-50%, -50%)';
+    kickBuf = kickBuf2 = 0;
+  }
+  // 로비에서도 화면을 진짜 가로로 고정: 처음 터치할 때, 그리고 검색창을 눌러 키보드가 뜨기 전에 한 번 더
+  const ensureLandscape = () => { if (!inGame || !isV()) landscapeOn(true); };
+  document.addEventListener('pointerdown', () => { if (!document.fullscreenElement) ensureLandscape(); }, true);
+  document.addEventListener('focusin', (ev) => { if (ev.target && ev.target.tagName === 'INPUT') ensureLandscape(); }, true);
+  function showPauseUI(on) {
+    $('pauseBtn').hidden = !on; $('controls').hidden = !on;
+    document.body.classList.toggle('inmatch', on);
+    if (!on) { paused = false; $('exitBtn').hidden = true; $('pauseBtn').textContent = '⏸ 일시정지'; }
+  }
+
+  // ---- 화면 안 켜짐 방지 (게임 중 화면이 어두워지거나 꺼지지 않게) ----
+  let wakeLock = null, noSleepVideo = null;
+  async function keepAwake() {
+    try {
+      if ('wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      }
+    } catch (e) { wakeLock = null; }
+    // 지원하지 않는 브라우저(구형 사파리 등): 소리 없는 작은 영상을 계속 재생해서 화면 꺼짐을 막는다
+    if (!('wakeLock' in navigator) && !noSleepVideo) {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 2;
+        const g = c.getContext('2d'); setInterval(() => { g.fillStyle = Math.random() < .5 ? '#000' : '#010101'; g.fillRect(0, 0, 2, 2); }, 1000);
+        const v = document.createElement('video'); v.muted = true; v.setAttribute('playsinline', ''); v.srcObject = c.captureStream(5);
+        v.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;left:0;top:0'; document.body.appendChild(v);
+        noSleepVideo = v; v.play().catch(() => { noSleepVideo = null; v.remove(); });
+      } catch (e) { noSleepVideo = null; }
+    }
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, keepAwake, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wakeLock = null; keepAwake(); } });
+  keepAwake();
+
+  // ---- 앱 안 키보드 (터치 기기): 폰 기본 키보드는 화면 회전 때문에 세로로 떠서, 가로로 보이는 키보드를 직접 띄운다 ----
+  (function initVK() {
+    const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (!touch) return;
+    const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+    const JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+    const VCOMP = { 'ㅗㅏ': 'ㅘ', 'ㅗㅐ': 'ㅙ', 'ㅗㅣ': 'ㅚ', 'ㅜㅓ': 'ㅝ', 'ㅜㅔ': 'ㅞ', 'ㅜㅣ': 'ㅟ', 'ㅡㅣ': 'ㅢ' };
+    const TCOMP = { 'ㄱㅅ': 'ㄳ', 'ㄴㅈ': 'ㄵ', 'ㄴㅎ': 'ㄶ', 'ㄹㄱ': 'ㄺ', 'ㄹㅁ': 'ㄻ', 'ㄹㅂ': 'ㄼ', 'ㄹㅅ': 'ㄽ', 'ㄹㅌ': 'ㄾ', 'ㄹㅍ': 'ㄿ', 'ㄹㅎ': 'ㅀ', 'ㅂㅅ': 'ㅄ' };
+    const split = (map, ch) => { for (const k in map) if (map[k] === ch) return [k[0], k[1]]; return null; };
+    const isV = (c) => JUNG.includes(c);
+    const text = (c) => {
+      if (!c) return '';
+      if (c.l && c.v) return String.fromCharCode(0xAC00 + (CHO.indexOf(c.l) * 21 + JUNG.indexOf(c.v)) * 28 + (c.t ? JONG.indexOf(c.t) : 0));
+      return c.l || c.v || '';
+    };
+    let target = null, committed = '', cur = null, lang = 'ko', shift = false, openedAt = 0;
+    const kb = document.createElement('div'); kb.id = 'vk'; kb.hidden = true;
+    kb.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:200;background:#101c14;border-top:2px solid #ffd23f;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:4px;user-select:none;-webkit-user-select:none;touch-action:manipulation';
+    document.getElementById('app').appendChild(kb);
+    kb.addEventListener('pointerdown', (e) => e.preventDefault());   // 입력창이 포커스를 잃지 않게
+    const ROWS = {
+      ko: [['ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ', 'ㅃㅉㄸㄲㅆㅛㅕㅑㅒㅖ'], ['ㅁㄴㅇㄹㅎㅗㅓㅏㅣ', 'ㅁㄴㅇㄹㅎㅗㅓㅏㅣ'], ['ㅋㅌㅊㅍㅠㅜㅡ', 'ㅋㅌㅊㅍㅠㅜㅡ']],
+      en: [['qwertyuiop', 'QWERTYUIOP'], ['asdfghjkl', 'ASDFGHJKL'], ['zxcvbnm', 'ZXCVBNM']]
+    };
+    function push() { target.value = committed + text(cur); target.dispatchEvent(new Event('input', { bubbles: true })); }
+    function commit() { committed += text(cur); cur = null; }
+    function typeKo(k) {
+      if (!cur) { cur = isV(k) ? { v: k } : { l: k }; return; }
+      if (!cur.v) {                                   // 자음만 있음
+        if (cur.l && isV(k)) cur.v = k; else { commit(); cur = isV(k) ? { v: k } : { l: k }; }
+      } else if (!cur.l) {                            // 모음만 있음
+        const m = isV(k) && VCOMP[cur.v + k];
+        if (m) cur.v = m; else { commit(); cur = isV(k) ? { v: k } : { l: k }; }
+      } else if (!cur.t) {                            // 초성+중성
+        if (isV(k)) { const m = VCOMP[cur.v + k]; if (m) cur.v = m; else { commit(); cur = { v: k }; } }
+        else if (JONG.includes(k)) cur.t = k;
+        else { commit(); cur = { l: k }; }
+      } else {                                        // 초성+중성+종성
+        if (isV(k)) {
+          const sp = split(TCOMP, cur.t);
+          if (sp) { cur.t = sp[0]; const nl = sp[1]; commit(); cur = { l: nl, v: k }; }
+          else { const nl = cur.t; cur.t = null; commit(); cur = { l: nl, v: k }; }
+        } else { const m = TCOMP[cur.t + k]; if (m) cur.t = m; else { commit(); cur = { l: k }; } }
+      }
+    }
+    function back() {
+      if (cur) {
+        if (cur.t) { const sp = split(TCOMP, cur.t); cur.t = sp ? sp[0] : null; }
+        else if (cur.v && cur.l) { const sp = split(VCOMP, cur.v); if (sp) cur.v = sp[0]; else cur.v = null; }
+        else if (cur.v) { const sp = split(VCOMP, cur.v); if (sp) cur.v = sp[0]; else cur = null; }
+        else cur = null;
+        if (cur && !cur.l && !cur.v) cur = null;
+      } else committed = committed.slice(0, -1);
+    }
+    function press(k) {
+      if (!target) return;
+      if (k === 'BACK') back();
+      else if (k === 'SPACE') { commit(); committed += ' '; }
+      else if (k === 'DONE') { commit(); push(); close(); return; }
+      else if (k === 'CLEAR') { cur = null; committed = ''; }
+      else if (k === 'LANG') { commit(); lang = lang === 'ko' ? 'en' : 'ko'; shift = false; draw(); return; }
+      else if (k === 'SHIFT') { shift = !shift; draw(); return; }
+      else if (lang === 'ko' && /[ㄱ-ㅣ]/.test(k)) typeKo(k);
+      else { commit(); committed += k; }
+      if (shift) { shift = false; draw(); }
+      push();
+    }
+    function draw() {
+      kb.innerHTML = '';
+      const mk = (label, key, flex, accent) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+        b.style.cssText = 'flex:' + (flex || 1) + ';min-width:0;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:' + (accent ? '#ffd23f' : '#24392b') + ';color:' + (accent ? '#1c1600' : '#fff') + ';font:800 16px sans-serif;padding:0';
+        b.addEventListener('click', () => press(key)); return b;
+      };
+      const row = (arr) => { const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:4px;justify-content:center'; arr.forEach(x => r.appendChild(x)); kb.appendChild(r); };
+      ROWS[lang].forEach((r, i) => {
+        const chars = [...r[shift ? 1 : 0]];
+        const els = chars.map(ch => mk(ch, ch));
+        if (i === 2) { els.unshift(mk('⇧', 'SHIFT', 1.4)); els.push(mk('⌫', 'BACK', 1.4)); }
+        row(els);
+      });
+      row([mk(lang === 'ko' ? '한/영' : 'EN', 'LANG', 1.3), mk('지우기', 'CLEAR', 1.3), mk('스페이스', 'SPACE', 4), mk('완료', 'DONE', 1.6, true)]);
+    }
+    function open(inp) {
+      if (target === inp && !kb.hidden) return;
+      openedAt = Date.now(); target = inp; committed = inp.value; cur = null; draw(); kb.hidden = false;
+      document.body.classList.add('vk-open');
+      setTimeout(() => { try { inp.scrollIntoView({ block: 'nearest' }); } catch (e) {} }, 50);
+    }
+    function close() { if (target) { commit(); } kb.hidden = true; target = null; document.body.classList.remove('vk-open'); }
+    document.querySelectorAll('input[type=search]').forEach(inp => {
+      inp.readOnly = true; inp.setAttribute('inputmode', 'none');
+      inp.addEventListener('click', () => open(inp));
+      inp.addEventListener('focus', () => { inp.blur(); });
+    });
+    document.addEventListener('click', (e) => {
+      if (kb.hidden || Date.now() - openedAt < 600) return;
+      if (kb.contains(e.target) || (e.target.tagName === 'INPUT')) return;
+      close();
+    }, true);
+    window.__vkClose = close;
+  })();
+
+  // 로비: 오른쪽 위(재화/승수)와 오른쪽 아래(모드 버튼)가 겹치면 자동으로 줄여서 맞춘다 (폰 글자 크기/화면 높이 상관없이)
+  function fitMenu() {
+    const mr = document.querySelector('.menu-right'), ml = document.querySelector('.mode-list'), tb = document.querySelector('.menu-topbar');
+    if (!mr || !ml || !tb) return;
+    mr.style.transform = ''; ml.style.transform = '';
+    if (!mr.offsetHeight || !ml.offsetHeight || document.body.classList.contains('vmode')) return;
+    const top = tb.offsetTop + mr.offsetTop, bottom = ml.offsetTop + ml.offsetHeight;
+    const need = mr.offsetHeight + ml.offsetHeight + 6, have = bottom - top;
+    if (have >= need) return;
+    const k = Math.max(0.5, (have - 6) / (mr.offsetHeight + ml.offsetHeight));
+    mr.style.transformOrigin = 'top right'; mr.style.transform = 'scale(' + k.toFixed(3) + ')';
+    ml.style.transformOrigin = 'bottom right'; ml.style.transform = 'scale(' + k.toFixed(3) + ')';
+  }
+  window.addEventListener('resize', () => setTimeout(fitMenu, 60));
+  window.addEventListener('orientationchange', () => setTimeout(fitMenu, 300));
+  window.addEventListener('load', () => setTimeout(fitMenu, 100));
+  setInterval(fitMenu, 1500);
+  function goMenu() {
+    setGameSpeed(1);
+    showPauseUI(false);
+    inGame = false;
+    setPvp(false); setBot(false);
+    landscapeOn(true);   // 로비도 진짜 가로 화면 유지 (그래야 폰 키보드도 가로로 떠요)
+    shotPreview = null;
+    level = 'normal'; updateTeamLabel();
+    $('end').hidden = true; $('menu').hidden = false; state = 'menu';
+    timeLeft = MATCH; updateClock(); formation(0);
+    saveGame();
+  }
+  let gameSpeed = 1;
+  function setGameSpeed(n) {
+    gameSpeed = n;
+    const b = $('speedBtn');
+    b.classList.toggle('on', n === 2);
+    b.textContent = n === 2 ? '⏩ 2배속 켜짐' : '⏩ 2배속';
+  }
+  $('speedBtn').addEventListener('click', () => setGameSpeed(gameSpeed === 2 ? 1 : 2));
+  $('pauseBtn').addEventListener('click', () => { if (state !== 'menu' && state !== 'over') setPaused(!paused); });
+  $('exitBtn').addEventListener('click', goMenu);
+  document.querySelectorAll('[data-level]').forEach((b) => {
+    b.addEventListener('click', () => { setPvp(false); setBot(false); startMatch(b.getAttribute('data-level')); });
+  });
+  $('again').addEventListener('click', () => startMatch());
+  $('toMenu').addEventListener('click', goMenu);
+
+
+  // ---- FC27 menus -------------------------------------------------------
+  function openModal(id) { $(id).hidden = false; }
+  function closeModal(id) { $(id).hidden = true; }
+  function renderRoster() {
+    renderWins();
+    const root = $('rosterList');
+    root.innerHTML = '';
+    const rq = ($('rosterSearch').value || '').trim().toLowerCase();
+    // 정렬: ① 축구선수가 아닌 캐릭터 → ② 현역 선수 → ③ 은퇴한 선수(전설), 각각 약 → 강
+    const ROSTER_ORDER = ['basic', 'master', 'artisan', 'knucklemaster', 'son', 'carlos',
+      'adrianlopez', 'kimminjae', 'ivan', 'ramen', 'joaofelix', 'leekangin', 'neymar', 'bellingham', 'manolo',
+      'aletileekangin', 'kdb', 'kane', 'salah', 'goat', 'griezmann', 'haaland', 'son2', 'mbappe', 'oops',
+      'galletti', 'juninho', 'beckham', 'kaka', 'forlan', 'zidane', 'ronaldinho', 'maradona', 'pele'];
+    const rankOf = (c) => { const i = ROSTER_ORDER.indexOf(c.id); return i < 0 ? 999 : i; };
+    const rlist = CHARACTERS.filter(c => !rq || c.name.toLowerCase().includes(rq)).sort((a, b) => rankOf(a) - rankOf(b));
+    if (!rlist.length) { const em = document.createElement('p'); em.textContent = '검색 결과가 없어요.'; root.appendChild(em); }
+    rlist.forEach(ch => {
+      const count = Number(owned[ch.id] || 0);
+      const row = document.createElement('div');
+      row.className = 'player-card' + (selectedCharacter === ch.id ? ' selected' : '');
+      const info = document.createElement('div');
+      info.className = 'player-info';
+      const title = document.createElement('b');
+      const ulv = upgLevel(ch.id);
+      title.textContent = ch.name + (ulv ? ' +' + ulv + '강' : '') + (selectedCharacter === ch.id ? ' · 사용 중' : '');
+      const desc = document.createElement('small');
+      desc.textContent = (ulv ? '⚒ ' + ulv + '강 ' : '') + (equipText(ch.id) || '') + ((ulv || equipText(ch.id)) ? '\n' : '') + effDesc(ch) +((ch.pool === 'shop') ? ' · 상점 구매 선수' : (ch.pool === 'reward') ? ' · 승수 보상 선수' : (ch.pool === 'boss') ? ' · 카를로스 뽑기권으로 20% 확률 (보스전 승리 시 뽑기권 100%)' : (ch.pool === 'aletti') ? ' · 알레띠 뽑기권 확률 ' + ch.odds + '%' : ' · 확률 ' + ch.odds + '%');
+      info.append(title, desc);
+      const right = document.createElement('div');
+      right.className = 'player-count';
+      right.textContent = count + '개';
+      const choose = document.createElement('button');
+      choose.type = 'button';
+      choose.textContent = count > 0 ? (selectedCharacter === ch.id ? '선택됨' : '선택') : '미보유';
+      choose.disabled = count <= 0;
+      choose.addEventListener('click', () => {
+        selectedCharacter = ch.id; saveCollection(); renderRoster();
+      });
+      const avatar = document.createElement('div');
+      avatar.className = 'roster-avatar';
+      avatar.textContent = ch.name.charAt(0);
+      row.append(avatar, info, right, choose);
+      root.appendChild(row);
+    });
+  }
+  function rollCharacter(pool) {
+    const available = CHARACTERS.filter(ch => (ch.pool || 'normal') === pool);
+    const total = available.reduce((s, ch) => s + ch.odds, 0);
+    let r = Math.random() * total;
+    for (const ch of available) {
+      r -= ch.odds;
+      if (r <= 0) return ch;
+    }
+    return available[available.length - 1];
+  }
+  function doGacha(times) {
+    const cost = times === 10 ? 800 : 100;
+    if (coins < cost) {
+      $('gachaResult').textContent = '돈이 부족해요!';
+      return;
+    }
+    coins -= cost;
+    const results = [];
+    for (let i = 0; i < times; i++) {
+      const ch = rollCharacter('normal');
+      if (!ch) break;
+      owned[ch.id] = Number(owned[ch.id] || 0) + 1;
+      if (ch.id === 'oops' || ch.id === 'goat') store.set('fc27_user_pulled_oops', '1');
+      results.push(ch.name);
+    }
+    saveCollection();
+    $('gachaResult').textContent = results.length
+      ? results.map((name, i) => (times === 10 ? (i + 1) + '. ' : '') + name).join(' / ')
+      : '뽑기 결과가 없어요.';
+  }
+
+  let spKind = 'son';   // 특별뽑기 종류: 'son'(손흥민) | 'aletti'(알레띠) | 'carlos'(카를로스)
+  function updateSpecialUI() {
+    const k = spKind;
+    $('spTabSon').classList.toggle('primary', k === 'son');
+    $('spTabAletti').classList.toggle('primary', k === 'aletti');
+    $('spTabCarlos').classList.toggle('primary', k === 'carlos');
+    $('spSonPill').hidden = k !== 'son'; $('spAlPill').hidden = k !== 'aletti'; $('spCarPill').hidden = k !== 'carlos';
+    $('spDesc').textContent = k === 'aletti'
+      ? '알레띠 선수 뽑기! 상점에서 알레띠 뽑기권을 사면 돼요. ' + CHARACTERS.filter(c => c.pool === 'aletti').map(c => c.name + ' ' + c.odds + '%').join(' · ')
+      : k === 'carlos'
+        ? '카를로스 뽑기! 보스전에서 카를로스를 이기면 뽑기권을 100% 받아요. 기본 80% · 카를로스 20%'
+        : '손흥민 카드 뽑기! 경기에서 이기면 확률적으로 뽑기권을 얻어요.';
+    const unit = k === 'son' ? '카드' : '뽑기권';
+    $('spPullOne').textContent = '1회 뽑기 · ' + unit + ' 1' + (k === 'son' ? '개' : '장');
+    $('spPullTen').textContent = '10회 뽑기 · ' + unit + ' 10' + (k === 'son' ? '개' : '장');
+    $('specialResult').textContent = '원하는 뽑기를 선택하세요!';
+  }
+  function doSpecial(times) {
+    const k = spKind;
+    const have = k === 'aletti' ? alettiTickets : k === 'carlos' ? carlosTickets : tickets;
+    if (have < times) { $('specialResult').textContent = k === 'aletti' ? '알레띠 뽑기권이 부족해요! 상점에서 살 수 있어요.' : k === 'carlos' ? '카를로스 뽑기권이 부족해요! (보유 ' + carlosTickets + '장 / 필요 ' + times + '장) 보스전에서 이기면 받을 수 있어요.' : '손흥민뽑기카드가 부족해요!'; return; }
+    if (k === 'aletti') alettiTickets -= times; else if (k === 'carlos') carlosTickets -= times; else tickets -= times;
+    const results = [];
+    for (let i = 0; i < times; i++) {
+      const ch = k === 'carlos'
+        ? CHARACTERS.find(c => c.id === (Math.random() < 0.20 ? 'carlos' : 'basic')) || CHARACTERS[0]   // 기본 80% · 카를로스 20%
+        : rollCharacter(k === 'aletti' ? 'aletti' : 'special');
+      owned[ch.id] = Number(owned[ch.id] || 0) + 1;
+      results.push(ch.name);
+    }
+    saveCollection();
+    $('specialResult').textContent = results.map((n, i) => (times === 10 ? (i + 1) + '. ' : '') + (n === '카를로스' ? '🌟 카를로스 🌟' : n)).join(' / ');
+  }
+  function renderShop() {
+    const root = $('shopList'); root.innerHTML = '';
+    $('shopResult').textContent = ''; 
+    // 손흥민뽑기권 (1장 80원)
+    {
+      const card = document.createElement('div'); card.className = 'shop-card';
+      const avatar = document.createElement('div'); avatar.className = 'shop-avatar'; avatar.textContent = 'S';
+      const info = document.createElement('div'); info.className = 'shop-info';
+      const name = document.createElement('b'); name.textContent = '손흥민 뽑기권';
+      const desc = document.createElement('small'); desc.textContent = '1장 80원 · 특별뽑기에서 손흥민 카드를 뽑을 수 있어요. 보유: ' + tickets.toLocaleString() + '장';
+      info.append(name, desc);
+      const box = document.createElement('div'); box.style.cssText = 'display:grid;gap:6px';
+      [[1, 80], [10, 800]].forEach(([n, price]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (n === 1 ? ' primary' : '');
+        b.textContent = n + '장 · ' + price + '원';
+        b.addEventListener('click', () => {
+          if (coins < price) { $('shopResult').textContent = '코인이 부족해요! (필요 금액: ' + price + '원)'; return; }
+          coins -= price; tickets += n; saveCollection(); renderShop();
+          $('shopResult').textContent = '손흥민 뽑기권 ' + n + '장 구매 완료!';
+        });
+        box.appendChild(b);
+      });
+      card.append(avatar, info, box); root.appendChild(card);
+    }
+    // 알레띠 뽑기권 (1장 150원)
+    {
+      const card = document.createElement('div'); card.className = 'shop-card';
+      const avatar = document.createElement('div'); avatar.className = 'shop-avatar'; avatar.textContent = 'A';
+      const info = document.createElement('div'); info.className = 'shop-info';
+      const name = document.createElement('b'); name.textContent = '알레띠 뽑기권';
+      const desc = document.createElement('small'); desc.textContent = '1장 150원 · 특별뽑기의 알레띠 뽑기에서 알레띠 선수를 뽑을 수 있어요. 보유: ' + alettiTickets.toLocaleString() + '장';
+      info.append(name, desc);
+      const box = document.createElement('div'); box.style.cssText = 'display:grid;gap:6px';
+      [[1, 150], [10, 1500]].forEach(([n, price]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (n === 1 ? ' primary' : '');
+        b.textContent = n + '장 · ' + price + '원';
+        b.addEventListener('click', () => {
+          if (coins < price) { $('shopResult').textContent = '코인이 부족해요! (필요 금액: ' + price + '원)'; return; }
+          coins -= price; alettiTickets += n; saveCollection(); renderShop();
+          $('shopResult').textContent = '알레띠 뽑기권 ' + n + '장 구매 완료!';
+        });
+        box.appendChild(b);
+      });
+      card.append(avatar, info, box); root.appendChild(card);
+    }
+    ['oops', 'goat', 'haaland', 'kane', 'neymar', 'salah', 'bellingham', 'kdb', 'leekangin', 'beckham', 'zidane', 'maradona', 'ronaldinho', 'kimminjae', 'knucklemaster'].forEach(id => {
+      const ch = CHARACTERS.find(c => c.id === id);
+      const isOwned = Number(owned[id] || 0) > 0;
+      const card = document.createElement('div'); card.className = 'shop-card';
+      const avatar = document.createElement('div'); avatar.className = 'shop-avatar'; avatar.textContent = ({ oops: 'R', goat: 'M', haaland: 'H', kane: 'K' })[id] || ch.name.charAt(0);
+      const info = document.createElement('div'); info.className = 'shop-info';
+      const name = document.createElement('b'); name.textContent = ch.name;
+      const desc = document.createElement('small'); desc.textContent = ch.desc;
+      info.append(name, desc);
+      const action = document.createElement('button'); action.type = 'button'; action.className = 'btn' + (isOwned ? '' : ' primary');
+      const price = ({ oops: 15000, goat: 10000, haaland: 9500, kane: 11000, neymar: 9000, salah: 10500, bellingham: 9000, kdb: 11000, leekangin: 8500, beckham: 8500, zidane: 10000, maradona: 12000, ronaldinho: 10500, kimminjae: 7000, knucklemaster: 600 })[id] || 10000;
+      action.textContent = isOwned ? (selectedCharacter === id ? '사용 중' : '선수단에서 선택') : price + '원 구매';
+      action.disabled = isOwned && selectedCharacter === id;
+      action.addEventListener('click', () => {
+        if (isOwned) { selectedCharacter = id; saveCollection(); renderShop(); return; }
+        if (coins < price) { $('shopResult').textContent = '코인이 부족해요! (필요 금액: ' + price + '원)'; return; }
+        coins -= price; owned[id] = 1; selectedCharacter = id;
+        saveCollection(); renderShop(); $('shopResult').textContent = ch.name + ' 구매 완료! 선수로 선택했어요.';
+      });
+      card.append(avatar, info, action); root.appendChild(card);
+    });
+  }
+  $('openShop').addEventListener('click', () => { updateCoinLabels(); renderShop(); openModal('shopScreen'); });
+  $('closeShop').addEventListener('click', () => closeModal('shopScreen'));
+  $('openSpecial').addEventListener('click', () => { updateCoinLabels(); updateSpecialUI(); openModal('specialScreen'); });
+  $('spTabSon').addEventListener('click', () => { spKind = 'son'; updateSpecialUI(); });
+  $('spTabAletti').addEventListener('click', () => { spKind = 'aletti'; updateSpecialUI(); });
+  $('spTabCarlos').addEventListener('click', () => { spKind = 'carlos'; updateSpecialUI(); });
+  $('closeSpecial').addEventListener('click', () => closeModal('specialScreen'));
+  $('spPullOne').addEventListener('click', () => doSpecial(1));
+  $('spPullTen').addEventListener('click', () => doSpecial(10));
+  // ---- 뽑기: 선수뽑기 / 아이템뽑기(속도·선방율감소·감차강화·전용) — 가격은 선수뽑기와 같다 (전용만 9,000원) ----
+  let gTab = 'player', itKind = 'speed';
+  const itemPrice = (kind, times) => (kind === 'special' ? 9000 * times : (times === 10 ? 800 : 100));
+  function updateGachaUI() {
+    const isItem = gTab === 'item', k = ITEM_KINDS[itKind];
+    $('gTabPlayer').classList.toggle('primary', !isItem);
+    $('gTabItem').classList.toggle('primary', isItem);
+    $('gPanePlayer').hidden = isItem; $('gPaneItem').hidden = !isItem;
+    [['itTabSpeed', 'speed'], ['itTabSave', 'save'], ['itTabCurl', 'curl'], ['itTabSpecial', 'special']].forEach(([id, kind]) => $(id).classList.toggle('primary', itKind === kind));
+    $('itDesc').textContent = k.desc;
+    $('itInv').innerHTML = '';
+    const t = document.createElement('b'); t.textContent = '보유 아이템'; $('itInv').appendChild(t);
+    k.ids.forEach(id => { const s = document.createElement('span'); s.textContent = ITEMS[id].short + ' × ' + Number(items[id] || 0) + ' (' + ITEMS[id].odds + '%)'; $('itInv').appendChild(s); });
+    $('pullOne').textContent = '1회 뽑기 · ' + (isItem ? itemPrice(itKind, 1) : 100).toLocaleString() + '원';
+    $('pullTen').textContent = '10회 뽑기 · ' + (isItem ? itemPrice(itKind, 10) : 800).toLocaleString() + '원';
+  }
+  function rollItem(kind) {
+    const ids = ITEM_KINDS[kind].ids, total = ids.reduce((s, id) => s + ITEMS[id].odds, 0);
+    let r = Math.random() * total;
+    for (const id of ids) { r -= ITEMS[id].odds; if (r <= 0) return id; }
+    return ids[ids.length - 1];
+  }
+  function doItemGacha(times) {
+    const cost = itemPrice(itKind, times);
+    if (coins < cost) { $('gachaResult').textContent = '돈이 부족해요! (필요 금액: ' + cost.toLocaleString() + '원)'; return; }
+    coins -= cost;
+    const results = [];
+    for (let i = 0; i < times; i++) { const id = rollItem(itKind); items[id] = Number(items[id] || 0) + 1; results.push(ITEMS[id].short); }
+    saveCollection(); updateGachaUI();
+    $('gachaResult').textContent = results.map((n, i) => (times === 10 ? (i + 1) + '. ' : '') + n).join(' / ');
+  }
+  function pull(times) { if (gTab === 'item') doItemGacha(times); else doGacha(times); }
+  $('gTabPlayer').addEventListener('click', () => { gTab = 'player'; $('gachaResult').textContent = '원하는 뽑기를 선택하세요!'; updateGachaUI(); });
+  $('gTabItem').addEventListener('click', () => { gTab = 'item'; $('gachaResult').textContent = '원하는 뽑기를 선택하세요!'; updateGachaUI(); });
+  [['itTabSpeed', 'speed'], ['itTabSave', 'save'], ['itTabCurl', 'curl'], ['itTabSpecial', 'special']].forEach(([id, kind]) =>
+    $(id).addEventListener('click', () => { itKind = kind; $('gachaResult').textContent = '원하는 뽑기를 선택하세요!'; updateGachaUI(); }));
+  $('openGacha').addEventListener('click', () => { updateCoinLabels(); $('gachaResult').textContent = '원하는 뽑기를 선택하세요!'; updateGachaUI(); openModal('gachaScreen'); });
+  $('closeGacha').addEventListener('click', () => closeModal('gachaScreen'));
+  $('pullOne').addEventListener('click', () => pull(1));
+  $('pullTen').addEventListener('click', () => pull(10));
+  $('rosterSearch').addEventListener('input', () => renderRoster());
+  $('openRoster').addEventListener('click', () => { $('rosterSearch').value = ''; renderRoster(); openModal('rosterScreen'); });
+  function updateSideSettings() {
+    $('sideLeft').classList.toggle('primary', playerSide === 'left');
+    $('sideRight').classList.toggle('primary', playerSide === 'right');
+    $('sideLeft').setAttribute('aria-pressed', String(playerSide === 'left'));
+    $('sideRight').setAttribute('aria-pressed', String(playerSide === 'right'));
+    $('sideStatus').textContent = '현재 설정: ' + (playerSide === 'left' ? '왼쪽' : '오른쪽');
+  }
+  function choosePlayerSide(side) {
+    playerSide = side; store.set('fc27_player_side', side); updateSideSettings();
+    document.body.classList.toggle('player-right', playerSide === 'right');
+    joy.x = joy.y = 0; knob.style.transform = 'translate(-50%, -50%)';
+    draw();
+  }
+  function updateModeSettings() {
+    $('modeLandscape').classList.toggle('primary', !portraitMode);
+    $('modePortrait').classList.toggle('primary', portraitMode);
+    $('modeLandscape').setAttribute('aria-pressed', String(!portraitMode));
+    $('modePortrait').setAttribute('aria-pressed', String(portraitMode));
+    $('modeStatus').textContent = '현재 설정: ' + (portraitMode ? '세로모드' : '가로모드');
+  }
+  function chooseMode(v) {
+    portraitMode = v; store.set('fc27_portrait', v ? '1' : '0'); updateModeSettings();
+    document.body.classList.toggle('vmode', isV());
+    joy.x = joy.y = 0; knob.style.transform = 'translate(-50%, -50%)';
+    resize(); draw();
+  }
+  $('modeLandscape').addEventListener('click', () => chooseMode(false));
+  $('modePortrait').addEventListener('click', () => chooseMode(true));
+  // ---- 강화 화면 ----
+  let upgSel = null;
+  // 선수단 스타일 카드 (동그라미 아바타 + 이름/설명 + 선택 버튼)
+  function charCard(c, sub, onPick) {
+    const row = document.createElement('div'); row.className = 'player-card' + (upgSel === c.id ? ' selected' : '');
+    const av = document.createElement('div'); av.className = 'roster-avatar'; av.textContent = c.name.charAt(0);
+    const info = document.createElement('div'); info.className = 'player-info';
+    const b = document.createElement('b'); b.textContent = c.name + (selectedCharacter === c.id ? ' · 사용 중' : '');
+    const sm = document.createElement('small'); sm.textContent = sub;
+    info.append(b, sm);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = upgSel === c.id ? '선택됨' : '선택';
+    btn.addEventListener('click', onPick);
+    row.append(av, info, btn);
+    return row;
+  }
+  function renderUpgrade(msg) {
+    if (!upgSel || !owned[upgSel]) upgSel = owned[selectedCharacter] ? selectedCharacter : 'basic';
+    $('upgCoins').textContent = coins.toLocaleString();
+    const list = $('upgList'); list.innerHTML = '';
+    const q = ($('upgSearch').value || '').trim().toLowerCase();
+    const shown = CHARACTERS.filter(c => Number(owned[c.id] || 0) > 0 && (!q || c.name.toLowerCase().includes(q)));
+    if (!shown.length) { const em = document.createElement('p'); em.textContent = '검색 결과가 없어요.'; list.appendChild(em); }
+    shown.forEach(ch => list.appendChild(charCard(ch, (upgLevel(ch.id) ? '⚒ ' + upgLevel(ch.id) + '강' : '강화 없음') + ' / 5강', () => { upgSel = ch.id; renderUpgrade(); })));
+    const ch = CHARACTERS.find(c => c.id === upgSel), lv = upgLevel(upgSel), e = effChar(ch);
+    const d = $('upgDetail'); d.innerHTML = '';
+    const t = document.createElement('b'); t.textContent = ch.name + ' · ' + lv + '강 / 5강'; d.appendChild(t);
+    const st = document.createElement('span');
+    st.textContent = '이동 ' + e.speed.toFixed(2) + '배 · 슛 ' + e.shot.toFixed(2) + '배 · 선방율 ' + (ch.saveHalf ? '절반' : '-' + Math.round((e.saveCut || 0) * 100) + '%p')
+      + ((ch.upgKnuckle || ch.id === 'oops') ? ' · 무회전 ' + Math.round((e.knuckleChance || 0) * 100) + '%' : '')
+      + ((ch.id === 'oops' && e.curlBoost) ? ' · 감아차기 꺾임 ' + e.curlBoost.bend + '배' : '');
+    d.appendChild(st);
+    if (selectedCharacter === upgSel) { const u = document.createElement('span'); u.textContent = '✅ 지금 경기에서 사용 중인 선수예요 (강화가 적용돼요)'; d.appendChild(u); }
+    else {
+      const eq = document.createElement('button'); eq.type = 'button'; eq.className = 'btn'; eq.textContent = '이 선수로 경기하기 (사용)';
+      eq.addEventListener('click', () => { selectedCharacter = upgSel; saveCollection(); renderUpgrade(ch.name + ' 선수를 사용해요!'); });
+      d.appendChild(eq);
+      const w = document.createElement('span'); w.textContent = '※ 강화는 경기에서 사용 중인 선수에게만 적용돼요.'; d.appendChild(w);
+    }
+    UPG_COST.forEach((cost, i) => {
+      const line = document.createElement('span');
+      line.textContent = (lv > i ? '✅ ' : '▫ ') + (i + 1) + '강 · ' + cost.toLocaleString() + '원 · ' + upgText(ch, i) + (ch.upgKnuckle ? ' · 무회전 +5%' : '');
+      d.appendChild(line);
+    });
+    if (lv < 5) {
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'btn primary';
+      go.textContent = (lv + 1) + '강 강화 · ' + UPG_COST[lv].toLocaleString() + '원';
+      go.addEventListener('click', () => {
+        const cur = upgLevel(upgSel);
+        if (cur >= 5) return;
+        if (coins < UPG_COST[cur]) { renderUpgrade('코인이 부족해요! (필요 금액: ' + UPG_COST[cur].toLocaleString() + '원)'); return; }
+        coins -= UPG_COST[cur]; upgrades[upgSel] = cur + 1; saveCollection();
+        renderUpgrade(ch.name + ' ' + (cur + 1) + '강 완료!');
+      });
+      d.appendChild(go);
+    } else {
+      const done = document.createElement('span'); done.textContent = '최대 강화(5강)예요!'; d.appendChild(done);
+    }
+    $('upgResult').textContent = msg || '';
+  }
+  // ---- 아이템 장착 (강화 화면의 두 번째 탭) ----
+  function usedElsewhere(id, cid) {
+    let n = 0;
+    for (const k in equips) { if (k === cid) continue; for (const s in equips[k]) if (equips[k][s] === id) n++; }
+    return n;
+  }
+  function equipBlock(cid, id) {
+    const it = ITEMS[id];
+    if ((it.slot === 'speed' || (it.slot === 'special' && it.v)) && cid === 'mbappe') return '음바페는 속도 아이템을 장착할 수 없어요';
+    if (it.slot === 'save' && cid === 'oops') return '호날두는 선방율 감소 아이템을 장착할 수 없어요';
+    if (it.only && it.only !== cid) return it.owner + ' 전용 아이템이에요';
+    return '';
+  }
+  let eqTab = 'speed';
+  const EQ_TABS = [['speed', '⚡ 속도'], ['curl', '🌀 감아차기강화'], ['save', '🧤 선방확률감소'], ['special', '💎 한정판'], ['only', '⭐ 전용']];
+  function renderEquip(msg) {
+    if (!upgSel || !owned[upgSel]) upgSel = owned[selectedCharacter] ? selectedCharacter : 'basic';
+    const list = $('eqList'); list.innerHTML = '';
+    const q = ($('eqSearch').value || '').trim().toLowerCase();
+    const shown = CHARACTERS.filter(c => Number(owned[c.id] || 0) > 0 && (!q || c.name.toLowerCase().includes(q)));
+    if (!shown.length) { const em = document.createElement('p'); em.textContent = '검색 결과가 없어요.'; list.appendChild(em); }
+    shown.forEach(c => list.appendChild(charCard(c, equipText(c.id) || '장착 아이템 없음', () => { upgSel = c.id; renderEquip(); })));
+    const cid = upgSel, ch = CHARACTERS.find(c => c.id === cid), cur = equips[cid] || {};
+    const d = $('eqDetail'); d.innerHTML = '';
+    const e = effChar(ch);
+    const t = document.createElement('b'); t.textContent = ch.name + ' 아이템 장착 (' + (cid === 'son2' || cid === 'griezmann' ? '전용 아이템 + 1개' : '최대 1개') + ')'; d.appendChild(t);
+    const st = document.createElement('span');
+    st.textContent = '이동 ' + e.speed.toFixed(2) + '배 · 슛 ' + e.shot.toFixed(2) + '배 · 선방율 ' + (ch.saveHalf ? '절반' : '-' + Math.round((e.saveCut || 0) * 100) + '%p')
+      + (e.curlBoost ? ' · 감아차기 슛 ' + e.curlBoost.spd + '배 · 꺾임 ' + e.curlBoost.bend + '배' + (e.curlBoost.cut ? ' · 득점률 +' + Math.round(e.curlBoost.cut * 100) + '%p' : '') : '');
+    d.appendChild(st);
+    // 현재 장착 중인 아이템
+    const now = document.createElement('div'); now.className = 'eq-now';
+    const curSlots = EQ_SLOTS.filter(sl => cur[sl]);
+    const nt = document.createElement('span'); nt.textContent = curSlots.length ? '🎒 장착 중: ' + curSlots.map(sl => ITEMS[cur[sl]].short).join(' + ') : '🎒 장착 중인 아이템 없음';
+    now.appendChild(nt);
+    curSlots.forEach(sl => {
+      const un = document.createElement('button'); un.type = 'button'; un.className = 'eq-btn'; un.textContent = (curSlots.length > 1 ? ITEMS[cur[sl]].short + ' ' : '') + '해제';
+      un.addEventListener('click', () => { delete equips[cid][sl]; if (!Object.keys(equips[cid]).length) delete equips[cid]; saveCollection(); renderEquip('해제했어요.'); });
+      now.appendChild(un);
+    });
+    d.appendChild(now);
+    // 아이템 종류 탭 5개 (속도 · 감아차기강화 · 선방확률감소 · 한정판 · 전용)
+    const tabs = document.createElement('div'); tabs.className = 'eq-tabs';
+    EQ_TABS.forEach(([slot, label]) => {
+      const have = Object.keys(ITEMS).filter(id => ITEMS[id].slot === slot).reduce((s, id) => s + Number(items[id] || 0), 0);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (eqTab === slot ? ' primary' : '');
+      b.textContent = label + ' (' + have + ')';
+      b.addEventListener('click', () => { eqTab = slot; renderEquip(); });
+      tabs.appendChild(b);
+    });
+    const body = document.createElement('div'); body.className = 'eq-body'; body.appendChild(tabs);
+    // 선택한 탭의 보유 아이템 펼치기
+    const box = document.createElement('div'); box.className = 'eq-items';
+    const ids = Object.keys(ITEMS).filter(id => ITEMS[id].slot === eqTab && Number(items[id] || 0) > 0);
+    if (!ids.length) {
+      const n = document.createElement('span'); n.className = 'eq-note'; n.style.gridColumn = '1 / -1';
+      n.textContent = eqTab === 'special' ? '보유한 한정판 아이템이 없어요 (지금은 얻을 수 없어요)' : '보유한 아이템이 없어요 (뽑기 → 아이템뽑기에서 얻을 수 있어요)'; box.appendChild(n);
+    }
+    ids.forEach(id => {
+      const on = cur[eqTab] === id, avail = Number(items[id] || 0) - usedElsewhere(id, cid), block = equipBlock(cid, id);
+      const row = document.createElement('div'); row.className = 'player-card' + (on ? ' selected' : '');
+      const info = document.createElement('div'); info.className = 'player-info';
+      const b = document.createElement('b'); b.textContent = ITEMS[id].short;
+      const sm = document.createElement('small'); sm.textContent = block ? '⛔ ' + block : '보유 ' + Number(items[id] || 0) + '개 · 사용 가능 ' + Math.max(0, avail) + '개';
+      info.append(b, sm);
+      const btn = document.createElement('button'); btn.type = 'button';
+      btn.textContent = on ? '장착 중' : '장착';
+      btn.disabled = on || !!block || (avail <= 0);
+      btn.addEventListener('click', () => {
+        if (on) return;
+        const bl = equipBlock(cid, id);
+        if (bl) { renderEquip(bl); return; }
+        if (Number(items[id] || 0) - usedElsewhere(id, cid) <= 0) { renderEquip('남은 아이템이 없어요 (다른 선수가 장착 중)'); return; }
+        const had = EQ_SLOTS.some(s => (equips[cid] || {})[s]);
+        if (cid === 'son2' || cid === 'griezmann') {   // 전용 아이템은 그대로 두고, 나머지 아이템은 1개만
+          const nq = {}; const c0 = equips[cid] || {};
+          if (eqTab === 'only') { nq.only = id; ['speed', 'save', 'curl', 'special'].forEach(sl => { if (c0[sl]) nq[sl] = c0[sl]; }); }
+          else { if (c0.only) nq.only = c0.only; nq[eqTab] = id; }
+          equips[cid] = nq; saveCollection();
+          renderEquip(ch.name + '에게 ' + ITEMS[id].short + ' 장착!');
+          return;
+        }
+        equips[cid] = { [eqTab]: id }; saveCollection();   // 캐릭터당 1개만: 기존 아이템은 자동으로 바뀐다
+        renderEquip(ch.name + '에게 ' + ITEMS[id].short + ' 장착!' + (had ? ' (기존 아이템은 해제됐어요)' : ''));
+      });
+      row.append(info, btn); box.appendChild(row);
+    });
+    body.appendChild(box); d.appendChild(body);
+    $('eqResult').textContent = msg || '';
+  }
+  $('eqSearch').addEventListener('input', () => renderEquip());
+  function setUpgTab(t) {
+    $('upgTabUp').classList.toggle('primary', t === 'up');
+    $('upgTabItem').classList.toggle('primary', t === 'item');
+    $('upgPaneUp').style.display = t === 'up' ? 'grid' : 'none';
+    $('upgPaneItem').style.display = t === 'up' ? 'none' : 'grid';
+    if (t !== 'up') renderEquip();
+  }
+  $('upgTabUp').addEventListener('click', () => setUpgTab('up'));
+  $('upgTabItem').addEventListener('click', () => setUpgTab('item'));
+  $('upgSearch').addEventListener('input', () => renderUpgrade());
+  $('openUpgrade').addEventListener('click', () => { setUpgTab('up'); updateCoinLabels(); $('upgSearch').value = ''; renderUpgrade(); openModal('upgradeScreen'); });
+  $('closeUpgrade').addEventListener('click', () => closeModal('upgradeScreen'));
+  // ---- 1vs1 봇전: 양쪽 AI 선수 고르기 ----
+  let botSel = [null, null], pvpSel = [null, null], pickMode = 'bot';   // pickMode: 'bot'(AI끼리) | 'pvp'(1vs1, 보유 캐릭터만)
+  const pickSel = () => (pickMode === 'pvp' ? pvpSel : botSel);
+  function openPick(mode) {
+    pickMode = mode;
+    const pv = mode === 'pvp';
+    $('botTitle').textContent = pv ? '1vs1 선수 선택' : '1vs1 봇전 선수 선택';
+    $('botDesc').textContent = pv ? '1P(왼쪽)와 2P(오른쪽)가 사용할 캐릭터를 각각 고르세요. 보유 중인 캐릭터만 고를 수 있고, 강화·장착 아이템이 적용돼요.' : '왼쪽 AI와 오른쪽 AI가 사용할 캐릭터를 각각 선택하세요. 모든 선수를 고를 수 있고, 두 선수를 고르면 경기를 관전할 수 있어요.';
+    $('botH0').textContent = pv ? '1P (왼쪽)' : '왼쪽 AI';
+    $('botH1').textContent = pv ? '2P (오른쪽)' : '오른쪽 AI';
+    $('botStart').textContent = pv ? '1vs1 시작' : 'AI 경기 시작';
+    if (pv) { if (!pvpSel[0] || !owned[pvpSel[0]]) pvpSel[0] = selectedCharacter; if (!pvpSel[1] || !owned[pvpSel[1]]) pvpSel[1] = selectedCharacter; }
+    $('botSearch0').value = ''; $('botSearch1').value = '';
+    renderBotPick(); openModal('botScreen');
+  }
+  function renderBotPick() {
+    [0, 1].forEach(i => {
+      const list = $('botList' + i), top = list.scrollTop;
+      list.innerHTML = '';
+      const q = ($('botSearch' + i).value || '').trim().toLowerCase();
+      const shown = CHARACTERS.filter(c => (pickMode !== 'pvp' || Number(owned[c.id] || 0) > 0) && (!q || c.name.toLowerCase().includes(q)));
+      if (!shown.length) { const em = document.createElement('p'); em.style.gridColumn = '1 / -1'; em.textContent = '검색 결과가 없어요.'; list.appendChild(em); }
+      shown.forEach(ch => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'bot-pick' + (pickSel()[i] === ch.id ? ' sel' : '');
+        const n = document.createElement('b'); n.textContent = ch.name + (upgLevel(ch.id) ? ' +' + upgLevel(ch.id) + '강' : '');
+        const d = document.createElement('small'); d.textContent = (upgLevel(ch.id) ? '⚒ ' + upgLevel(ch.id) + '강 ' : '') + (equipText(ch.id) || '') + ((upgLevel(ch.id) || equipText(ch.id)) ? '\n' : '') + effDesc(ch);
+        d.style.whiteSpace = 'pre-line';
+        b.append(n, d);
+        b.addEventListener('click', () => { pickSel()[i] = ch.id; renderBotPick(); });
+        list.appendChild(b);
+      });
+      list.scrollTop = top;
+    });
+    const nm = (id) => { const c = CHARACTERS.find(x => x.id === id); return c ? c.name + (upgLevel(id) ? ' +' + upgLevel(id) + '강' : '') : '미선택'; };
+    const sel = pickSel(), pv = pickMode === 'pvp';
+    $('botStatus').textContent = sel[0] && sel[1] ? (pv ? '1P ' : '왼쪽 ') + nm(sel[0]) + '  VS  ' + (pv ? '2P ' : '오른쪽 ') + nm(sel[1]) : (pv ? '1P와 2P의 캐릭터를 각각 선택하세요.' : '왼쪽과 오른쪽 AI의 캐릭터를 각각 선택하세요.');
+    $('botStart').disabled = !(sel[0] && sel[1]);
+  }
+  $('openBot').addEventListener('click', () => openPick('bot'));
+  $('openDuel').addEventListener('click', () => openPick('pvp'));   // 1vs1: 먼저 보유 캐릭터 고르기
+  $('botSearch0').addEventListener('input', renderBotPick);
+  $('botSearch1').addEventListener('input', renderBotPick);
+  $('botCancel').addEventListener('click', () => closeModal('botScreen'));
+  $('botStart').addEventListener('click', () => {
+    const sel = pickSel();
+    if (!sel[0] || !sel[1]) return;
+    closeModal('botScreen');
+    if (pickMode === 'pvp') { pvpChars = [sel[0], sel[1]]; setBot(false); setPvp(true); startMatch('normal'); return; }
+    botChars = [sel[0], sel[1]];
+    setPvp(false); setBot(true); startMatch('normal');
+  });
+  // ---- 보스전 ----
+  const BOSSES = [
+    { id: 'carlos', name: '카를로스', letter: '카', desc: '3골 선승 · 이동 속도 1.4배 · 슛 속도 1.45배 · 슛 거리 1.3배 · 내 골키퍼 선방율 -40%p · 보스 골키퍼 선방율 80%예요.', reward: '승리 시 1000원 · 캐릭터 뽑기권 100% 획득' }
+  ];
+  function renderBosses() {
+    const root = $('bossList'); root.innerHTML = '';
+    BOSSES.forEach(b => {
+      const card = document.createElement('div'); card.className = 'shop-card';
+      const av = document.createElement('div'); av.className = 'shop-avatar'; av.textContent = b.letter;
+      const info = document.createElement('div'); info.className = 'shop-info';
+      const n = document.createElement('b'); n.textContent = b.name + ' 보스전';
+      const d = document.createElement('small'); d.textContent = b.desc + ' ' + b.reward;
+      info.append(n, d);
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'btn primary'; go.textContent = '도전';
+      go.addEventListener('click', () => { closeModal('bossScreen'); setPvp(false); setBot(false); startMatch('boss'); });
+      card.append(av, info, go); root.appendChild(card);
+    });
+  }
+  $('openBoss').addEventListener('click', () => { renderBosses(); openModal('bossScreen'); });
+  $('closeBoss').addEventListener('click', () => closeModal('bossScreen'));
+  $('winPill').addEventListener('click', () => renderWinRewards() || openModal('winsScreen'));
+  $('closeWins').addEventListener('click', () => closeModal('winsScreen'));
+  $('openSettings').addEventListener('click', () => { updateSideSettings(); updateModeSettings(); openModal('settingsScreen'); });
+  $('sideLeft').addEventListener('click', () => choosePlayerSide('left'));
+  $('sideRight').addEventListener('click', () => choosePlayerSide('right'));
+  $('closeSettings').addEventListener('click', () => closeModal('settingsScreen'));
+
+  // ---- 자동 업데이트 -------------------------------------------------------
+  // UPDATE_URL: 새 버전 정보를 알려주는 version.json 주소 (비워 두면 업데이트 기능이 꺼진다)
+  //   version.json 예: {"version":"1.0.1","url":"https://내주소/index.html","notes":"수정 내용"}
+  const UPDATE_URL = 'https://pocketgames-official.github.io/soccer/version.json';
+  const APP_VERSION = (typeof FC_EMBEDDED_VERSION === 'string' ? FC_EMBEDDED_VERSION : '1.0.0');
+  const vcmp = (a, b) => {
+    const x = String(a).split('.'), y = String(b).split('.');
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      const p = parseInt(x[i], 10) || 0, q = parseInt(y[i], 10) || 0;
+      if (p !== q) return p > q ? 1 : -1;
+    }
+    return 0;
+  };
+  let pendingUpdate = null;
+  $('appVersion').textContent = APP_VERSION;
+  function setUpdateStatus(t) { $('updateStatus').textContent = t; }
+  async function checkForUpdate(manual) {
+    if (!UPDATE_URL) { if (manual) setUpdateStatus('업데이트 주소가 설정되지 않았어요.'); return; }
+    if (manual) setUpdateStatus('확인하는 중…');
+    try {
+      const res = await fetch(UPDATE_URL + (UPDATE_URL.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const info = await res.json();
+      if (!info || !info.version || !info.url) throw new Error('bad version.json');
+      const stored = localStorage.getItem('fc27_upd_ver');
+      const have = stored && vcmp(stored, APP_VERSION) > 0 ? stored : APP_VERSION;
+      if (vcmp(info.version, have) > 0) {
+        pendingUpdate = info;
+        $('updateBanner').hidden = false; $('updateBanner').disabled = false;
+        $('updateBanner').textContent = '🔔 새 버전 ' + info.version + ' 업데이트';
+        if (manual) setUpdateStatus('새 버전 ' + info.version + ' 이 있어요. 메뉴의 업데이트 버튼을 눌러 주세요.' + (info.notes ? ' (' + info.notes + ')' : ''));
+        // 자동 업데이트: 메뉴에 있고 열린 창이 없을 때 바로 적용
+        if (!manual && state === 'menu' && !document.querySelector('.modal-screen:not([hidden])') && localStorage.getItem('fc27_upd_bad') !== info.version) applyUpdate();
+      } else if (manual) setUpdateStatus('최신 버전이에요.');
+    } catch (e) {
+      if (manual) setUpdateStatus('확인하지 못했어요. 인터넷 연결을 확인해 주세요.');
+    }
+  }
+  async function applyUpdate() {
+    const info = pendingUpdate;
+    if (!info) return;
+    $('updateBanner').disabled = true; $('updateBanner').textContent = '내려받는 중…';
+    try {
+      const res = await fetch(info.url + (info.url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const html = await res.text();
+      // 안전 확인: 게임 파일이 맞는지, 안내된 버전이 맞는지 확인한 뒤에만 저장
+      if (html.length < 20000 || !html.includes("FC_EMBEDDED_VERSION = '" + info.version + "'")) throw new Error('invalid update file');
+      saveCollection(); saveGame();                      // 진행 상태를 먼저 저장
+      localStorage.setItem('fc27_upd_html', html.replace('var FC_FROM_UPDATE = false;', 'var FC_FROM_UPDATE = true;').replace('const FC_IS_UPDATE_COPY = false;', 'const FC_IS_UPDATE_COPY = true;'));
+      localStorage.setItem('fc27_upd_ver', info.version);
+      localStorage.setItem('fc27_upd_tries', '0');
+      location.reload();
+    } catch (e) {
+      $('updateBanner').disabled = false;
+      $('updateBanner').textContent = '업데이트 실패 · 다시 시도';
+    }
+  }
+  $('updateBanner').addEventListener('click', applyUpdate);
+  $('checkUpdate').addEventListener('click', () => checkForUpdate(true));
+  setTimeout(() => checkForUpdate(false), 1500);
+  setInterval(() => { if (state === 'menu') checkForUpdate(false); }, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state === 'menu') checkForUpdate(false); });
+  $('closeRoster').addEventListener('click', () => closeModal('rosterScreen'));
+  // 모든 팝업 탭 오른쪽 위에 X(닫기) 버튼
+  document.querySelectorAll('.modal-screen').forEach((m) => {
+    const card = m.querySelector('.modal-card'); if (!card) return;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'modal-x'; x.setAttribute('aria-label', '닫기'); x.textContent = '✕';
+    x.addEventListener('click', () => { m.hidden = true; });
+    card.insertBefore(x, card.firstChild);
+  });
+  updateCoinLabels();
+  updateTeamLabel();
+  formation(0); resize(); updateClock();
+  restoreGame(); rollShotType(charOf(M));
+  try { localStorage.setItem('fc27_upd_tries', '0'); } catch (e) { /* 정상 시작 확인 */ }
+  if (state !== "menu" && state !== "over") showPauseUI(true);
+  updateTeamLabel();
+  let last = 0, saveAccumulator = 0;
+  function frame(t) {
+    const dt = Math.min(0.033, (t - last) / 1000 || 0);
+    last = t;
+    for (let i = 0; i < gameSpeed; i++) step(dt);
+    draw();
+    saveAccumulator += dt;
+    if (saveAccumulator >= 0.5) { saveAccumulator = 0; saveGame(); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
