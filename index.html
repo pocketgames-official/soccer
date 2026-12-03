@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '1.2.2';
+var FC_EMBEDDED_VERSION = '1.2.3';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -686,7 +686,7 @@ body.vk-open .modal-card { margin-bottom: 140px; }
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">1.2.2</b></p>
+        <p>현재 버전 <b id="appVersion">1.2.3</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -2937,9 +2937,9 @@ body.vk-open .modal-card { margin-bottom: 140px; }
 
   // ---- 자동 업데이트 -------------------------------------------------------
   // UPDATE_URL: 새 버전 정보를 알려주는 version.json 주소 (비워 두면 업데이트 기능이 꺼진다)
-  //   version.json 예: {"version":"1.0.1","url":"https://내주소/index.html","notes":"수정 내용"}
+  //   version.json 예: {"version":"1.2.3","url":"https://내주소/index.html","notes":"수정 내용"}
   const UPDATE_URL = 'https://pocketgames-official.github.io/soccer/version.json';
-  const APP_VERSION = (typeof FC_EMBEDDED_VERSION === 'string' ? FC_EMBEDDED_VERSION : '1.2.2');
+  const APP_VERSION = (typeof FC_EMBEDDED_VERSION === 'string' ? FC_EMBEDDED_VERSION : '1.2.3');
   const vcmp = (a, b) => {
     const x = String(a).split('.'), y = String(b).split('.');
     for (let i = 0; i < Math.max(x.length, y.length); i++) {
