@@ -1,1 +1,5 @@
-{"version": "1.1.0", "url": "https://pocketgames-official.github.io/soccer/index.html", "notes": "선수 속도 km/h 개편, UI 정리"}
+{
+  "version": "1.1.1",
+  "url": "https://pocketgames-official.github.io/soccer/index.html",
+  "notes": "자동 업데이트 확인 주기 개선 및 업데이트 버전 번호 갱신"
+}
