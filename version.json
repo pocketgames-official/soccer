@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "url": "https://pocketgames-official.github.io/soccer/index.html",
-  "notes": "자동 업데이트 확인 주기 개선 및 업데이트 버전 번호 갱신"
+  "notes": "자동 업데이트 오류 수정 및 기존 게임 로직 복구"
 }
