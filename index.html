@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '1.2.3';
+var FC_EMBEDDED_VERSION = '1.2.7';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -493,6 +493,76 @@ body.vmode.inmatch:not(.pvp):not(.botmode) #stage { margin-bottom: 184px; }
 
 body.vk-open .modal-card { margin-bottom: 140px; }
 #vk button:active { filter: brightness(1.4); }
+
+/* ---- 새 로비 ---- */
+body.inlobby #hud { display: none !important; }
+body #app #menu.lobby { container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; padding: 10px 14px; box-sizing: border-box; overflow: hidden; }
+body #app #menu.lobby[hidden] { display: none; }
+.lobby-top { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.lobby-info { display: flex; flex-wrap: wrap; gap: 6px; max-width: 62%; }
+.lobby-info .coin-pill { padding: 6px 10px; font-size: 12px; }
+#menu.lobby #openShop { font-size: 15px; padding: 9px 18px; border: 2px solid var(--gold); border-radius: 14px; white-space: nowrap; }
+.lobby-title { font: 400 clamp(22px, 9cqh, 36px)/1.1 var(--font-display); color: var(--ink); margin: auto 0; white-space: nowrap; }
+.lobby-row { position: absolute; right: max(14px, env(safe-area-inset-right, 0px)); bottom: 14px; display: flex; align-items: flex-end; gap: 8px; }
+.lobby-group { position: relative; }
+.lobby-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; padding: 2px; cursor: pointer; border-radius: 11px; font-family: var(--font-display); white-space: nowrap; }
+.lobby-tile:active { transform: scale(.96); }
+.lobby-tile i { font-style: normal; font-size: 1.4em; line-height: 1; }
+.lobby-side { width: min(10cqw, 15.3cqh, 61px); aspect-ratio: 1; background: #24392b; color: var(--ink); border: 2px solid rgba(255,255,255,.25); font-size: clamp(9px, min(2cqw, 3cqh), 12px); }
+#openPlay { width: min(21.3cqw, 32cqh, 140px); aspect-ratio: 3 / 1.3; flex-direction: row; background: var(--gold); color: #1c1600; border: 3px solid #fff; font-size: clamp(10px, min(1.9cqw, 3.5cqh), 15px); box-shadow: 0 3px 0 #b8860b; }
+#openPlay i { font-size: 1.1em; }
+.lobby-pop { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 5; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: #19291f; border: 2px solid var(--gold); }
+.lobby-pop .mini-btn { white-space: nowrap; min-width: 104px; padding: 10px 14px; font-size: 14px; }
+.lobby-bottom { width: 100%; margin-top: auto; display: flex; align-items: center; gap: 8px; min-height: 34px; }
+#menu.lobby #openSettings, #menu.lobby #updateBanner { position: static; }
+.play-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.play-cell { display: flex; flex-direction: column; gap: 5px; }
+.play-cell .btn { width: 100%; padding: 14px 6px; font-size: 16px; }
+.play-cell .reward { font-size: 11px; font-weight: 700; color: var(--gold); line-height: 1.4; word-break: keep-all; }
+@media (max-height: 430px) { .play-cell .btn { padding: 8px 4px; font-size: 14px; } .play-cell .reward { font-size: 10px; } .play-grid { gap: 6px; } }
+/* 로비 버튼 다듬기: 게임플레이가 캐릭터·뽑기보다 살짝 높다 */
+#menu.lobby { --tile: min(9cqw, 15.5cqh, 60px); }
+#menu.lobby .lobby-row { gap: 8px; }
+#menu.lobby .lobby-tile { height: var(--tile); border-radius: 14px; border: 1px solid rgba(255,255,255,.14); font: 800 clamp(10px, calc(var(--tile) * .2), 12px)/1 var(--font-body); letter-spacing: -.2px; transition: transform .1s, filter .1s, border-color .1s; }
+#menu.lobby .lobby-tile svg { width: 38%; height: 38%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#menu.lobby .lobby-side { width: var(--tile); aspect-ratio: auto; gap: 5px; background: linear-gradient(180deg, rgba(52,80,62,.96), rgba(26,43,32,.96)); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 4px 12px rgba(0,0,0,.3); }
+#menu.lobby .lobby-side svg { color: var(--gold); }
+#menu.lobby .lobby-side[aria-expanded="true"] { border-color: var(--gold); }
+#menu.lobby #openPlay { height: calc(var(--tile) * 1.18); width: calc(var(--tile) * 1.18 * 3 / 1.3); aspect-ratio: 3 / 1.3; gap: 6px; border: 0; background: linear-gradient(135deg, #ffe477 0%, #ffd23f 45%, #ffae1f 100%); color: #1c1600; font: 400 clamp(13px, calc(var(--tile) * .31), 19px)/1 var(--font-display); box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -2px 0 rgba(120,70,0,.22), 0 6px 18px rgba(255,185,30,.28); }
+#menu.lobby #openPlay .play-ico { width: auto; height: 34%; fill: currentColor; stroke-width: 1.5; }
+#menu.lobby #openPlay:active, #menu.lobby .lobby-side:active { transform: scale(.96); filter: brightness(1.08); }
+#menu.lobby .lobby-tile:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#menu.lobby .lobby-pop { border: 1px solid rgba(255,210,63,.5); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+@font-face { font-family: 'LobbyPlay'; src: url(data:font/woff;base64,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) format('woff'); font-weight: 900; font-display: block; }
+#menu.lobby #openPlay { font-family: 'LobbyPlay', var(--font-display); font-weight: 900; letter-spacing: -.6px; }
+#menu.lobby #openPlay span { transform: skewX(-8deg); text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+/* 위쪽 정보 칸 */
+#menu.lobby .lobby-top { gap: 10px; }
+#menu.lobby .lobby-info { display: flex; flex-wrap: wrap; gap: 5px; max-width: none; flex: 1; min-width: 0; }
+#menu.lobby .chip { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; box-sizing: border-box; height: 40px; min-width: 62px; padding: 0 10px 0 12px; border-radius: 11px; border: 1px solid rgba(255,255,255,.12); background: linear-gradient(180deg, rgba(48,74,57,.94), rgba(24,40,30,.94)); box-shadow: inset 3px 0 0 var(--accent, var(--gold)), 0 3px 10px rgba(0,0,0,.25); color: var(--ink); font-family: var(--font-body); text-align: left; white-space: nowrap; }
+#menu.lobby .chip small, #menu.lobby .chip.wins::before { font-size: 9px; font-weight: 500; line-height: 1; color: var(--muted); }
+#menu.lobby .chip b, #menu.lobby .chip.wins { font-size: 13px; font-weight: 800; line-height: 1.1; }
+#menu.lobby .chip.wins { cursor: pointer; --accent: #ff9f2e; }
+#menu.lobby .chip.wins::before { content: '승수 보상'; }
+#menu.lobby .chip.coin b { color: var(--gold); }
+#menu.lobby .t-son { --accent: #f2f7f1; }
+#menu.lobby .t-al { --accent: #f0553f; }
+#menu.lobby .t-car { --accent: #2f80fa; }
+#menu.lobby #openShop, #menu.lobby #openSettings { display: flex; align-items: center; gap: 6px; border-radius: 12px; background: linear-gradient(180deg, rgba(52,80,62,.96), rgba(26,43,32,.96)); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 4px 12px rgba(0,0,0,.3); font-family: var(--font-body); }
+#menu.lobby #openShop { flex: none; height: 40px; padding: 0 18px; font-size: 14px; border: 1px solid rgba(255,210,63,.7); }
+#menu.lobby #openSettings { height: 36px; padding: 0 13px; font-size: 12px; border: 1px solid rgba(255,255,255,.14); }
+#menu.lobby #openShop svg, #menu.lobby #openSettings svg { width: 17px; height: 17px; fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 700px) { #menu.lobby .chip { min-width: 0; padding: 0 7px 0 9px; } #menu.lobby .lobby-info { gap: 4px; } #menu.lobby #openShop { padding: 0 12px; } }
+/* 왼쪽 세로 배치: 설정(톱니) → 재화 → 상점 */
+#menu.lobby .lobby-top { flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 6px; position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); top: 10px; width: auto; z-index: 2; }
+#menu.lobby .lobby-info { flex: none; flex-direction: column; flex-wrap: nowrap; gap: 4px; width: 148px; }
+#menu.lobby .chip { flex-direction: row; justify-content: space-between; align-items: center; gap: 8px; width: 100%; height: 28px; min-width: 0; padding: 0 10px 0 12px; border-radius: 9px; }
+#menu.lobby .chip small, #menu.lobby .chip.wins::before { font-size: 10px; }
+#menu.lobby .chip b, #menu.lobby .chip.wins { font-size: 12px; }
+#menu.lobby #openShop { width: 148px; justify-content: center; height: 36px; }
+#menu.lobby #openSettings { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 11px; }
+#menu.lobby #openSettings svg { width: 22px; height: 22px; }
+#menu.lobby .lobby-title { margin-top: auto; }
 </style>
 </head>
 <body>
@@ -509,25 +579,47 @@ body.vk-open .modal-card { margin-bottom: 140px; }
     <div id="toast" hidden><strong id="toastMain"></strong><span id="toastSub"></span></div>
     <div id="warn" hidden></div>
 
-    <div id="menu" class="overlay">
-      <div class="menu-topbar">
-        <div class="menu-side menu-col"><button class="mini-btn" id="openGacha" type="button">🎁 뽑기</button><button class="mini-btn" id="openSpecial" type="button">⭐ 특별뽑기</button><button class="mini-btn" id="openShop" type="button">🛒 상점</button><button class="mini-btn" id="openUpgrade" type="button">⚒ 강화</button></div>
-        <div class="menu-side menu-col menu-right">
-          <div class="menu-row"><span class="coin-pill"><span id="coinCount">0</span>원</span><button class="mini-btn" id="openRoster" type="button">선수단</button></div>
-          <div class="menu-row"><span class="coin-pill">🎫 손흥민 <span id="ticketPill">0</span> · 알레띠 <span id="alettiPill">0</span> · 카를로스 <span id="carlosPill">0</span></span></div>
-          <div class="menu-row"><button class="coin-pill" id="winPill" type="button">🏆 0승</button></div>
+    <div id="menu" class="overlay lobby">
+      <div class="lobby-top">
+        <button class="mini-btn" id="openSettings" type="button" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.15 10.08L21.88 10.44L21.88 13.56L19.15 13.92L18.41 15.70L20.09 17.88L17.88 20.09L15.70 18.41L13.92 19.15L13.56 21.88L10.44 21.88L10.08 19.15L8.30 18.41L6.12 20.09L3.91 17.88L5.59 15.70L4.85 13.92L2.12 13.56L2.12 10.44L4.85 10.08L5.59 8.30L3.91 6.12L6.12 3.91L8.30 5.59L10.08 4.85L10.44 2.12L13.56 2.12L13.92 4.85L15.70 5.59L17.88 3.91L20.09 6.12L18.41 8.30Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
+        <div class="lobby-info">
+          <div class="chip coin"><small>보유 금액</small><b><span id="coinCount">0</span>원</b></div>
+          <button class="chip wins" id="winPill" type="button">0승 ›</button>
+          <div class="chip t-son"><small>손흥민권</small><b><span id="ticketPill">0</span>장</b></div>
+          <div class="chip t-al"><small>알레띠권</small><b><span id="alettiPill">0</span>장</b></div>
+          <div class="chip t-car"><small>카를로스권</small><b><span id="carlosPill">0</span>장</b></div>
         </div>
+        <button class="mini-btn" id="openShop" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2zM9 10V6a3 3 0 0 1 6 0v4"/></svg>상점</button>
       </div>
-      <h1>⚽축구⚽</h1>
-      <button class="mini-btn" id="openSettings" type="button">⚙ 설정</button>
-      <button class="mini-btn" id="updateBanner" type="button" hidden>🔔 새 버전 업데이트</button>
-      <div class="mode-list">
-        <div class="mode-row"><span class="reward">승리 시 100원 · 10% 손흥민카드팩 · +1승</span><button class="btn" type="button" data-level="easy">쉬움</button></div>
-        <div class="mode-row"><span class="reward">승리 시 300원 · 30% 손흥민카드팩 · +3승</span><button class="btn primary" type="button" data-level="normal">보통</button></div>
-        <div class="mode-row"><span class="reward">승리 시 500원 · 70% 손흥민카드팩 · +5승</span><button class="btn" type="button" data-level="hard">어려움</button></div>
-        <div class="mode-row"><span class="reward">승리 시 1000원 · 캐릭터뽑기권 100% · +5승</span><button class="btn" type="button" id="openBoss">보스전</button></div>
-        <div class="mode-row"><span class="reward">AI끼리 대결 · 양쪽 선수 직접 선택 · 보상 없음</span><button class="btn" type="button" id="openBot">1vs1 봇전</button></div>
-        <div class="mode-row"><span class="reward">보상 없음 · 둘이서 1대1</span><button class="btn" type="button" id="openDuel">1vs1</button></div>
+      <div class="lobby-title">⚽축구⚽</div>
+      <div class="lobby-row">
+        <div class="lobby-group">
+          <div class="lobby-pop" id="charPop" hidden><button class="mini-btn" id="openRoster" type="button">👥 선수단</button><button class="mini-btn" id="openUpgrade" type="button">⚒ 강화</button></div>
+          <button class="lobby-tile lobby-side" type="button" data-pop="charPop" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>캐릭터</span></button>
+        </div>
+        <div class="lobby-group">
+          <div class="lobby-pop" id="drawPop" hidden><button class="mini-btn" id="openGacha" type="button">🎁 뽑기</button><button class="mini-btn" id="openSpecial" type="button">⭐ 특별뽑기</button></div>
+          <button class="lobby-tile lobby-side" type="button" data-pop="drawPop" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C10 2 5 3 7 6c1 1 3 1 5 1zm0 0c2-5 7-4 5-1-1 1-3 1-5 1z"/></svg><span>뽑기</span></button>
+        </div>
+        <button class="lobby-tile" id="openPlay" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" class="play-ico"><path d="M8 5.5v13l11-6.5z"/></svg><span>게임플레이</span></button>
+      </div>
+      <div class="lobby-bottom">
+        <button class="mini-btn" id="updateBanner" type="button" hidden>🔔 새 버전 업데이트</button>
+      </div>
+    </div>
+
+    <div id="playScreen" class="modal-screen" hidden>
+      <div class="modal-card">
+        <h2>게임플레이</h2>
+        <div class="play-grid">
+          <div class="play-cell"><button class="btn" type="button" data-level="easy">쉬움</button><span class="reward">승리 시 100원 · 10% 손흥민카드팩 · +1승</span></div>
+          <div class="play-cell"><button class="btn primary" type="button" data-level="normal">보통</button><span class="reward">승리 시 300원 · 30% 손흥민카드팩 · +3승</span></div>
+          <div class="play-cell"><button class="btn" type="button" data-level="hard">어려움</button><span class="reward">승리 시 500원 · 70% 손흥민카드팩 · +5승</span></div>
+          <div class="play-cell"><button class="btn" type="button" id="openBoss">보스전</button><span class="reward">승리 시 1000원 · 캐릭터뽑기권 100% · +5승</span></div>
+          <div class="play-cell"><button class="btn" type="button" id="openBot">1vs1 봇전</button><span class="reward">AI끼리 대결 · 양쪽 선수 직접 선택 · 보상 없음</span></div>
+          <div class="play-cell"><button class="btn" type="button" id="openDuel">1vs1</button><span class="reward">보상 없음 · 둘이서 1대1</span></div>
+        </div>
+        <button class="btn" id="closePlay" type="button">뒤로</button>
       </div>
     </div>
 
@@ -545,7 +637,7 @@ body.vk-open .modal-card { margin-bottom: 140px; }
         <div id="gPaneItem" class="gpane" hidden>
           <div class="modal-actions">
             <button class="btn primary" id="itTabSpeed" type="button">속도</button>
-            <button class="btn" id="itTabSave" type="button">선방율감소</button>
+            <button class="btn" id="itTabSave" type="button">결정력</button>
             <button class="btn" id="itTabCurl" type="button">감차강화</button>
             <button class="btn" id="itTabSpecial" type="button">전용</button>
           </div>
@@ -686,7 +778,7 @@ body.vk-open .modal-card { margin-bottom: 140px; }
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">1.2.3</b></p>
+        <p>현재 버전 <b id="appVersion">2.0.1</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -842,7 +934,7 @@ body.vk-open .modal-card { margin-bottom: 140px; }
   const GOAL_W = 112, GOAL_L = (W - GOAL_W) / 2, GOAL_R = GOAL_L + GOAL_W;
   const PSPEED = 158, PKICK = 440, MAXB = 560, MATCH = 90;
   // 카를로스 보스전 보스 능력치: 이동 1.4배 · 슛 속도 1.45배 · 슛 거리 1.3배 · 내 골키퍼 선방율 -40%p
-  const BOSS_STAT = { speed: 1.4, shot: 1.45, distance: 1.3, saveCut: 0.40 };
+  const BOSS_STAT = { speed: 30 / 22, shot: 72 / 50, distance: 1.3, saveCut: 0.40 };
   const BOSS_DRAG = 1.15 / BOSS_STAT.distance;
   const SAVE = { 0: 0.65, 1: 0.65 }; // chance a keeper stops an on-target shot (0 = my keeper, 1 = the opponent's) - same for both
   const STUN = 0.6;                 // seconds a player is stunned after losing the ball
@@ -934,32 +1026,65 @@ body.vk-open .modal-card { margin-bottom: 140px; }
     { id: 'son', name: '소농민', pool: 'special', odds: 95, desc: '기본 능력치 · 감아차기 50% 확률', shot: 1, speed: 1, saveCut: 0, curl: true, curlChance: 0.5 },
     { id: 'son2', name: '손흥민', pool: 'special', odds: 5, desc: '슛 속도 1.05배 · 이동 속도 1.5배 · 상대 선방율 -40%p · 감아차기', shot: 1.15, speed: 1.5, saveCut: 0.40, curl: true }
   ];
+  // ---- 능력치: 속도는 km/h(기본 22), 슛·슛거리·결정력은 기본 50 ----
+  const BASE_KMH = 22;
+  // 실제 최고속도(km/h). 은퇴 선수 등 공식 기록이 없는 선수는 추정치. 목록에 없는 가상 캐릭터는 22
+  const REAL_KMH = {
+    mbappe: 37.6, haaland: 36.5, ramen: 35.5, son2: 33, salah: 35.0, carlos: 34.5,
+    neymar: 34.0, bellingham: 34.0, kimminjae: 34.0, ivan: 34.0, kaka: 34.0,
+    pele: 33.0, joaofelix: 33.0, adrianlopez: 33.0, oops: 32.7,
+    leekangin: 32.0, aletileekangin: 32.0, griezmann: 32.0, maradona: 32.0, ronaldinho: 32.0, galletti: 32.0,
+    kane: 31.4, kdb: 31.0, forlan: 31.0, manolo: 31.0, goat: 30.9, beckham: 30.0, zidane: 29.0, juninho: 29.0
+  };
+  const num = (v) => Math.floor(v + 1e-6);   // 능력치는 소수점 버림
+  const kmh = (m) => num(m * BASE_KMH);
+  const pt = (m) => num(m * 50);
+  const fin = (ch, cut) => (ch.saveHalf ? '상대 선방 절반' : '결정력 ' + num(50 + (cut || 0) * 100));
+  const baseStats = (ch) => '속도 ' + kmh(ch.speed) + 'km/h · 슛 ' + pt(ch.shot) + ' · 슛거리 ' + pt(ch.distanceBoost || 1) + ' · ' + fin(ch, ch.saveCut);
+  const EXTRA_NOTE = { oops: '결정력 아이템 장착 불가 · 호날두 전용 강화', knucklemaster: '강화할 때마다 무회전 +5%', aletileekangin: '일반 이강인보다 강해요' };
+  CHARACTERS.forEach((c) => {
+    c.speed = REAL_KMH[c.id] ? num(REAL_KMH[c.id]) / BASE_KMH : 1;
+    c.shot = num(c.shot * 50) / 50;
+    if (c.distanceBoost) c.distanceBoost = num(c.distanceBoost * 50) / 50;
+    const p = [baseStats(c)];
+    const m = c.shotMix, pc = (v) => Math.round(v * 100) + '%';
+    if (m) {
+      if (m.sure) p.push('필중슛 ' + pc(m.sure)); if (m.curl) p.push('감아차기 ' + pc(m.curl));
+      if (m.knuckle) p.push('무회전 ' + pc(m.knuckle)); if (m.ufo) p.push('UFO ' + pc(m.ufo));
+    } else {
+      if (c.curl) p.push('감아차기 ' + pc(c.curlChance == null ? 1 : c.curlChance));
+      if (c.knuckleChance) p.push('무회전 ' + pc(c.knuckleChance) + '(필중)');
+    }
+    if (EXTRA_NOTE[c.id]) p.push(EXTRA_NOTE[c.id]);
+    c.desc = p.join(' · ');
+  });
+
   // ---- 아이템 (뽑기로 얻고 강화 화면의 '아이템 장착'에서 캐릭터마다 칸별 1개씩 장착) ----
   const ITEMS = {
-    s1: { slot: 'speed', short: '속도 +0.05', v: 0.05, odds: 70 },
-    s2: { slot: 'speed', short: '속도 +0.10', v: 0.10, odds: 20 },
-    s3: { slot: 'speed', short: '속도 +0.15', v: 0.15, odds: 10 },
-    v1: { slot: 'save', short: '선방율 -5%p', v: 0.05, odds: 80 },
-    v2: { slot: 'save', short: '선방율 -10%p', v: 0.10, odds: 20 },
+    s1: { slot: 'speed', short: '속도 +1km/h', v: 1 / 22, odds: 70 },
+    s2: { slot: 'speed', short: '속도 +2km/h', v: 2 / 22, odds: 20 },
+    s3: { slot: 'speed', short: '속도 +3km/h', v: 3 / 22, odds: 10 },
+    v1: { slot: 'save', short: '결정력 +5', v: 0.05, odds: 80 },
+    v2: { slot: 'save', short: '결정력 +10', v: 0.10, odds: 20 },
     c1: { slot: 'curl', short: '감차강화 I (슛 1.1배 · 꺾임 1.1배)', spd: 1.1, bend: 1.1, odds: 80 },
     c2: { slot: 'curl', short: '감차강화 II (슛 1.2배 · 꺾임 1.3배)', spd: 1.2, bend: 1.3, odds: 20 },
     sonp: { slot: 'only', short: '손흥민 전용', only: 'son2', owner: '손흥민', odds: 100 },
     // 한정판: 이미 가진 사람만 계속 쓸 수 있고, 뽑기에서는 더 이상 나오지 않는다
     griez: { slot: 'only', short: '그리즈만 전용 (한정판)', only: 'griezmann', owner: '그리즈만' },
     c3: { slot: 'special', short: '감아차기 III (한정판)', spd: 1.3, bend: 1.2, cut: 0.05 },
-    fanta: { slot: 'special', short: '판타지스타 (한정판)', v: 0.15, spd: 1.2, bend: 1.3 }
+    fanta: { slot: 'special', short: '판타지스타 (한정판)', v: 3 / 22, spd: 1.2, bend: 1.3 }
   };
   const ITEM_KINDS = {
-    speed: { label: '속도', ids: ['s1', 's2', 's3'], price: 100, desc: '속도 아이템! 70% 이속 +0.05 · 20% 이속 +0.10 · 10% 이속 +0.15 (음바페는 장착 불가)' },
-    save: { label: '선방율감소', ids: ['v1', 'v2'], price: 100, desc: '상대 골키퍼 선방율 감소 아이템! 80% -5%p (호날두도 가능) · 20% -10%p (호날두 장착 불가)' },
+    speed: { label: '속도', ids: ['s1', 's2', 's3'], price: 100, desc: '속도 아이템! 70% 속도 +1km/h · 20% +2km/h · 10% +3km/h (음바페는 장착 불가)' },
+    save: { label: '결정력', ids: ['v1', 'v2'], price: 100, desc: '결정력 아이템! 80% +5 (호날두도 가능) · 20% +10 (호날두 장착 불가)' },
     curl: { label: '감차강화', ids: ['c1', 'c2'], price: 100, desc: '감아차기 강화! 80% 감아차기 슛속도 1.1배 · 꺾임 1.1배 / 20% 슛속도 1.2배 · 꺾임 1.3배' },
-    special: { label: '전용', ids: ['sonp'], price: 9000, desc: '손흥민 전용 아이템 (100%) · 장착하면 전성기 손흥민! 이속 1.6 · 슛 1.45 · 슛거리 1.3 · 선방율 -40%p · 감아차기 45% · 감아차기 v2(남색, 100% 득점) 50% · 무회전 5%(필중)' }
+    special: { label: '전용', ids: ['sonp'], price: 9000, desc: '손흥민 전용 아이템 (100%) · 장착하면 전성기 손흥민! 속도 36km/h · 슛 72 · 슛거리 65 · 결정력 90 · 감아차기 45% · 감아차기 v2(남색, 100% 득점) 50% · 무회전 5%(필중)' }
   };
   const EQ_SLOTS = ['speed', 'save', 'curl', 'special', 'only'];
-  const EQ_LABEL = { speed: '⚡ 속도', save: '🧤 선방율 감소', curl: '🌀 감차강화', special: '💎 한정판', only: '⭐ 전용' };
+  const EQ_LABEL = { speed: '⚡ 속도', save: '🧤 결정력', curl: '🌀 감차강화', special: '💎 한정판', only: '⭐ 전용' };
   // 손흥민 전용 아이템 장착 시 (강화 0 기준) 손흥민 능력치
-  const GRIEZ_ITEM = { speed: 1.55, shot: 1.4, distanceBoost: 1.55, saveCut: 0.40, curl: true, curlChance: 0.50, ecurlChance: 0.50, knuckleChance: 0 };
-  const SON_ITEM = { speed: 1.6, shot: 1.45, distanceBoost: 1.3, saveCut: 0.40, curl: true, curlChance: 0.45, ecurlChance: 0.50, knuckleChance: 0.05 };
+  const GRIEZ_ITEM = { speed: 34 / 22, shot: 1.4, distanceBoost: 77 / 50, saveCut: 0.40, curl: true, curlChance: 0.50, ecurlChance: 0.50, knuckleChance: 0 };
+  const SON_ITEM = { speed: 36 / 22, shot: 72 / 50, distanceBoost: 1.3, saveCut: 0.40, curl: true, curlChance: 0.45, ecurlChance: 0.50, knuckleChance: 0.05 };
   // 저장 데이터는 업데이트해도 절대 지우거나 초기화하지 않습니다.
   // (처음 실행이라 저장값이 없을 때만 아래 기본값이 쓰입니다: 코인 0, 뽑기권 0, 기본 선수 1명)
   let coins = Math.max(0, Number(store.get('fc27_coins', '0')) || 0);
@@ -982,8 +1107,8 @@ body.vk-open .modal-card { margin-bottom: 140px; }
   let rewardGranted = false;
   // ---- 강화 (캐릭터별 최대 5강) ----
   const UPG_COST = [1500, 1500, 1500, 1500, 1500];
-  const UPG_TEXT = ['이동 속도 +0.05', '슛 속도 +0.1', '상대 골키퍼 선방율 -5%p', '이동 속도 +0.05', '슛 속도 +0.05'];
-  const upgText = (ch, i) => (ch.id === 'oops' ? ['이동 속도 +0.05', '슛 속도 +0.05', '이동 속도 +0.05', '감아차기 휘는 정도 +0.03', '무회전 +5%'] : UPG_TEXT)[i];
+  const UPG_TEXT = ['속도 +1km/h', '슛 +5', '결정력 +5', '속도 +1km/h', '슛 +2'];
+  const upgText = (ch, i) => (ch.id === 'oops' ? ['속도 +1km/h', '슛 +2', '속도 +1km/h', '감아차기 휘는 정도 +0.03', '무회전 +5%'] : UPG_TEXT)[i];
   let upgrades = {};
   try { upgrades = JSON.parse(store.get('fc27_upgrades', '{}')) || {}; } catch (e) { upgrades = {}; }
   if (typeof upgrades !== 'object' || Array.isArray(upgrades)) upgrades = {};
@@ -1022,9 +1147,9 @@ body.vk-open .modal-card { margin-bottom: 140px; }
   function effDesc(ch) {
     const e = effChar(ch);
     if (e === ch) return ch.desc;
-    const p = ['이동 속도 ' + e.speed.toFixed(2) + '배', '슛 속도 ' + e.shot.toFixed(2) + '배'];
-    if (e.distanceBoost && e.distanceBoost !== 1) p.push('슛 거리 ' + e.distanceBoost + '배');
-    p.push(ch.saveHalf ? '상대 골키퍼 선방율 절반' : '상대 골키퍼 선방율 -' + Math.round((e.saveCut || 0) * 100) + '%p');
+    const p = ['속도 ' + kmh(e.speed) + 'km/h', '슛 ' + pt(e.shot)];
+    if (e.distanceBoost && e.distanceBoost !== 1) p.push('슛거리 ' + pt(e.distanceBoost));
+    p.push(fin(ch, e.saveCut));
     if (e.shotMix) {
       const m = e.shotMix, n = [];
       if (m.sure) n.push('필중슛 ' + pct(m.sure)); if (m.curl) n.push('감아차기 ' + pct(m.curl));
@@ -1041,7 +1166,7 @@ body.vk-open .modal-card { margin-bottom: 140px; }
   }
   function upgStatLine(ch) {
     const e = effChar(ch);
-    return '이동 ' + e.speed.toFixed(2) + '배 · 슛 ' + e.shot.toFixed(2) + '배 · 선방율 ' + (ch.saveHalf ? '절반' : '-' + Math.round((e.saveCut || 0) * 100) + '%p') + (ch.upgKnuckle ? ' · 무회전 ' + Math.round((e.knuckleChance || 0) * 100) + '%' : ''); 
+    return baseStats(e) + (ch.upgKnuckle ? ' · 무회전 ' + Math.round((e.knuckleChance || 0) * 100) + '%' : ''); 
   }
   function effChar(ch) {
     const lv = upgLevel(ch.id), q = equips[ch.id] || {}, sig = eqSig(ch.id);
@@ -1052,16 +1177,16 @@ body.vk-open .modal-card { margin-bottom: 140px; }
     if (q.only === 'griez' && ch.id === 'griezmann') Object.assign(e, GRIEZ_ITEM);
     if (q.only === 'sonp' && ch.id === 'son2') Object.assign(e, SON_ITEM);   // 전용 아이템: 노강 손흥민 기준 능력치
     if (ch.id === 'oops') {            // 호날두 전용 강화: 속도 / 슛속도 / 속도 / 감아차기 휘는 정도 / 무회전
-      if (lv >= 1) e.speed += 0.05;
-      if (lv >= 2) e.shot += 0.05;
-      if (lv >= 3) e.speed += 0.05;
+      if (lv >= 1) e.speed += 1 / 22;
+      if (lv >= 2) e.shot += 0.04;
+      if (lv >= 3) e.speed += 1 / 22;
       if (lv >= 5) e.knuckleChance = (e.knuckleChance || 0) + 0.05;
     } else {
-      if (lv >= 1) e.speed += 0.05;
+      if (lv >= 1) e.speed += 1 / 22;
       if (lv >= 2) e.shot += 0.1;
       if (lv >= 3) e.saveCut = (e.saveCut || 0) + 0.05;
-      if (lv >= 4) e.speed += 0.05;
-      if (lv >= 5) e.shot += 0.05;
+      if (lv >= 4) e.speed += 1 / 22;
+      if (lv >= 5) e.shot += 0.04;
     }
     if (ch.upgKnuckle) e.knuckleChance = (e.knuckleChance || 0) + 0.05 * lv;
     // 장착 아이템 (음바페는 속도 아이템 불가 · 호날두는 선방율 -10%p 아이템 불가)
@@ -1087,7 +1212,7 @@ body.vk-open .modal-card { margin-bottom: 140px; }
   const totalWins = () => wins.easy * WIN_POINTS.easy + wins.normal * WIN_POINTS.normal + wins.hard * WIN_POINTS.hard + wins.boss * WIN_POINTS.boss;
   function renderWins() {
     const wp = $('winPill');
-    if (wp) wp.textContent = '🏆 ' + totalWins() + '승 ▸';
+    if (wp) wp.textContent = totalWins() + '승 ›';
     const el = $('winStats');
     if (!el) return;
     el.innerHTML = '<b>🏆 승수 ' + totalWins() + '승</b><span>쉬움 ' + wins.easy + '번 (+1승씩) · 보통 ' + wins.normal + '번 (+3승씩) · 어려움 ' + wins.hard + '번 (+5승씩) · 보스전 ' + wins.boss + '번 (+5승씩)</span>';
@@ -2442,6 +2567,27 @@ body.vk-open .modal-card { margin-bottom: 140px; }
 
   // ---- FC27 menus -------------------------------------------------------
   function openModal(id) { $(id).hidden = false; }
+  // 로비에서는 위쪽 점수판(0 · 1:30 · 0)을 숨긴다
+  function syncLobbyHud() {
+    document.body.classList.toggle('inlobby', !$('menu').hidden);
+    resize(); draw();
+  }
+  new MutationObserver(syncLobbyHud).observe($('menu'), { attributes: true, attributeFilter: ['hidden'] });
+  setTimeout(syncLobbyHud, 0);
+  // ---- 로비: 캐릭터/뽑기 탭 펼치기, 게임플레이 화면 ----
+  function togglePop(id) {
+    document.querySelectorAll('[data-pop]').forEach((b) => {
+      const pop = $(b.getAttribute('data-pop'));
+      pop.hidden = pop.id === id ? !pop.hidden : true;
+      b.setAttribute('aria-expanded', String(!pop.hidden));
+    });
+  }
+  document.querySelectorAll('[data-pop]').forEach((b) => b.addEventListener('click', () => togglePop(b.getAttribute('data-pop'))));
+  // 다른 곳(펼친 메뉴의 버튼 포함)을 누르면 접는다
+  $('menu').addEventListener('click', (e) => { if (!e.target.closest('[data-pop]')) togglePop(null); });
+  $('openPlay').addEventListener('click', () => openModal('playScreen'));
+  $('closePlay').addEventListener('click', () => closeModal('playScreen'));
+  document.querySelectorAll('#playScreen .play-cell .btn').forEach((b) => b.addEventListener('click', () => closeModal('playScreen')));
   function closeModal(id) { $(id).hidden = true; }
   function renderRoster() {
     renderWins();
@@ -2722,7 +2868,7 @@ body.vk-open .modal-card { margin-bottom: 140px; }
     const d = $('upgDetail'); d.innerHTML = '';
     const t = document.createElement('b'); t.textContent = ch.name + ' · ' + lv + '강 / 5강'; d.appendChild(t);
     const st = document.createElement('span');
-    st.textContent = '이동 ' + e.speed.toFixed(2) + '배 · 슛 ' + e.shot.toFixed(2) + '배 · 선방율 ' + (ch.saveHalf ? '절반' : '-' + Math.round((e.saveCut || 0) * 100) + '%p')
+    st.textContent = baseStats(e)
       + ((ch.upgKnuckle || ch.id === 'oops') ? ' · 무회전 ' + Math.round((e.knuckleChance || 0) * 100) + '%' : '')
       + ((ch.id === 'oops' && e.curlBoost) ? ' · 감아차기 꺾임 ' + e.curlBoost.bend + '배' : '');
     d.appendChild(st);
@@ -2763,12 +2909,12 @@ body.vk-open .modal-card { margin-bottom: 140px; }
   function equipBlock(cid, id) {
     const it = ITEMS[id];
     if ((it.slot === 'speed' || (it.slot === 'special' && it.v)) && cid === 'mbappe') return '음바페는 속도 아이템을 장착할 수 없어요';
-    if (it.slot === 'save' && cid === 'oops') return '호날두는 선방율 감소 아이템을 장착할 수 없어요';
+    if (it.slot === 'save' && cid === 'oops') return '호날두는 결정력 아이템을 장착할 수 없어요';
     if (it.only && it.only !== cid) return it.owner + ' 전용 아이템이에요';
     return '';
   }
   let eqTab = 'speed';
-  const EQ_TABS = [['speed', '⚡ 속도'], ['curl', '🌀 감아차기강화'], ['save', '🧤 선방확률감소'], ['special', '💎 한정판'], ['only', '⭐ 전용']];
+  const EQ_TABS = [['speed', '⚡ 속도'], ['curl', '🌀 감아차기강화'], ['save', '🧤 결정력'], ['special', '💎 한정판'], ['only', '⭐ 전용']];
   function renderEquip(msg) {
     if (!upgSel || !owned[upgSel]) upgSel = owned[selectedCharacter] ? selectedCharacter : 'basic';
     const list = $('eqList'); list.innerHTML = '';
@@ -2781,7 +2927,7 @@ body.vk-open .modal-card { margin-bottom: 140px; }
     const e = effChar(ch);
     const t = document.createElement('b'); t.textContent = ch.name + ' 아이템 장착 (' + (cid === 'son2' || cid === 'griezmann' ? '전용 아이템 + 1개' : '최대 1개') + ')'; d.appendChild(t);
     const st = document.createElement('span');
-    st.textContent = '이동 ' + e.speed.toFixed(2) + '배 · 슛 ' + e.shot.toFixed(2) + '배 · 선방율 ' + (ch.saveHalf ? '절반' : '-' + Math.round((e.saveCut || 0) * 100) + '%p')
+    st.textContent = baseStats(e)
       + (e.curlBoost ? ' · 감아차기 슛 ' + e.curlBoost.spd + '배 · 꺾임 ' + e.curlBoost.bend + '배' + (e.curlBoost.cut ? ' · 득점률 +' + Math.round(e.curlBoost.cut * 100) + '%p' : '') : '');
     d.appendChild(st);
     // 현재 장착 중인 아이템
@@ -2910,7 +3056,7 @@ body.vk-open .modal-card { margin-bottom: 140px; }
   });
   // ---- 보스전 ----
   const BOSSES = [
-    { id: 'carlos', name: '카를로스', letter: '카', desc: '3골 선승 · 이동 속도 1.4배 · 슛 속도 1.45배 · 슛 거리 1.3배 · 내 골키퍼 선방율 -40%p · 보스 골키퍼 선방율 80%예요.', reward: '승리 시 1000원 · 캐릭터 뽑기권 100% 획득' }
+    { id: 'carlos', name: '카를로스', letter: '카', desc: '3골 선승 · 속도 30km/h · 슛 72 · 슛거리 65 · 결정력 90 · 보스 골키퍼 선방율 80%예요.', reward: '승리 시 1000원 · 캐릭터 뽑기권 100% 획득' }
   ];
   function renderBosses() {
     const root = $('bossList'); root.innerHTML = '';
@@ -2949,7 +3095,7 @@ body.vk-open .modal-card { margin-bottom: 140px; }
     return 0;
   };
   let pendingUpdate = null;
-  $('appVersion').textContent = APP_VERSION;
+  $('appVersion').textContent = '2.0.1';   // 화면에 보이는 버전 (업데이트 비교는 FC_EMBEDDED_VERSION)
   function setUpdateStatus(t) { $('updateStatus').textContent = t; }
   async function checkForUpdate(manual) {
     if (!UPDATE_URL) { if (manual) setUpdateStatus('업데이트 주소가 설정되지 않았어요.'); return; }
@@ -2964,8 +3110,8 @@ body.vk-open .modal-card { margin-bottom: 140px; }
       if (vcmp(info.version, have) > 0) {
         pendingUpdate = info;
         $('updateBanner').hidden = false; $('updateBanner').disabled = false;
-        $('updateBanner').textContent = '🔔 새 버전 ' + info.version + ' 업데이트';
-        if (manual) setUpdateStatus('새 버전 ' + info.version + ' 이 있어요. 메뉴의 업데이트 버튼을 눌러 주세요.' + (info.notes ? ' (' + info.notes + ')' : ''));
+        $('updateBanner').textContent = '🔔 새 버전 업데이트';
+        if (manual) setUpdateStatus('새 버전이 있어요. 메뉴의 업데이트 버튼을 눌러 주세요.' + (info.notes ? ' (' + info.notes + ')' : ''));
         // 자동 업데이트: 메뉴에 있고 열린 창이 없을 때 바로 적용
         if (!manual && state === 'menu' && !document.querySelector('.modal-screen:not([hidden])') && localStorage.getItem('fc27_upd_bad') !== info.version) applyUpdate();
       } else if (manual) setUpdateStatus('최신 버전이에요.');
