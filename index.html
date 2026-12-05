@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '4.4.1';
+var FC_EMBEDDED_VERSION = '4.4.2';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -862,7 +862,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">4.4.1</b></p>
+        <p>현재 버전 <b id="appVersion">4.4.2</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -1157,14 +1157,14 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     speed: { label: '속도', ids: ['s1', 's2', 's3'], price: 100, desc: '속도 아이템! 70% 이속 +0.05 · 20% 이속 +0.10 · 10% 이속 +0.15 (음바페는 장착 불가)' },
     save: { label: '선방율감소', ids: ['v1', 'v2'], price: 100, desc: '상대 골키퍼 선방율 감소 아이템! 80% -5%p (호날두도 가능) · 20% -10%p (호날두 장착 불가)' },
     curl: { label: '감차강화', ids: ['c1', 'c2'], price: 100, desc: '감아차기 강화! 80% 감아차기 슛속도 1.1배 · 꺾임 1.1배 / 20% 슛속도 1.2배 · 꺾임 1.3배' },
-    special: { label: '전용', ids: ['messip', 'ronp'], price: 5000, desc: '전용 아이템! 메시 50% · 호날두 50%\n전성기 메시: 이속 1.55 · 슛 1.45 · 슛거리 1.4 · 선방율 -45%p · 감아차기 50% · 감아차기 v2 50%\n전성기 호날두(노강 → 풀강): 이속 1.5→1.6 · 슛 1.45→1.5 · 슛거리 1.45 · 선방율 -45%p · 감아차기 50→45% · 무회전 35→50% · 감아차기 v2 5%' }
+    special: { label: '전용', ids: ['messip', 'ronp'], price: 5000, desc: '전용 아이템! 메시 50% · 호날두 50%\n전성기 메시: 이속 1.55 · 슛 1.45 · 슛거리 1.4 · 선방율 -45%p · 감아차기 50% · 감아차기 v2 50%\n전성기 호날두(노강 → 풀강): 이속 1.6→1.7 · 슛 1.45→1.5 · 슛거리 1.55 · 선방율 -55%p · 감아차기 60→45% · 무회전 35→50% · 감아차기 v2 5%' }
   };
   const EQ_SLOTS = ['speed', 'save', 'curl', 'special', 'only'];
   const EQ_LABEL = { speed: '⚡ 속도', save: '🧤 선방율 감소', curl: '🌀 감차강화', special: '💎 한정판', only: '⭐ 전용' };
   // 손흥민 전용 아이템 장착 시 (강화 0 기준) 손흥민 능력치
   const GRIEZ_ITEM = { speed: 1.55, shot: 1.4, distanceBoost: 1.55, saveCut: 0.40, curl: true, curlChance: 0.50, ecurlChance: 0.50, knuckleChance: 0 };
   const MESSI_ITEM = { speed: 1.55, shot: 1.45, distanceBoost: 1.4, saveCut: 0.45, curl: true, curlChance: 0.50, ecurlChance: 0.50, knuckleChance: 0 };
-  const RON_ITEM = { speed: 1.5, shot: 1.45, distanceBoost: 1.45, saveCut: 0.45, curl: true, curlChance: 0.50, ecurlChance: 0.05, knuckleChance: 0.35 };   // 노강 기준 (풀강: 속도 1.6 · 슛 1.5 · 감차 45% · 무회전 50%)
+  const RON_ITEM = { speed: 1.6, shot: 1.45, distanceBoost: 1.55, saveCut: 0.55, curl: true, curlChance: 0.60, ecurlChance: 0.05, knuckleChance: 0.35 };   // 노강 기준: 기본 호날두보다 같거나 높게 (슛 1.45 · 감아차기 v2 5% 추가). 강화하면 무회전 +3%씩 · 감아차기는 나머지(5강 45%)
   const DUAL_EQUIP = ['son2', 'griezmann', 'goat', 'oops'];   // 전용 아이템 + 다른 아이템 1개까지
   const SON_ITEM = { speed: 1.6, shot: 1.45, distanceBoost: 1.3, saveCut: 0.40, curl: true, curlChance: 0.45, ecurlChance: 0.50, knuckleChance: 0.05 };
   // 저장 데이터는 업데이트해도 절대 지우거나 초기화하지 않습니다.
@@ -1280,9 +1280,9 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       if (lv >= 4) e.speed += 0.05;
       if (lv >= 5) e.shot += 0.05;
     }
-    if (q.only === 'ronp' && ch.id === 'oops') {   // 전성기 호날두: 강화마다 무회전 +3% · 감아차기 -1% → 5강에 무회전 50% · 감아차기 45%
+    if (q.only === 'ronp' && ch.id === 'oops') {   // 전성기 호날두: 강화마다 무회전 +3% · 감아차기 자동 감소 → 5강에 무회전 50% · 감아차기 45% (감아차기 v2 5% 고정)
       e.knuckleChance = +(RON_ITEM.knuckleChance + 0.03 * lv).toFixed(2);
-      e.curlChance = +(RON_ITEM.curlChance - 0.01 * lv).toFixed(2);
+      e.curlChance = +(1 - e.knuckleChance - RON_ITEM.ecurlChance).toFixed(2);   // 합이 항상 100% (일반 직선슛이 끼지 않게)
     }
     if (ch.upgKnuckle) e.knuckleChance = (e.knuckleChance || 0) + 0.05 * lv;
     // 장착 아이템 (음바페는 속도 아이템 불가 · 호날두는 선방율 -10%p 아이템 불가)
