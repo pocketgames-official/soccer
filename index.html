@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '2.3.2';
+var FC_EMBEDDED_VERSION = '2.4.4';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -409,11 +409,6 @@ body.botmode #pad, body.botmode #kick, body.botmode #pad2, body.botmode #kick2 {
 .player-card.preview { outline: 1px dashed rgba(255,255,255,.55); outline-offset: -3px; }
 #rosterList .player-card { cursor: pointer; }
 @media (min-width: 761px) and (max-width: 1000px) { #rosterList { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 760px) {
-  #rosterScreen .roster-wrap { flex-direction: column; align-items: stretch; }
-  #rosterScreen .modal-card { max-width: none; flex: 1 1 0; min-height: 0; }
-  #rosterScreen .roster-graph { flex: none; max-height: 40%; }
-}
 #rosterList { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #rosterList .player-card { flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 10px 8px; }
 #rosterList .player-info b { font-size: 13px; }
@@ -855,7 +850,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">2.3.2</b></p>
+        <p>현재 버전 <b id="appVersion">2.4.4</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -3341,6 +3336,13 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   }
   requestAnimationFrame(frame);
 })();
+</script>
+<script>
+// 자동업데이트로 실행 중이면: 뒤에 이어지는 앱 내장(옛) 화면이 겹쳐 그려지지 않도록 전부 막는다. (항상 </body> 바로 앞에 있어야 함)
+if (FC_FROM_UPDATE && window.__fcSwapPending && document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', function () { var p = document.querySelector('plaintext'); if (p) p.remove(); });
+  document.write('<plaintext hidden style="display:none">');
+}
 </script>
 </body>
 </html>

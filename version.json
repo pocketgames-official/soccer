@@ -1,5 +1,5 @@
 {
-  "version": "2.3.2",
+  "version": "2.4.4",
   "url": "https://pocketgames-official.github.io/soccer/index.html",
-  "notes": "모바일 선수단 화면에서 능력치 그래프를 선수 목록 옆에 배치"
+  "notes": "업데이트 후 화면이 겹쳐 버튼이 안 눌리던 문제 수정, 선수단 그래프를 옆에 표시"
 }
