@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '2.2.2';
+var FC_EMBEDDED_VERSION = '2.3.2';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -593,6 +593,46 @@ body #app #menu.lobby[hidden] { display: none; }
 :root { --font-display: 'GameFont', system-ui, sans-serif; --font-body: 'GameFont', system-ui, sans-serif; }
 *, *::before, *::after { font-family: 'GameFont', system-ui, sans-serif !important; }
 h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2, .roster-avatar, .shop-avatar, .lobby-title { font-weight: 900 !important; }
+
+/* ---- 모바일 선수단: 능력치 그래프를 목록 옆에 배치 ---- */
+@media (max-width: 760px) {
+  #rosterScreen .roster-wrap {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 92%;
+    min-height: 0;
+  }
+  #rosterScreen .modal-card {
+    flex: 1 1 0;
+    width: 0;
+    max-width: none;
+    min-width: 0;
+    min-height: 0;
+    max-height: 100%;
+    padding: 10px;
+    overflow-y: auto;
+  }
+  #rosterScreen .roster-graph {
+    flex: 0 0 38%;
+    width: 38%;
+    min-width: 0;
+    max-height: 100%;
+    padding: 9px;
+    overflow-y: auto;
+  }
+  .roster-graph .rg-row {
+    grid-template-columns: minmax(34px, 42px) minmax(0, 1fr) 30px;
+    gap: 4px;
+    font-size: 10px;
+  }
+  .roster-graph h3 { font-size: 14px; }
+  .roster-graph .rg-sub,
+  .roster-graph .rg-group { font-size: 10px; }
+}
+
 </style>
 </head>
 <body>
@@ -815,7 +855,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">2.2.2</b></p>
+        <p>현재 버전 <b id="appVersion">2.3.2</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
