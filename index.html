@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '1.2.8';
+var FC_EMBEDDED_VERSION = '2.2.2';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -815,7 +815,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">2.2.1</b></p>
+        <p>현재 버전 <b id="appVersion">2.2.2</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -3217,7 +3217,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     return 0;
   };
   let pendingUpdate = null;
-  $('appVersion').textContent = '2.2.1';   // 화면에 보이는 버전 (업데이트 비교는 내부 버전 FC_EMBEDDED_VERSION)
+  $('appVersion').textContent = APP_VERSION;   // 화면 표시 버전 = 내부 버전(FC_EMBEDDED_VERSION)과 항상 같다
   function setUpdateStatus(t) { $('updateStatus').textContent = t; }
   async function checkForUpdate(manual) {
     if (!UPDATE_URL) { if (manual) setUpdateStatus('업데이트 주소가 설정되지 않았어요.'); return; }
@@ -3249,16 +3249,24 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       const res = await fetch(info.url + (info.url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const html = await res.text();
-      // 안전 확인: 게임 파일이 맞는지, 안내된 버전이 맞는지 확인한 뒤에만 저장
-      if (html.length < 20000 || !html.includes("FC_EMBEDDED_VERSION = '" + info.version + "'")) throw new Error('invalid update file');
+      // 안전 확인: 게임 파일이 맞는지, 안내된 버전이 맞는지, 파일이 끝까지 받아졌는지 확인한 뒤에만 저장
+      if (html.length < 20000) throw new Error('파일이 너무 작아요');
+      if (!html.includes("FC_EMBEDDED_VERSION = '" + info.version + "'")) throw new Error('파일 안의 버전이 version.json(' + info.version + ')과 달라요');
+      if (!/<\/html>\s*$/i.test(html)) throw new Error('파일이 끝까지 받아지지 않았어요');
       saveCollection(); saveGame();                      // 진행 상태를 먼저 저장
-      localStorage.setItem('fc27_upd_html', html.replace('var FC_FROM_UPDATE = false;', 'var FC_FROM_UPDATE = true;').replace('const FC_IS_UPDATE_COPY = false;', 'const FC_IS_UPDATE_COPY = true;'));
-      localStorage.setItem('fc27_upd_ver', info.version);
+      const copy = html.replace('var FC_FROM_UPDATE = false;', 'var FC_FROM_UPDATE = true;').replace('const FC_IS_UPDATE_COPY = false;', 'const FC_IS_UPDATE_COPY = true;');
+      try {
+        localStorage.setItem('fc27_upd_html', copy);
+        localStorage.setItem('fc27_upd_ver', info.version);
+      } catch (qe) { localStorage.removeItem('fc27_upd_html'); localStorage.removeItem('fc27_upd_ver'); throw new Error('저장 공간이 부족해요'); }
+      if (localStorage.getItem('fc27_upd_html') !== copy) { localStorage.removeItem('fc27_upd_html'); localStorage.removeItem('fc27_upd_ver'); throw new Error('저장이 확인되지 않았어요'); }
+      localStorage.removeItem('fc27_upd_bad');
       localStorage.setItem('fc27_upd_tries', '0');
       location.reload();
     } catch (e) {
       $('updateBanner').disabled = false;
       $('updateBanner').textContent = '업데이트 실패 · 다시 시도';
+      setUpdateStatus('업데이트 실패: ' + (e && e.message ? e.message : e));
     }
   }
   $('updateBanner').addEventListener('click', applyUpdate);
