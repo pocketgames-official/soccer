@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '3.4.7';
+var FC_EMBEDDED_VERSION = '3.4.8';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -396,10 +396,10 @@ body.botmode #pad, body.botmode #kick, body.botmode #pad2, body.botmode #kick2 {
 /* 선수단: 크기 10% 줄이고(920→828px, 높이 92%→82.8%) 오른쪽 빈 공간에 능력치 그래프 */
 #rosterScreen .roster-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; width: min(1070px, 100%); height: 82.8%; }
 #rosterScreen .modal-card { width: auto; max-width: 828px; flex: 1 1 0; min-width: 0; max-height: 100%; }
-#rosterScreen .roster-graph { flex: 0 0 230px; max-height: 100%; overflow: auto; box-sizing: border-box; background: #19291f; border: 1px solid rgba(255,255,255,.16); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+#rosterScreen .roster-graph { flex: 0 0 230px; max-height: 100%; overflow: auto; box-sizing: border-box; background: #19291f; border: 1px solid rgba(255,255,255,.16); border-radius: 18px; padding: 8px 12px; display: flex; flex-direction: column; gap: 3px; text-align: left; }
 .roster-graph h3 { margin: 0; color: var(--gold); font-size: 17px; text-align: center; }
 .roster-graph .rg-sub { margin: 0 0 2px; color: var(--muted); font-size: 11px; text-align: center; }
-.roster-graph .rg-group { margin: 6px 0 0; color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; }
+.roster-graph .rg-group { margin: 3px 0 0; color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; }
 .roster-graph .rg-row { display: grid; grid-template-columns: 62px 1fr 46px; align-items: center; gap: 6px; font-size: 12px; }
 .roster-graph .rg-track { height: 10px; border-radius: 99px; background: #22372a; border: 1px solid rgba(255,255,255,.15); overflow: hidden; }
 .roster-graph .rg-fill { height: 100%; width: 0; border-radius: 99px; transition: width .25s; }
@@ -850,7 +850,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">3.4.7</b></p>
+        <p>현재 버전 <b id="appVersion">3.4.8</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -1010,10 +1010,9 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   const PSPEED = 158, PKICK = 440, MAXB = 560, MATCH = 90;
   // 보스별 능력치: 이동 속도 · 슛 속도 · 슛 거리 · 내 골키퍼 선방율 감소 · 감아차기 확률
   const BOSS_STATS = {
-    carlos:      { name: '카를로스',     speed: 1.4, shot: 1.45, distance: 1.3,     saveCut: 0.40, curl: 0 },
     lewandowski: { name: '레반도프스키', speed: 1.4, shot: 1.3,  distance: 1.35, saveCut: 0,    curl: 1 }
   };
-  let bossId = 'carlos';
+  let bossId = 'lewandowski';
   const bossStat = () => BOSS_STATS[bossId];
   const bossDrag = () => 1.15 / bossStat().distance;
   const SAVE = { 0: 0.65, 1: 0.65 }; // chance a keeper stops an on-target shot (0 = my keeper, 1 = the opponent's) - same for both
@@ -1022,11 +1021,11 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   const DIFF = {
     easy:   { speed: 100, accel: 5, err: 0.32, power: 330, delay: 0.65, steal: 0.30 },
     normal: { speed: 128, accel: 7, err: 0.18, power: 390, delay: 0.38, steal: 0.60 },
-    boss:   { speed: PSPEED * BOSS_STATS.carlos.speed, accel: 10, err: 0.04, power: PKICK * BOSS_STATS.carlos.shot, delay: 0.15, steal: 0.97 },
+    boss:   { speed: PSPEED * BOSS_STATS.lewandowski.speed, accel: 10, err: 0.04, power: PKICK * BOSS_STATS.lewandowski.shot, delay: 0.15, steal: 0.97 },
     hard:   { speed: 152, accel: 9, err: 0.07, power: 440, delay: 0.22, steal: 0.90 }
   };
   function setBoss(id) {
-    bossId = BOSS_STATS[id] ? id : 'carlos';
+    bossId = BOSS_STATS[id] ? id : 'lewandowski';
     DIFF.boss.speed = PSPEED * bossStat().speed;
     DIFF.boss.power = PKICK * bossStat().shot;
   }
@@ -1102,7 +1101,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     { id: 'puskas', name: '푸스카스', pool: 'reward', odds: 0, desc: '이동 속도 1.45배 · 슛 속도 1.45배 · 슛 거리 1.4배 · 상대 골키퍼 선방율 -40%p · 감아차기 50%', shot: 1.45, speed: 1.45, distanceBoost: 1.4, saveCut: 0.40, curl: true, curlChance: 0.50 },
     { id: 'henry', name: '앙리', pool: 'reward', odds: 0, desc: '이동 속도 1.65배 · 슛 속도 1.45배 · 슛 거리 1.45배 · 상대 골키퍼 선방율 -45%p · 감아차기 80%', shot: 1.45, speed: 1.65, distanceBoost: 1.45, saveCut: 0.45, curl: true, curlChance: 0.80 },
     { id: 'cruyff', name: '크루이프', pool: 'reward', odds: 0, desc: '이동 속도 1.7배 · 슛 속도 1.5배 · 슛 거리 1.5배 · 상대 골키퍼 선방율 -50%p · 감아차기 60% · 감아차기 v2 30%(남색, 100% 득점)', shot: 1.5, speed: 1.7, distanceBoost: 1.5, saveCut: 0.50, curl: true, curlChance: 0.60, ecurlChance: 0.30 },
-    { id: 'r9', name: '호나우두 나자리우', pool: 'reward', odds: 0, desc: '이동 속도 1.75배 · 슛 속도 1.5배 · 슛 거리 1.6배 · 상대 골키퍼 선방율 -60%p · 감아차기 50% · 감아차기 v2 40%(남색, 100% 득점) · 무회전 10%(필중)', shot: 1.5, speed: 1.75, distanceBoost: 1.6, saveCut: 0.60, curl: true, curlChance: 0.50, ecurlChance: 0.40, knuckleChance: 0.10 },
+    { id: 'r9', name: '호나우두 나자리우', pool: 'reward', odds: 0, desc: '이동 속도 1.75배 · 슛 속도 1.5배 · 슛 거리 1.6배 · 상대 골키퍼 선방율 -55%p · 감아차기 50% · 감아차기 v2 40%(남색, 100% 득점) · 무회전 10%(필중)', shot: 1.5, speed: 1.75, distanceBoost: 1.6, saveCut: 0.55, curl: true, curlChance: 0.50, ecurlChance: 0.40, knuckleChance: 0.10 },
     { id: 'carlos', name: '카를로스', pool: 'boss', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.5배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -30%p · 필중슛 35%(빨간 직선, 무조건 골) · 감아차기 60% · UFO 5%(주황, 무조건 골)', shot: 1.5, speed: 1.55, distanceBoost: 1.55, saveCut: 0.30, shotMix: { sure: 0.35, curl: 0.60, ufo: 0.05 } },
     { id: 'lewandowski', name: '레반도프스키', pool: 'boss', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.45배 · 슛 거리 1.45배 · 감아차기 60% · 감아차기 v2 40%(남색, 100% 득점)', shot: 1.45, speed: 1.55, distanceBoost: 1.45, curl: true, curlChance: 0.60, ecurlChance: 0.40 },
     { id: 'knucklemaster', name: '무회전 장인', pool: 'shop', odds: 0, desc: '기본 능력치 · 무회전 15%(필중) · 강화할 때마다 무회전 +5%', shot: 1, speed: 1, saveCut: 0, knuckleChance: 0.15, upgKnuckle: true },
@@ -1703,7 +1702,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
         $('endNote').textContent += ' · 손흥민뽑기권 +1장 획득!';
       }
       if (level === 'boss') {                               // 보스전 보상: 해당 보스의 뽑기권 100%
-        if (bossId === 'lewandowski') lewanTickets += 1; else carlosTickets += 1;
+        lewanTickets += 1;
         saveCollection();
         $('endNote').textContent += ' · 🎉 ' + bossStat().name + ' 뽑기권 +1장 획득! (특별뽑기에서 사용)';
       }
@@ -2687,14 +2686,15 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       ['scale', '이동 속도', '이동', e.speed || 1, '#ffd23f'],
       ['scale', '슛 속도', '슛속도', e.shot || 1, '#ffd23f'],
       ['scale', '슛 거리', '슛거리', e.distanceBoost || 1, '#ffd23f'],
+      ['pct', '선방 감소', '선방감소', ch.saveHalf ? 0.325 : (e.saveCut || 0), '#c78bff', ch.saveHalf ? '절반' : '-' + Math.round((e.saveCut || 0) * 100) + '%p'],
       ['pct', '감아차기', '감아차기', curlP, '#4cc38a'],
       ['pct', '무회전', '무회전', m ? (m.knuckle || 0) : (e.knuckleChance || 0), '#cfd8dc'],
       ['pct', '필중', '필중', m ? (m.sure || 0) : 0, '#ff5a5f'],
-      ['pct', '감아차기 V2', '감차 V2', e.ecurlChance || 0, '#6f8cff'],
+      ['pct', '감차 V2', '감차 V2', e.ecurlChance || 0, '#6f8cff'],
       ['pct', 'UFO', 'UFO', m ? (m.ufo || 0) : 0, '#ff9f1c']
     ];
-    const frac = (r) => clamp01(r[0] === 'scale' ? (r[3] - 1) : r[3]);
-    const txt = (r) => r[0] === 'scale' ? mul(r[3]) : Math.round(r[3] * 100) + '%';
+    const frac = (r) => (2 + 4 * clamp01(r[0] === 'scale' ? (r[3] - 1) : r[3])) / 6;   // 6칸 중 2칸은 기본으로 채움
+    const txt = (r) => r[5] || (r[0] === 'scale' ? mul(r[3]) : Math.round(r[3] * 100) + '%');
     root.innerHTML = '';
     const h = document.createElement('h3'); h.textContent = ch.name; root.appendChild(h);
     const sub = document.createElement('p'); sub.className = 'rg-sub';
@@ -2705,7 +2705,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       const pt = (i, f, rr) => { const t = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(t) * R * f * (rr || 1), cy + Math.sin(t) * R * f * (rr || 1)]; };
       const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 260 236'); svg.setAttribute('class', 'rg-radar');
       const add = (tag, attrs, text) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (text != null) el.textContent = text; svg.appendChild(el); return el; };
-      [0.25, 0.5, 0.75, 1].forEach(f => add('polygon', { points: rows.map((_, i) => pt(i, f).join(',')).join(' '), fill: 'none', stroke: 'rgba(255,255,255,.18)', 'stroke-width': 1 }));
+      [1, 2, 3, 4, 5, 6].map(k => k / 6).forEach(f => add('polygon', { points: rows.map((_, i) => pt(i, f).join(',')).join(' '), fill: 'none', stroke: 'rgba(255,255,255,.18)', 'stroke-width': 1 }));
       rows.forEach((r, i) => { const p = pt(i, 1); add('line', { x1: cx, y1: cy, x2: p[0], y2: p[1], stroke: 'rgba(255,255,255,.18)', 'stroke-width': 1 }); });
       add('polygon', { points: rows.map((r, i) => pt(i, frac(r)).join(',')).join(' '), fill: 'rgba(255,210,63,.35)', stroke: '#ffd23f', 'stroke-width': 2, 'stroke-linejoin': 'round' });
       rows.forEach((r, i) => {
@@ -2726,7 +2726,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
         last = r[0];
         const g = document.createElement('div'); g.className = 'rg-group';
         const a = document.createElement('span'), b = document.createElement('span');
-        a.textContent = last === 'scale' ? '배율' : '확률';
+        a.textContent = last === 'scale' ? '배율' : '선방 감소 · 확률';
         b.textContent = last === 'scale' ? '1 ~ 2' : '0% ~ 100%';
         g.append(a, b); root.appendChild(g);
       }
@@ -2771,7 +2771,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       const ulv = upgLevel(ch.id);
       title.textContent = ch.name + (ulv ? ' +' + ulv + '강' : '') + (selectedCharacter === ch.id ? ' · 사용 중' : '');
       const desc = document.createElement('small');
-      desc.textContent = (ulv ? '⚒ ' + ulv + '강 ' : '') + (equipText(ch.id) || '') + ((ulv || equipText(ch.id)) ? '\n' : '') + effDesc(ch) +((ch.pool === 'shop') ? ' · 상점 구매 선수' : (ch.pool === 'reward') ? ' · 승수 보상 선수' : (ch.pool === 'boss') ? ' · ' + ch.name + ' 뽑기권으로 20% 확률 (' + ch.name + ' 보스전 승리 시 뽑기권 100%)' : (ch.pool === 'aletti') ? ' · 알레띠 뽑기권 확률 ' + ch.odds + '%' : ' · 확률 ' + ch.odds + '%');
+      desc.textContent = (ulv ? '⚒ ' + ulv + '강 ' : '') + (equipText(ch.id) || '') + ((ulv || equipText(ch.id)) ? '\n' : '') + effDesc(ch) +((ch.pool === 'shop') ? ' · 상점 구매 선수' : (ch.pool === 'reward') ? ' · 승수 보상 선수' : (ch.id === 'carlos') ? ' · 남은 카를로스 뽑기권으로 20% 확률' : (ch.pool === 'boss') ? ' · 레반도프스키 뽑기권으로 50% 확률 (레반도프스키 보스전 승리 시 뽑기권 100%)' : (ch.pool === 'aletti') ? ' · 알레띠 뽑기권 확률 ' + ch.odds + '%' : ' · 확률 ' + ch.odds + '%');
       info.append(title, desc);
       const right = document.createElement('div');
       right.className = 'player-count';
@@ -2834,9 +2834,9 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     $('spDesc').textContent = k === 'aletti'
       ? '알레띠 선수 뽑기! 상점에서 알레띠 뽑기권을 사면 돼요. ' + CHARACTERS.filter(c => c.pool === 'aletti').map(c => c.name + ' ' + c.odds + '%').join(' · ')
       : k === 'lewandowski'
-        ? '레반도프스키 뽑기! 보스전에서 레반도프스키를 이기면 뽑기권을 100% 받아요. 기본 80% · 레반도프스키 20%'
+        ? '레반도프스키 뽑기! 보스전에서 레반도프스키를 이기면 뽑기권을 100% 받아요. 기본 50% · 레반도프스키 50%'
       : k === 'carlos'
-        ? '카를로스 뽑기! 보스전에서 카를로스를 이기면 뽑기권을 100% 받아요. 기본 80% · 카를로스 20%'
+        ? '카를로스 뽑기! 카를로스 보스전은 없어졌어요. 남은 뽑기권만 쓸 수 있어요. 기본 80% · 카를로스 20%'
         : '손흥민 카드 뽑기! 경기에서 이기면 확률적으로 뽑기권을 얻어요.';
     const unit = k === 'son' ? '카드' : '뽑기권';
     $('spPullOne').textContent = '1회 뽑기 · ' + unit + ' 1' + (k === 'son' ? '개' : '장');
@@ -2850,8 +2850,9 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     if (k === 'aletti') alettiTickets -= times; else if (k === 'carlos') carlosTickets -= times; else if (k === 'lewandowski') lewanTickets -= times; else tickets -= times;
     const results = [];
     for (let i = 0; i < times; i++) {
+      const bossPick = Math.random() < (k === 'lewandowski' ? 0.50 : 0.20) ? k : 'basic';   // 한 번만 굴린다: 레반도프스키 50% · 카를로스 20% · 나머지 기본
       const ch = (k === 'carlos' || k === 'lewandowski')
-        ? CHARACTERS.find(c => c.id === (Math.random() < 0.20 ? k : 'basic')) || CHARACTERS[0]   // 기본 80% · 보스 선수 20%
+        ? CHARACTERS.find(c => c.id === bossPick) || CHARACTERS[0]
         : rollCharacter(k === 'aletti' ? 'aletti' : 'special');
       owned[ch.id] = Number(owned[ch.id] || 0) + 1;
       results.push(ch.name);
@@ -3221,7 +3222,6 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   });
   // ---- 보스전 ----
   const BOSSES = [
-    { id: 'carlos', name: '카를로스', letter: '카', desc: '3골 선승 · 이동 속도 1.4배 · 슛 속도 1.45배 · 슛 거리 1.3배 · 내 골키퍼 선방율 -40%p · 보스 골키퍼 선방율 80%예요.', reward: '승리 시 1000원 · 캐릭터 뽑기권 100% 획득' },
     { id: 'lewandowski', name: '레반도프스키', letter: '레', desc: '3골 선승 · 이동 속도 1.4배 · 슛 속도 1.3배 · 슛 거리 1.35배 · 감아차기 100% · 보스 골키퍼 선방율 80%예요.', reward: '승리 시 1000원 · 레반도프스키 뽑기권 100% 획득' }
   ];
   function renderBosses() {

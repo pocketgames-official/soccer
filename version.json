@@ -1,5 +1,5 @@
 {
-  "version": "3.4.7",
+  "version": "3.4.8",
   "url": "https://pocketgames-official.github.io/soccer/index.html",
-  "notes": "2000승까지 승수 보상 선수 추가 · 호나우두 나자리우 슛 속도 1.5배, 강화당 +0.02"
+  "notes": "2000승 보상 선수 추가 · 나자리우 조정 · 레반 뽑기 50% · 카를로스 보스전 삭제 · 그래프 개선"
 }
