@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '3.4.10';
+var FC_EMBEDDED_VERSION = '4.4.0';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -757,6 +757,14 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
         <div class="coin-pill">보유 금액: <span id="shopCoins">0</span>원</div>
         <div id="shopList" class="shop-list"></div>
         <div id="shopResult" class="gacha-result" aria-live="polite"></div>
+        <div id="shopCodeBox" style="display:grid;gap:6px;margin-top:10px">
+          <div id="shopCodeHint" style="font-size:12px;opacity:.75"></div>
+          <div style="display:flex;gap:6px">
+            <input id="shopCode" type="text" placeholder="코드 입력" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#22372a;color:var(--ink);font:800 14px var(--font-body)">
+            <button class="btn" id="shopCodeBtn" type="button">확인</button>
+          </div>
+          <div id="shopCodeResult" class="gacha-result" aria-live="polite"></div>
+        </div>
         <button class="btn" id="closeShop" type="button">닫기</button>
       </div>
     </div>
@@ -854,7 +862,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">3.4.10</b></p>
+        <p>현재 버전 <b id="appVersion">4.4.0</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -2916,6 +2924,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     $('shopTabPlayer').classList.toggle('primary', shopTab === 'player');
     $('shopTabLimited').classList.toggle('primary', shopTab === 'limited');
     $('shopCoins').textContent = coins.toLocaleString();
+    updateShopCodeHint();
     if (shopTab === 'limited') { renderLimitedShop(root); return; }
     // 손흥민뽑기권 (1장 80원)
     {
@@ -2985,6 +2994,36 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   $('shopTabLimited').addEventListener('click', () => { shopTab = 'limited'; renderShop(); });
   $('openShop').addEventListener('click', () => { shopTab = 'player'; updateCoinLabels(); renderShop(); openModal('shopScreen'); });
   $('closeShop').addEventListener('click', () => closeModal('shopScreen'));
+
+  // ===== 상점 코드 =====  (승수 SHOP_CODE_MIN_WINS 이상부터 사용 가능)
+  const SHOP_CODE_MIN_WINS = 500;
+  const SHOP_CODE_REUSABLE = false;                 // true로 바꾸면 같은 코드를 계속 쓸 수 있어요
+  const SHOP_CODES = { '30thousand': 30000 };       // 코드(소문자) : 받는 금액(원)
+  function usedShopCodes() { try { const a = JSON.parse(store.get('fc27_codes_used', '[]')); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function updateShopCodeHint() {
+    const h = $('shopCodeHint'); if (!h) return;
+    const w = totalWins();
+    h.textContent = w >= SHOP_CODE_MIN_WINS ? '🔑 코드를 입력하면 보상을 받아요.' : '🔒 코드는 ' + SHOP_CODE_MIN_WINS + '승부터 사용할 수 있어요. (현재 ' + w + '승)';
+  }
+  function redeemShopCode() {
+    const out = $('shopCodeResult'), input = $('shopCode');
+    const code = input.value.trim().toLowerCase().replace(/\s+/g, '');
+    if (!code) { out.textContent = '코드를 입력해 주세요.'; return; }
+    if (totalWins() < SHOP_CODE_MIN_WINS) { out.textContent = '코드는 ' + SHOP_CODE_MIN_WINS + '승부터 사용할 수 있어요. (현재 ' + totalWins() + '승)'; return; }
+    if (!Object.prototype.hasOwnProperty.call(SHOP_CODES, code)) { out.textContent = '없는 코드예요.'; return; }
+    const used = usedShopCodes();
+    if (!SHOP_CODE_REUSABLE && used.includes(code)) { out.textContent = '이미 사용한 코드예요.'; return; }
+    const reward = SHOP_CODES[code];
+    coins += reward;
+    if (!used.includes(code)) used.push(code);
+    store.set('fc27_codes_used', JSON.stringify(used));
+    saveCollection();
+    input.value = '';
+    out.textContent = '🎉 코드 성공! ' + reward.toLocaleString() + '원을 받았어요. (보유 ' + coins.toLocaleString() + '원)';
+  }
+  $('shopCodeBtn').addEventListener('click', redeemShopCode);
+  $('shopCode').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); redeemShopCode(); } });
+  $('openShop').addEventListener('click', () => { $('shopCodeResult').textContent = ''; });
   $('openSpecial').addEventListener('click', () => { updateCoinLabels(); updateSpecialUI(); openModal('specialScreen'); });
   $('spTabSon').addEventListener('click', () => { spKind = 'son'; updateSpecialUI(); });
   $('spTabAletti').addEventListener('click', () => { spKind = 'aletti'; updateSpecialUI(); });
