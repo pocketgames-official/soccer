@@ -1,5 +1,5 @@
 {
-  "version": "2.4.4",
+  "version": "3.4.7",
   "url": "https://pocketgames-official.github.io/soccer/index.html",
-  "notes": "업데이트 후 화면이 겹쳐 버튼이 안 눌리던 문제 수정, 선수단 그래프를 옆에 표시"
+  "notes": "2000승까지 승수 보상 선수 추가 · 호나우두 나자리우 슛 속도 1.5배, 강화당 +0.02"
 }
