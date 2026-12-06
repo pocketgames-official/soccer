@@ -1,5 +1,5 @@
 {
-  "version": "4.5.2",
+  "version": "4.5.3",
   "url": "https://pocketgames-official.github.io/soccer/index.html",
-  "notes": "출석 보상 · 비니시우스 보스전 추가 · 베일 40% · 레반도프스키/카를로스 뽑기 종료"
+  "notes": "출석 보상 개편 · 랜덤뽑기권은 선수만 · 코드 weekendslast · 선수단 즐겨찾기/능력치 정리 · 업데이트 노트(📝) 추가"
 }
