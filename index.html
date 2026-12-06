@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '4.5.3';
+var FC_EMBEDDED_VERSION = '4.5.4';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -908,7 +908,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">4.5.3</b></p>
+        <p>현재 버전 <b id="appVersion">4.5.4</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -1196,6 +1196,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     // 손흥민 전용: 이미 가진 사람만 계속 사용 (전용 뽑기에서는 더 이상 나오지 않는다)
     sonp: { slot: 'only', short: '손흥민 전용', only: 'son2', owner: '손흥민' },
     // 상점 한정판 탭에서 판매
+    kanep: { slot: 'only', short: '해리 케인 전용 (한정판)', only: 'kane', owner: '해리 케인' },
     barrier: { slot: 'special', short: '에메랄드 배리어 (한정판)', v: 0.15, barrier: 0.10 },
     // 한정판: 이미 가진 사람만 계속 쓸 수 있고, 뽑기에서는 더 이상 나오지 않는다
     griez: { slot: 'only', short: '그리즈만 전용 (한정판)', only: 'griezmann', owner: '그리즈만' },
@@ -1212,9 +1213,11 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   const EQ_LABEL = { speed: '⚡ 속도', save: '🧤 선방율 감소', curl: '🌀 감차강화', special: '💎 한정판', only: '⭐ 전용' };
   // 손흥민 전용 아이템 장착 시 (강화 0 기준) 손흥민 능력치
   const GRIEZ_ITEM = { speed: 1.55, shot: 1.4, distanceBoost: 1.55, saveCut: 0.40, curl: true, curlChance: 0.50, ecurlChance: 0.50, knuckleChance: 0 };
+  // 해리 케인 전용 아이템 장착 시 (강화 0 기준): 감아차기 50% · 감차 v2 20% · 필중 20% · 무회전 10%
+  const KANE_ITEM = { speed: 1.6, shot: 1.5, distanceBoost: 1.5, saveCut: 0.40, shotMix: { sure: 0.20, curl: 0.50, ecurl: 0.20, knuckle: 0.10 } };
   const MESSI_ITEM = { speed: 1.55, shot: 1.45, distanceBoost: 1.4, saveCut: 0.45, curl: true, curlChance: 0.50, ecurlChance: 0.50, knuckleChance: 0 };
   const RON_ITEM = { speed: 1.6, shot: 1.45, distanceBoost: 1.55, saveCut: 0.55, curl: true, curlChance: 0.60, ecurlChance: 0.05, knuckleChance: 0.35 };   // 노강 기준: 기본 호날두보다 같거나 높게 (슛 1.45 · 감아차기 v2 5% 추가). 강화하면 무회전 +3%씩 · 감아차기는 나머지(5강 45%)
-  const DUAL_EQUIP = ['son2', 'griezmann', 'goat', 'oops'];   // 전용 아이템 + 다른 아이템 1개까지
+  const DUAL_EQUIP = ['son2', 'griezmann', 'goat', 'oops', 'kane'];   // 전용 아이템 + 다른 아이템 1개까지
   const SON_ITEM = { speed: 1.6, shot: 1.45, distanceBoost: 1.3, saveCut: 0.40, curl: true, curlChance: 0.45, ecurlChance: 0.50, knuckleChance: 0.05 };
   // 저장 데이터는 업데이트해도 절대 지우거나 초기화하지 않습니다.
   // (처음 실행이라 저장값이 없을 때만 아래 기본값이 쓰입니다: 코인 0, 뽑기권 0, 기본 선수 1명)
@@ -1293,7 +1296,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     if (e.shotMix) {
       const m = e.shotMix, n = [];
       if (m.sure) n.push('필중슛 ' + pct(m.sure)); if (m.curl) n.push('감아차기 ' + pct(m.curl));
-      if (m.knuckle) n.push('무회전 ' + pct(m.knuckle)); if (m.ufo) n.push('UFO ' + pct(m.ufo));
+      if (m.ecurl) n.push('감아차기 v2 ' + pct(m.ecurl) + '(남색, 100% 득점)'); if (m.knuckle) n.push('무회전 ' + pct(m.knuckle)); if (m.ufo) n.push('UFO ' + pct(m.ufo));
       p.push(n.join(' · '));
     } else if (e.curl) {
       const c = e.curlChance == null ? 1 : e.curlChance;
@@ -1318,6 +1321,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     if (q.only === 'griez' && ch.id === 'griezmann') Object.assign(e, GRIEZ_ITEM);
     if (q.only === 'sonp' && ch.id === 'son2') Object.assign(e, SON_ITEM);   // 전용 아이템: 노강 손흥민 기준 능력치
     if (q.only === 'messip' && ch.id === 'goat') Object.assign(e, MESSI_ITEM);
+    if (q.only === 'kanep' && ch.id === 'kane') Object.assign(e, KANE_ITEM);
     if (q.only === 'ronp' && ch.id === 'oops') Object.assign(e, RON_ITEM);
     if (ch.id === 'oops') {            // 호날두 전용 강화: 속도 / 슛속도 / 속도 / 감아차기 휘는 정도 / 무회전
       if (lv >= 1) e.speed += 0.05;
@@ -1878,7 +1882,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     if (ch.barrierChance && Math.random() < ch.barrierChance) { nextShot[t] = 'barrier'; return; }
     if (ch.shotMix) {                                   // 슛 종류별 확률표 (필중/감아차기/무회전/UFO)
       let acc = 0, pick = 'straight';
-      for (const k of ['sure', 'curl', 'knuckle', 'ufo']) { acc += ch.shotMix[k] || 0; if (r < acc) { pick = k; break; } }
+      for (const k of ['sure', 'curl', 'ecurl', 'knuckle', 'ufo']) { acc += ch.shotMix[k] || 0; if (r < acc) { pick = k; break; } }
       nextShot[t] = pick;
       nextKnuck[t] = { off: (Math.random() - 0.5) * 0.18, wobble: 0.10 + Math.random() * 0.06 };
       return;
@@ -2787,7 +2791,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       ['pct', '감아차기', '감아차기', curlP, '#4cc38a'],
       ['pct', '무회전', '무회전', m ? (m.knuckle || 0) : (e.knuckleChance || 0), '#cfd8dc'],
       ['pct', '필중', '필중', Math.min(1, (m ? (m.sure || 0) : 0) + (e.barrierChance || 0)), '#ff5a5f'],
-      ['pct', '감차 V2', '감차 V2', e.ecurlChance || 0, '#6f8cff'],
+      ['pct', '감차 V2', '감차 V2', m ? (m.ecurl || 0) : (e.ecurlChance || 0), '#6f8cff'],
       ['pct', 'UFO', 'UFO', m ? (m.ufo || 0) : 0, '#ff9f1c']
     ];
     const frac = (r) => (2 + 4 * clamp01(r[0] === 'scale' ? (r[3] - 1) : r[3])) / 6;   // 6칸 중 2칸은 기본으로 채움
@@ -2885,7 +2889,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       const traits = [
         ['감아차기', curlP], ['무회전', mx ? (mx.knuckle || 0) : (e.knuckleChance || 0)],
         ['필중', Math.min(1, (mx ? (mx.sure || 0) : 0) + (e.barrierChance || 0))],
-        ['감차V2', e.ecurlChance || 0], ['UFO', mx ? (mx.ufo || 0) : 0]
+        ['감차V2', mx ? (mx.ecurl || 0) : (e.ecurlChance || 0)], ['UFO', mx ? (mx.ufo || 0) : 0]
       ].filter(x => x[1] > 0);
       const tr = document.createElement('div'); tr.className = 'player-traits';
       const tl = document.createElement('span'); tl.className = 'tl'; tl.textContent = '특성'; tr.appendChild(tl);
@@ -2995,7 +2999,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     $('specialResult').textContent = results.map((n, i) => (times === 10 ? (i + 1) + '. ' : '') + (n === '베일' || n === '비니시우스' ? '🌟 ' + n + ' 🌟' : n)).join(' / ');
   }
   let shopTab = 'player';
-  const LIMITED_SHOP = [{ id: 'barrier', price: 25000, desc: '이동 속도 +0.15 · 10% 확률 배리어 슛(필중, 초록 직선) · 음바페는 속도 증가 없음' }];
+  const LIMITED_SHOP = [{ id: 'kanep', price: 10000, desc: '해리 케인 전용! 끼면 (노강 기준) 이속 1.6 · 슛 1.5 · 슛거리 1.5 · 선방율 -40%p · 감아차기 50% · 감차 v2 20% · 필중 20% · 무회전 10%' }, { id: 'barrier', price: 25000, desc: '이동 속도 +0.15 · 10% 확률 배리어 슛(필중, 초록 직선) · 음바페는 속도 증가 없음' }];
   function renderLimitedShop(root) {
     LIMITED_SHOP.forEach(({ id, price, desc }) => {
       const card = document.createElement('div'); card.className = 'shop-card';
@@ -3008,7 +3012,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       buy.addEventListener('click', () => {
         if (coins < price) { $('shopResult').textContent = '코인이 부족해요! (필요 금액: ' + price.toLocaleString() + '원)'; return; }
         coins -= price; items[id] = Number(items[id] || 0) + 1; saveCollection(); renderShop();
-        $('shopResult').textContent = ITEMS[id].short + ' 구매 완료! 강화 → 아이템 장착 → 한정판에서 끼워 주세요.';
+        $('shopResult').textContent = ITEMS[id].short + ' 구매 완료! 강화 → 아이템 장착 → ' + (ITEMS[id].slot === 'only' ? '전용' : '한정판') + '에서 끼워 주세요.';
       });
       card.append(avatar, info, buy); root.appendChild(card);
     });
@@ -3505,15 +3509,19 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   $('closeSettings').addEventListener('click', () => closeModal('settingsScreen'));
   // ---- 업데이트 노트 (설정 옆 📝) ----
   const UPDATE_NOTES = [
+    { v: '4.5.4', items: [
+      '선수단: 보유 캐릭터 수/전체 캐릭터 수 표시',
+      '선수단: 캐릭터 카드를 속도 · 슛속도 · 슛거리 · 선방율감소 · 특성으로 깔끔하게 정리',
+      '선수단: 즐겨찾기(★) 추가 — 즐겨찾기한 캐릭터는 맨 위에 표시',
+      '설정 옆 📝 업데이트 노트 추가',
+      '상점 💎한정판: 해리 케인 전용 추가 (10,000원) — 이속 1.6 · 슛 1.5 · 슛거리 1.5 · 선방율 -40%p · 감아차기 50% · 감차v2 20% · 필중 20% · 무회전 10%'
+    ] },
     { v: '4.5.3', items: [
       '출석 보상 변경: 토요일 5,000원 · 일요일 랜덤뽑기권 1개',
       '랜덤뽑기권: 기본·축구달인·축구 장인·무회전 장인·소농민을 뺀 모든 선수가 나와요 (카를로스·레반도프스키 포함)',
       '상점 코드 weekendslast 추가 (20,000원)',
       '카를로스·레반도프스키 특별뽑기 종료 (가진 선수는 그대로 유지)',
-      '레반도프스키 상대 골키퍼 선방율 -45%p로 상향',
-      '선수단: 보유 캐릭터 수/전체 캐릭터 수 표시',
-      '선수단: 캐릭터 카드를 속도 · 슛속도 · 슛거리 · 선방율감소 · 특성으로 깔끔하게 정리',
-      '선수단: 즐겨찾기(★) 추가 — 즐겨찾기한 캐릭터는 맨 위에 표시'
+      '레반도프스키 상대 골키퍼 선방율 -45%p로 상향'
     ] },
     { v: '4.5.2', items: ['출석 보상 · 비니시우스 보스전 추가 · 베일 40% · 레반도프스키/카를로스 뽑기 종료'] }
   ];
