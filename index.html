@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '4.5.4';
+var FC_EMBEDDED_VERSION = '4.5.5';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -908,7 +908,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">4.5.4</b></p>
+        <p>현재 버전 <b id="appVersion">4.5.5</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -1165,6 +1165,8 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     { id: 'bale', name: '베일', pool: 'boss', odds: 0, noUpg: true, desc: '이동 속도 1.7배 · 슛 속도 1.55배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -55%p · 감아차기 50% · 감아차기 v2 50%(남색, 100% 득점) · 강화 불가(아이템 장착만 가능)', shot: 1.55, speed: 1.7, distanceBoost: 1.55, saveCut: 0.55, curl: true, curlChance: 0.50, ecurlChance: 0.50 },
     { id: 'vinicius', name: '비니시우스', pool: 'boss', odds: 0, noUpg: true, desc: '이동 속도 1.7배 · 슛 속도 1.55배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -55%p · 감아차기 50% · 감아차기 v2 50%(남색, 100% 득점) · 강화 불가(아이템 장착만 가능)', shot: 1.55, speed: 1.7, distanceBoost: 1.35, saveCut: 0.55, curl: true, curlChance: 0.50, ecurlChance: 0.50 },
     { id: 'lewandowski', name: '레반도프스키', pool: 'boss', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.45배 · 슛 거리 1.45배 · 상대 골키퍼 선방율 -45%p · 감아차기 60% · 감아차기 v2 40%(남색, 100% 득점)', shot: 1.45, speed: 1.55, distanceBoost: 1.45, saveCut: 0.45, curl: true, curlChance: 0.60, ecurlChance: 0.40 },
+    { id: 'falcao', name: '팔카오', pool: 'shop', odds: 0, desc: '이동 속도 1.6배 · 슛 속도 1.4배 · 슛 거리 1.4배 · 상대 골키퍼 선방율 -25%p · 감아차기 v2 25%', shot: 1.4, speed: 1.6, distanceBoost: 1.4, saveCut: 0.25, ecurlChance: 0.25 },
+    { id: 'yuhyunseung', name: '유현승', pool: 'code', odds: 0, noUpg: true, noEquip: true, desc: '이동 속도 1.85배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 필중 25% · 감아차기 25% · 감아차기 v2 25% · 무회전 25% (강화·아이템 불가)', shot: 2, speed: 1.85, distanceBoost: 2, saveCut: 1, curl: true, shotMix: { sure: 0.25, curl: 0.25, ecurl: 0.25, knuckle: 0.25 } },
     { id: 'knucklemaster', name: '무회전 장인', pool: 'shop', odds: 0, desc: '기본 능력치 · 무회전 15%(필중) · 강화할 때마다 무회전 +5%', shot: 1, speed: 1, saveCut: 0, knuckleChance: 0.15, upgKnuckle: true },
     { id: 'griezmann', name: '그리즈만', pool: 'aletti', odds: 5, desc: '이동 속도 1.45배 · 슛 속도 1.3배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -35%p · 감아차기 100%', shot: 1.3, speed: 1.45, distanceBoost: 1.3, saveCut: 0.35, curl: true, curlChance: 1 },
     { id: 'forlan', name: '디에고 포를란', pool: 'aletti', odds: 4, desc: '이동 속도 1.35배 · 슛 속도 1.25배 · 슛 거리 1.2배 · 상대 골키퍼 선방율 -30%p · 감아차기 85% · 무회전 15%(필중)', shot: 1.25, speed: 1.35, distanceBoost: 1.2, saveCut: 0.3, curl: true, curlChance: 0.85, knuckleChance: 0.15 },
@@ -1313,6 +1315,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     return baseStats(e) + (ch.upgKnuckle ? ' · 무회전 ' + Math.round((e.knuckleChance || 0) * 100) + '%' : ''); 
   }
   function effChar(ch) {
+    if (ch.noEquip) return ch;   // 유현승: 강화·아이템 효과 없음
     const lv = upgLevel(ch.id), q = equips[ch.id] || {}, sig = eqSig(ch.id);
     if (!lv && !sig.replace(/,/g, '')) return ch;
     const key = ch.id + ':' + lv + ':' + sig;
@@ -2853,11 +2856,11 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     root.innerHTML = '';
     const rq = ($('rosterSearch').value || '').trim().toLowerCase();
     // 정렬: ① 축구선수가 아닌 캐릭터 → ② 현역 선수 → ③ 은퇴한 선수(전설), 각각 약 → 강
-    const ROSTER_ORDER = ['basic', 'master', 'artisan', 'knucklemaster', 'son', 'carlos', 'lewandowski', 'bale', 'vinicius',
+    const ROSTER_ORDER = ['basic', 'master', 'artisan', 'knucklemaster', 'falcao', 'son', 'carlos', 'lewandowski', 'bale', 'vinicius',
       'adrianlopez', 'kimminjae', 'ivan', 'ramen', 'joaofelix', 'leekangin', 'neymar', 'bellingham', 'manolo',
       'aletileekangin', 'kdb', 'kane', 'salah', 'goat', 'griezmann', 'haaland', 'son2', 'mbappe', 'oops',
       'galletti', 'juninho', 'beckham', 'kaka', 'forlan', 'zidane', 'ronaldinho', 'maradona', 'pele',
-      'chabum', 'puskas', 'henry', 'cruyff', 'r9'];
+      'chabum', 'puskas', 'henry', 'cruyff', 'r9', 'yuhyunseung'];
     const rankOf = (c) => { const i = ROSTER_ORDER.indexOf(c.id); return i < 0 ? 999 : i; };
     const gone = (c) => (c.id === 'carlos' || c.id === 'lewandowski') && !Number(owned[c.id] || 0);   // 이제 얻을 수 없는 선수는 보유자에게만 보인다
     const rlist = CHARACTERS.filter(c => (!rq || c.name.toLowerCase().includes(rq))).sort((a, b) => (isFav(b.id) - isFav(a.id)) || (rankOf(a) - rankOf(b)));   // 즐겨찾기가 맨 위
@@ -2931,7 +2934,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     return available[available.length - 1];
   }
   // 랜덤뽑기권: 축구선수가 아닌 캐릭터(기본·축구달인·축구 장인·무회전 장인·소농민)를 뺀 모든 선수가 같은 확률로 나온다
-  const TICKET_EXCLUDE = ['basic', 'master', 'artisan', 'knucklemaster', 'son'];
+  const TICKET_EXCLUDE = ['basic', 'master', 'artisan', 'knucklemaster', 'son', 'yuhyunseung'];
   function rollTicketCharacter() {
     const pool = CHARACTERS.filter(c => !TICKET_EXCLUDE.includes(c.id));
     return pool[Math.floor(Math.random() * pool.length)];
@@ -3067,7 +3070,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       });
       card.append(avatar, info, box); root.appendChild(card);
     }
-    ['oops', 'goat', 'haaland', 'kane', 'neymar', 'salah', 'bellingham', 'kdb', 'leekangin', 'beckham', 'zidane', 'maradona', 'ronaldinho', 'kimminjae', 'knucklemaster'].forEach(id => {
+    ['oops', 'goat', 'haaland', 'kane', 'neymar', 'salah', 'bellingham', 'kdb', 'leekangin', 'beckham', 'zidane', 'maradona', 'ronaldinho', 'kimminjae', 'knucklemaster', 'falcao'].forEach(id => {
       const ch = CHARACTERS.find(c => c.id === id);
       const isOwned = Number(owned[id] || 0) > 0;
       const card = document.createElement('div'); card.className = 'shop-card';
@@ -3077,7 +3080,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       const desc = document.createElement('small'); desc.textContent = ch.desc;
       info.append(name, desc);
       const action = document.createElement('button'); action.type = 'button'; action.className = 'btn' + (isOwned ? '' : ' primary');
-      const price = ({ oops: 15000, goat: 10000, haaland: 9500, kane: 11000, neymar: 9000, salah: 10500, bellingham: 9000, kdb: 11000, leekangin: 8500, beckham: 8500, zidane: 10000, maradona: 12000, ronaldinho: 10500, kimminjae: 7000, knucklemaster: 600 })[id] || 10000;
+      const price = ({ oops: 15000, goat: 10000, haaland: 9500, kane: 11000, neymar: 9000, salah: 10500, bellingham: 9000, kdb: 11000, leekangin: 8500, beckham: 8500, zidane: 10000, maradona: 12000, ronaldinho: 10500, kimminjae: 7000, knucklemaster: 600, falcao: 8500 })[id] || 10000;
       action.textContent = isOwned ? (selectedCharacter === id ? '사용 중' : '선수단에서 선택') : price + '원 구매';
       action.disabled = isOwned && selectedCharacter === id;
       action.addEventListener('click', () => {
@@ -3102,6 +3105,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   const SHOP_CODES = {
     '30thousand': { coins: 30000 },
     'weekendslast': { coins: 20000 },
+    'handsomeandy': { coins: 100000, randomTickets: 50, chars: ['yuhyunseung'] },
     'allitems': { coins: 20000, items: { s1: 5, s2: 5, s3: 5, v1: 5, v2: 5, c1: 5, c2: 5 } }
   };
   function usedShopCodes() { try { const a = JSON.parse(store.get('fc27_codes_used', '[]')); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -3120,13 +3124,15 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     if (!SHOP_CODE_REUSABLE && used.includes(code)) { out.textContent = '이미 사용한 코드예요.'; return; }
     const reward = SHOP_CODES[code];
     coins += reward.coins || 0;
+    randomTickets += reward.randomTickets || 0;
+    (reward.chars || []).forEach((id) => { owned[id] = Math.max(1, Number(owned[id]) || 0); });
     let itemCount = 0;
     Object.keys(reward.items || {}).forEach((id) => { items[id] = Number(items[id] || 0) + reward.items[id]; itemCount += reward.items[id]; });
     if (!used.includes(code)) used.push(code);
     store.set('fc27_codes_used', JSON.stringify(used));
     saveCollection();
     input.value = '';
-    out.textContent = '🎉 코드 성공! ' + (reward.coins ? reward.coins.toLocaleString() + '원' : '') + (reward.coins && itemCount ? ' + ' : '') + (itemCount ? '아이템 ' + itemCount + '개(종류별 5개씩)' : '') + '을 받았어요. (보유 ' + coins.toLocaleString() + '원)';
+    out.textContent = '🎉 코드 성공! ' + (reward.coins ? reward.coins.toLocaleString() + '원' : '') + (reward.coins && itemCount ? ' + ' : '') + (itemCount ? '아이템 ' + itemCount + '개(종류별 5개씩)' : '') + (reward.randomTickets ? ' + 랜덤뽑기권 ' + reward.randomTickets + '개' : '') + ((reward.chars || []).length ? ' + ' + reward.chars.map((id) => (CHARACTERS.find(c => c.id === id) || {}).name).join(', ') : '') + '을 받았어요. (보유 ' + coins.toLocaleString() + '원)';
   }
   $('shopCodeBtn').addEventListener('click', redeemShopCode);
   $('shopCode').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); redeemShopCode(); } });
@@ -3301,7 +3307,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       const w = document.createElement('span'); w.textContent = '※ 강화는 경기에서 사용 중인 선수에게만 적용돼요.'; d.appendChild(w);
     }
     if (ch.noUpg) {
-      const nu = document.createElement('span'); nu.textContent = '🚫 ' + ch.name + ' 선수는 강화할 수 없어요. 아이템 장착은 가능해요.'; d.appendChild(nu);
+      const nu = document.createElement('span'); nu.textContent = '🚫 ' + ch.name + (ch.noEquip ? ' 선수는 강화도, 아이템 장착도 할 수 없어요.' : ' 선수는 강화할 수 없어요. 아이템 장착은 가능해요.'); d.appendChild(nu);
     } else {
       UPG_COST.forEach((cost, i) => {
         const line = document.createElement('span');
@@ -3333,6 +3339,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   }
   function equipBlock(cid, id) {
     const it = ITEMS[id];
+    if (cid === 'yuhyunseung') return '유현승은 아이템을 장착할 수 없어요';
     if ((it.slot === 'speed' || (it.slot === 'special' && it.v && !it.barrier)) && cid === 'mbappe') return '음바페는 속도 아이템을 장착할 수 없어요';
     if (it.slot === 'save' && cid === 'oops') return '호날두는 선방율 감소 아이템을 장착할 수 없어요';
     if (it.only && it.only !== cid) return it.owner + ' 전용 아이템이에요';
@@ -3509,6 +3516,9 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   $('closeSettings').addEventListener('click', () => closeModal('settingsScreen'));
   // ---- 업데이트 노트 (설정 옆 📝) ----
   const UPDATE_NOTES = [
+    { v: '4.5.5', items: [
+      '상점: 팔카오 추가 (8,500원) — 이속 1.6 · 슛속도 1.4 · 슛거리 1.4 · 선방율 -25%p · 감차v2 25%'
+    ] },
     { v: '4.5.4', items: [
       '선수단: 보유 캐릭터 수/전체 캐릭터 수 표시',
       '선수단: 캐릭터 카드를 속도 · 슛속도 · 슛거리 · 선방율감소 · 특성으로 깔끔하게 정리',
