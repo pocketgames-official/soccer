@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '4.5.7';
+var FC_EMBEDDED_VERSION = '4.5.8';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -908,7 +908,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">4.5.7</b></p>
+        <p>현재 버전 <b id="appVersion">4.5.8</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -1097,11 +1097,80 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   // team 0 = me (defends the bottom goal), team 1 = opponent (defends the top goal)
   function mk(team, role, r) {
     return { team: team, role: role, r: r, x: 0, y: 0, vx: 0, vy: 0, cd: 0, think: 0.3, stun: 0,
-             noGrab: 0, tackleT: 0, hold: 0, fdx: 0, fdy: team === 0 ? -1 : 1, save: false, decided: -1 };
+             noGrab: 0, tackleT: 0, hold: 0, fdx: 0, fdy: team === 0 ? -1 : 1, save: false, decided: -1, dead: 0, hp: 100 };
   }
   const G0 = mk(0, 'gk', 14), M = mk(0, 'f', FR);
   const G1 = mk(1, 'gk', 14), A = mk(1, 'f', FR);
   const ALL = [G0, M, G1, A];
+  // ===== 탱크: 조이스틱을 놓으면 공 대신 대포알 (맞은 선수는 죽고 1초 뒤 부활) =====
+  const cannons = [];
+  const TANK_ATK = 100, RESPAWN = 3;
+  function isTank(p) { return p.role !== 'gk' && !botMode && charOf(p).id === 'tank'; }
+  function enemyAlive(team) { return ALL.some((q) => q.team !== team && !(q.dead > 0)); }   // 상대가 다 죽어 있으면 대포알 대신 평범한 슛
+  function hpFor() { return (pvp && isTank(M) && isTank(A)) ? 50 : 100; }   // 탱크끼리만 붙으면 체력 50
+  function spawnPos(p) {
+    if (p === G0) { p.x = W / 2; p.y = H - 26; } else if (p === M) { p.x = W / 2 - 60; p.y = H * 0.66; }
+    else if (p === G1) { p.x = W / 2; p.y = 26; } else { p.x = W / 2 + 60; p.y = H * 0.34; }
+    p.vx = 0; p.vy = 0;
+  }
+  function fireCannon(p, ax, ay) {
+    let dx = ax, dy = ay;
+    if (Math.hypot(dx, dy) < 0.3) { dx = p.fdx; dy = p.fdy; }
+    const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    const sp = PKICK * charOf(p).shot;                 // 대포알 속도 = 슛 속도
+    cannons.push({ x: p.x + dx * (p.r + 6), y: p.y + dy * (p.r + 6), vx: dx * sp, vy: dy * sp, team: p.team, life: 4 });
+    p.cd = 0.5;
+    fx.push({ x: p.x + dx * (p.r + 8), y: p.y + dy * (p.r + 8), t: 0, c: '#ff9f2e' });
+    if (holder === p) { release(p); launch(B.x + dx, B.y + dy, PKICK * 0.4); }   // 공을 들고 있으면 살짝 굴려 보낸다 (공이 막히지 않게)
+  }
+  function killPlayer(p) {
+    if (p.dead > 0) return;
+    p.hp -= TANK_ATK;
+    if (p.hp > 0) return;
+    p.dead = RESPAWN;
+    if (holder === p) holder = null;
+    fx.push({ x: p.x, y: p.y, t: 0, c: '#ff3b3b' });
+  }
+  function updateCannons(dt) {
+    for (let i = cannons.length - 1; i >= 0; i--) {
+      const c = cannons[i];
+      // 유도: 가장 가까운 살아있는 상대를 향해 방향을 틀며 따라간다 (속도는 그대로)
+      let tg = null, td = 1e9;
+      for (const p of ALL) { if (p.team === c.team || p.dead > 0) continue; const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < td) { td = d; tg = p; } }
+      if (tg) {
+        const sp = Math.hypot(c.vx, c.vy) || 1, cur = Math.atan2(c.vy, c.vx), want = Math.atan2(tg.y - c.y, tg.x - c.x);
+        let df = want - cur; while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI;
+        const na = cur + clamp(df, -5 * dt, 5 * dt);
+        c.vx = Math.cos(na) * sp; c.vy = Math.sin(na) * sp;
+      }
+      c.x += c.vx * dt; c.y += c.vy * dt; c.life -= dt;
+      let gone = c.life <= 0 || c.x < -30 || c.x > W + 30 || c.y < -30 || c.y > H + 30;
+      if (!gone) {
+        for (const p of ALL) {
+          if (p.team === c.team || p.dead > 0) continue;
+          if (Math.hypot(p.x - c.x, p.y - c.y) < p.r + 5) { killPlayer(p); gone = true; break; }
+        }
+      }
+      if (gone) cannons.splice(i, 1);
+    }
+  }
+  function drawCannons() {
+    cannons.forEach((c) => {
+      ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a8a8a'; ctx.beginPath(); ctx.arc(c.x - 1.5, c.y - 1.5, 1.8, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+  function drawTank(p) {
+    const a = Math.atan2(p.fdy || -1, p.fdx || 0), r = p.r;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a);
+    ctx.fillStyle = '#3d4f2f'; ctx.strokeStyle = '#1d2616'; ctx.lineWidth = 1.5;
+    ctx.fillRect(-r * 1.15, -r * 1.05, r * 2.3, r * 0.42); ctx.fillRect(-r * 1.15, r * 0.63, r * 2.3, r * 0.42);   // 무한궤도
+    ctx.fillStyle = '#566b3f'; ctx.fillRect(-r * 0.95, -r * 0.75, r * 1.9, r * 1.5); ctx.strokeRect(-r * 0.95, -r * 0.75, r * 1.9, r * 1.5);   // 차체
+    ctx.fillStyle = '#6b8450'; ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // 포탑
+    ctx.fillStyle = '#2f3b24'; ctx.fillRect(0, -r * 0.14, r * 1.7, r * 0.28);   // 포신
+    ctx.restore();
+  }
+
   const B = { x: 0, y: 0, vx: 0, vy: 0, r: 8, rot: 0, passFor: null, passT: 0, drag: 1.15 };
 
   // ---- State ------------------------------------------------------------
@@ -1169,6 +1238,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     { id: 'yuhyunseung', name: '유현승', pool: 'code', odds: 0, noUpg: true, noEquip: true, desc: '이동 속도 1.85배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 필중 25% · 감아차기 25% · 감아차기 v2 25% · 무회전 25% (강화·아이템 불가)', shot: 2, speed: 1.85, distanceBoost: 2, saveCut: 1, curl: true, shotMix: { sure: 0.25, curl: 0.25, ecurl: 0.25, knuckle: 0.25 } },
     { id: 'oiiacat', name: '오이아캣', pool: 'code', odds: 0, noUpg: true, noEquip: true, avatar: '🐱', fullGraph: true, sureName: '오이아슛', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 오이아슛 100%(필중) (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
     { id: 'maxwell', name: '맥스웰', pool: 'code', odds: 0, noUpg: true, noEquip: true, avatar: '🐱', fullGraph: true, sureName: '도도도도도도', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 도도도도도도 100%(필중) (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
+    { id: 'tank', name: '탱크', pool: 'shop', odds: 0, noUpg: true, noEquip: true, avatar: '🪖', desc: '이동 속도 0.6배 · 슛 속도 1.7배 · 슛 거리 0 · 선방율 -0%p · 공격력 100 · 조이스틱을 놓으면 공 대신 유도 대포알 발사(맞은 선수는 죽고 3초 뒤 부활) · 탱크끼리 붙으면 체력 50', shot: 1.7, speed: 0.6, saveCut: 0 },
     { id: 'knucklemaster', name: '무회전 장인', pool: 'shop', odds: 0, desc: '기본 능력치 · 무회전 15%(필중) · 강화할 때마다 무회전 +5%', shot: 1, speed: 1, saveCut: 0, knuckleChance: 0.15, upgKnuckle: true },
     { id: 'griezmann', name: '그리즈만', pool: 'aletti', odds: 5, desc: '이동 속도 1.45배 · 슛 속도 1.3배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -35%p · 감아차기 100%', shot: 1.3, speed: 1.45, distanceBoost: 1.3, saveCut: 0.35, curl: true, curlChance: 1 },
     { id: 'forlan', name: '디에고 포를란', pool: 'aletti', odds: 4, desc: '이동 속도 1.35배 · 슛 속도 1.25배 · 슛 거리 1.2배 · 상대 골키퍼 선방율 -30%p · 감아차기 85% · 무회전 15%(필중)', shot: 1.25, speed: 1.35, distanceBoost: 1.2, saveCut: 0.3, curl: true, curlChance: 0.85, knuckleChance: 0.15 },
@@ -1698,6 +1768,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     G1.x = W / 2; G1.y = 26;     A.x = W / 2 + 60; A.y = H * 0.34;
     ALL.forEach((p) => { p.vx = 0; p.vy = 0; p.cd = 0; p.stun = 0; p.noGrab = 0; p.tackleT = 0; p.hold = 0; p.save = false; p.decided = -1; });
     M.fdx = 0; M.fdy = -1; A.fdx = 0; A.fdy = 1;
+    ALL.forEach((p) => { p.dead = 0; p.hp = hpFor(); }); cannons.length = 0;
     B.x = W / 2; B.y = kickTeam === 0 ? H - 52 : 52; B.vx = 0; B.vy = 0; B.drag = 1.15; B.passFor = null; B.sure = false; B.mark = null; B.oia = false; B.max = false;
     holder = null; kickBuf = 0; kickBuf2 = 0; cornerT = 0; cornerTeam = -1;
   }
@@ -2328,6 +2399,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     ALL.forEach((p) => {
       p.cd = Math.max(0, p.cd - dt); p.stun = Math.max(0, p.stun - dt);
       p.noGrab = Math.max(0, p.noGrab - dt); p.tackleT = Math.max(0, p.tackleT - dt);
+      if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; spawnPos(p); p.hp = hpFor(); } }   // 1초 뒤 부활
     });
     kickBuf = Math.max(0, kickBuf - dt); kickBuf2 = Math.max(0, kickBuf2 - dt);
     fx.forEach((f) => { f.t += dt; });
@@ -2379,6 +2451,12 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       restrict();
     }
     updateFacing(M, dt); updateFacing(A, dt);
+    ALL.forEach((p) => { if (p.dead > 0) { p.x = -999; p.y = -999; p.vx = 0; p.vy = 0; } });   // 죽은 선수는 경기장 밖
+    if (state === 'playing') {                                        // 탱크: 조이스틱 놓으면(또는 슛 버튼) 대포알
+      if (isTank(M) && kickBuf > 0 && M.cd <= 0 && !(M.dead > 0) && enemyAlive(0)) { fireCannon(M, aimX, aimY); kickBuf = 0; relAim[0] = null; }
+      if (pvp && isTank(A) && kickBuf2 > 0 && A.cd <= 0 && !(A.dead > 0) && enemyAlive(1)) { fireCannon(A, aim2X, aim2Y); kickBuf2 = 0; relAim[1] = null; }
+    }
+    updateCannons(dt);
 
     // Shots: the only way the ball leaves a player
     const canShoot = !botMode && state === 'playing' && M.cd <= 0 && M.stun <= 0 && (holder === M || (!holder && near(M)));
@@ -2480,6 +2558,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   }
 
   function drawPlayer(p) {
+    if (p.dead > 0) return;
     let color, label, size, lw;
     if (p.role === 'gk') { color = p.team === 0 ? '#14b8a6' : '#ff9f2e'; label = 'GK'; size = 10; lw = 3; }
     else if (p.team === 0) {
@@ -2496,6 +2575,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       ctx.strokeStyle = p === M ? '#ffd23f' : '#ff8a7a'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 4, 0, Math.PI * 2); ctx.stroke();
     }
+    if (isTank(p)) { drawTank(p); ctx.globalAlpha = 1; return; }
     if (isMax(p) && maxWalkReady) {      // 맥스웰: 움직일 때만 뒤뚱뒤뚱, 멈추면 정면
       const spd = Math.hypot(p.vx || 0, p.vy || 0);
       const nowT = performance.now(), dtT = Math.min(0.05, (nowT - (p._ot || nowT)) / 1000); p._ot = nowT;
@@ -2605,6 +2685,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     }
     drawBall();
     ALL.slice().sort((a, b) => a.y - b.y).forEach(drawPlayer);
+    drawCannons();
     drawMiniCats();
   }
 
@@ -2956,7 +3037,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       'adrianlopez', 'kimminjae', 'ivan', 'ramen', 'joaofelix', 'leekangin', 'neymar', 'bellingham', 'manolo',
       'aletileekangin', 'kdb', 'kane', 'salah', 'goat', 'griezmann', 'haaland', 'son2', 'mbappe', 'oops',
       'galletti', 'juninho', 'beckham', 'kaka', 'forlan', 'zidane', 'ronaldinho', 'maradona', 'pele',
-      'chabum', 'puskas', 'henry', 'cruyff', 'r9', 'yuhyunseung', 'oiiacat', 'maxwell'];
+      'chabum', 'puskas', 'henry', 'cruyff', 'r9', 'yuhyunseung', 'oiiacat', 'maxwell', 'tank'];
     const rankOf = (c) => { const i = ROSTER_ORDER.indexOf(c.id); return i < 0 ? 999 : i; };
     const gone = (c) => (c.id === 'carlos' || c.id === 'lewandowski') && !Number(owned[c.id] || 0);   // 이제 얻을 수 없는 선수는 보유자에게만 보인다
     const rlist = CHARACTERS.filter(c => (!rq || c.name.toLowerCase().includes(rq))).sort((a, b) => (isFav(b.id) - isFav(a.id)) || (rankOf(a) - rankOf(b)));   // 즐겨찾기가 맨 위
@@ -3031,7 +3112,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
     return available[available.length - 1];
   }
   // 랜덤뽑기권: 축구선수가 아닌 캐릭터(기본·축구달인·축구 장인·무회전 장인·소농민)를 뺀 모든 선수가 같은 확률로 나온다
-  const TICKET_EXCLUDE = ['basic', 'master', 'artisan', 'knucklemaster', 'son', 'yuhyunseung', 'oiiacat', 'maxwell'];
+  const TICKET_EXCLUDE = ['basic', 'master', 'artisan', 'knucklemaster', 'son', 'yuhyunseung', 'oiiacat', 'maxwell', 'tank'];
   function rollTicketCharacter() {
     const pool = CHARACTERS.filter(c => !TICKET_EXCLUDE.includes(c.id));
     return pool[Math.floor(Math.random() * pool.length)];
@@ -3167,7 +3248,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       });
       card.append(avatar, info, box); root.appendChild(card);
     }
-    ['oops', 'goat', 'haaland', 'kane', 'neymar', 'salah', 'bellingham', 'kdb', 'leekangin', 'beckham', 'zidane', 'maradona', 'ronaldinho', 'kimminjae', 'knucklemaster', 'falcao'].forEach(id => {
+    ['oops', 'goat', 'haaland', 'kane', 'neymar', 'salah', 'bellingham', 'kdb', 'leekangin', 'beckham', 'zidane', 'maradona', 'ronaldinho', 'kimminjae', 'knucklemaster', 'falcao', 'tank'].forEach(id => {
       const ch = CHARACTERS.find(c => c.id === id);
       const isOwned = Number(owned[id] || 0) > 0;
       const card = document.createElement('div'); card.className = 'shop-card';
@@ -3177,7 +3258,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
       const desc = document.createElement('small'); desc.textContent = ch.desc;
       info.append(name, desc);
       const action = document.createElement('button'); action.type = 'button'; action.className = 'btn' + (isOwned ? '' : ' primary');
-      const price = ({ oops: 15000, goat: 10000, haaland: 9500, kane: 11000, neymar: 9000, salah: 10500, bellingham: 9000, kdb: 11000, leekangin: 8500, beckham: 8500, zidane: 10000, maradona: 12000, ronaldinho: 10500, kimminjae: 7000, knucklemaster: 600, falcao: 8500 })[id] || 10000;
+      const price = ({ oops: 15000, goat: 10000, haaland: 9500, kane: 11000, neymar: 9000, salah: 10500, bellingham: 9000, kdb: 11000, leekangin: 8500, beckham: 8500, zidane: 10000, maradona: 12000, ronaldinho: 10500, kimminjae: 7000, knucklemaster: 600, falcao: 8500, tank: 5 })[id] || 10000;
       action.textContent = isOwned ? (selectedCharacter === id ? '사용 중' : '선수단에서 선택') : price + '원 구매';
       action.disabled = isOwned && selectedCharacter === id;
       action.addEventListener('click', () => {
@@ -3444,7 +3525,7 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   }
   function equipBlock(cid, id) {
     const it = ITEMS[id];
-    if (cid === 'yuhyunseung' || cid === 'oiiacat' || cid === 'maxwell') return (CHARACTERS.find(c => c.id === cid) || {}).name + '은(는) 아이템을 장착할 수 없어요';
+    { const cc = CHARACTERS.find(c => c.id === cid) || {}; if (cc.noEquip) return cc.name + '은(는) 아이템을 장착할 수 없어요'; }
     if ((it.slot === 'speed' || (it.slot === 'special' && it.v && !it.barrier)) && cid === 'mbappe') return '음바페는 속도 아이템을 장착할 수 없어요';
     if (it.slot === 'save' && cid === 'oops') return '호날두는 선방율 감소 아이템을 장착할 수 없어요';
     if (it.only && it.only !== cid) return it.owner + ' 전용 아이템이에요';
@@ -3621,6 +3702,9 @@ h1, h2, h3, .team b, #toast strong, .big-score, .win-node .win-n, #kick, #kick2,
   $('closeSettings').addEventListener('click', () => closeModal('settingsScreen'));
   // ---- 업데이트 노트 (설정 옆 📝) ----
   const UPDATE_NOTES = [
+    { v: '4.5.8', items: [
+      '상점: 탱크 추가 (5원) — 조이스틱을 놓으면 유도 대포알 발사, 맞은 선수는 3초 뒤 부활'
+    ] },
     { v: '4.5.7', items: [
       '맥스웰 추가'
     ] },
