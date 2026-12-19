@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '4.6.6';
+var FC_EMBEDDED_VERSION = '4.6.7';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -938,7 +938,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">4.6.6</b></p>
+        <p>현재 버전 <b id="appVersion">4.6.7</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -1244,7 +1244,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     if (p.dead > 0) return;
     p.hp -= dmg;
     if (p.hp > 0) return;
-    p.dead = RESPAWN;
+    p.dead = RESPAWN; p.freezeT = 0; p.stun = 0; p.chipiHome = null; p.chipiBack = 0;
     if (holder === p) { holder = null; B.vx = 0; B.vy = 0; B.passFor = null; B.curve = null; B.sure = false; B.mark = null; }   // 공을 들고 죽으면 그 자리에 얌전히 떨어진다
     fx.push({ x: p.x, y: p.y, t: 0, c: '#ff3b3b' });
   }
@@ -2462,7 +2462,8 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     if (holder && holder.dead > 0) { holder = null; B.vx = 0; B.vy = 0; return; }
     const p = holder;
     const off = p.r + B.r + 1.5;
-    const tx = clamp(p.x + p.fdx * off, B.r, W - B.r), ty = clamp(p.y + p.fdy * off, B.r, H - B.r);
+    const hx = p.chipiHome ? p.chipiHome.x : p.x, hy = p.chipiHome ? p.chipiHome.y : p.y;   // 치피캣이 순간이동 중이어도 공은 원래 자리를 따라간다
+    const tx = clamp(hx + p.fdx * off, B.r, W - B.r), ty = clamp(hy + p.fdy * off, B.r, H - B.r);
     const k = Math.min(1, dt * 22);
     B.x += (tx - B.x) * k; B.y += (ty - B.y) * k;
     B.vx = p.vx; B.vy = p.vy;
@@ -2599,7 +2600,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
       p.cd = Math.max(0, p.cd - dt); p.stun = Math.max(0, p.stun - dt);
       p.noGrab = Math.max(0, p.noGrab - dt); p.tackleT = Math.max(0, p.tackleT - dt);
       if (p.freezeT > 0) p.freezeT = Math.max(0, p.freezeT - dt);
-      if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; spawnPos(p); p.hp = hpFor(p); } }   // 1초 뒤 부활
+      if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; spawnPos(p); p.hp = hpFor(p); p.freezeT = 0; p.stun = 0; p.noGrab = 0; p.vx = 0; p.vy = 0; } }   // 1초 뒤 부활
     });
     kickBuf = Math.max(0, kickBuf - dt); kickBuf2 = Math.max(0, kickBuf2 - dt);
     fx.forEach((f) => { f.t += dt; });
@@ -2735,7 +2736,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     ctx.restore();
   }
   function isBonk(p) { return p.role !== 'gk' && charOf(p).id === 'bonkdog'; }
-  const BONK_DMG = 10, BONK_CD = 0.2;
+  const BONK_DMG = 1, BONK_CD = 0.2;
   function updateBonk(dt) {
     ALL.forEach((p) => {
       if (!isBonk(p)) return;
@@ -4081,6 +4082,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
   $('closeSettings').addEventListener('click', () => closeModal('settingsScreen'));
   // ---- 업데이트 노트 (설정 옆 📝) ----
   const UPDATE_NOTES = [
+    { v: '4.6.7', items: ['버그 픽스'] },
     { v: '4.6.6', items: ['버그 픽스'] },
     { v: '4.6.5', items: ['버그 픽스'] },
     { v: '4.6.4', items: ['킹갓엠퍼러 맥스웰, 본크 도그, 치피캣 추가(밈)'] },
