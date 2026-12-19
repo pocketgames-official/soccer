@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '4.6.4';
+var FC_EMBEDDED_VERSION = '4.6.5';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -938,7 +938,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">4.6.4</b></p>
+        <p>현재 버전 <b id="appVersion">4.6.5</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -1245,7 +1245,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     p.hp -= dmg;
     if (p.hp > 0) return;
     p.dead = RESPAWN;
-    if (holder === p) holder = null;
+    if (holder === p) { holder = null; B.vx = 0; B.vy = 0; B.passFor = null; B.curve = null; B.sure = false; B.mark = null; }   // 공을 들고 죽으면 그 자리에 얌전히 떨어진다
     fx.push({ x: p.x, y: p.y, t: 0, c: '#ff3b3b' });
   }
   function updateCannons(dt) {
@@ -3981,7 +3981,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     $('botH0').textContent = pv ? '1P (왼쪽)' : '왼쪽 AI';
     $('botH1').textContent = tr ? '상대 AI' : pv ? '2P (오른쪽)' : '오른쪽 AI';
     $('botStart').textContent = tr ? '훈련 시작' : pv ? '1vs1 시작' : 'AI 경기 시작';
-    const allowedIds = CHARACTERS.map(c => c.id);   // 1vs1 · 봇전 · 훈련장은 선수/밈 모두 선택 가능
+    const allowedIds = mode === 'bot' ? modeCharacterIds(characterMode) : CHARACTERS.map(c => c.id);   // 1vs1 · 훈련장은 선수/밈 모두, 봇전은 현재 탭의 캐릭터만
     const fallbackId = allowedIds.find(id => !pv || Number(owned[id] || 0) > 0) || selectedCharacter;
     if (tr) pickSel()[0] = selectedCharacter;
     if (!allowedIds.includes(pickSel()[0]) || (pv && !owned[pickSel()[0]])) pickSel()[0] = fallbackId;
@@ -3994,7 +3994,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
       const list = $('botList' + i), top = list.scrollTop;
       list.innerHTML = '';
       const q = ($('botSearch' + i).value || '').trim().toLowerCase();
-      const shown = CHARACTERS.filter(c => (pickMode !== 'pvp' || Number(owned[c.id] || 0) > 0) && (!q || c.name.toLowerCase().includes(q)));
+      const shown = CHARACTERS.filter(c => (pickMode !== 'bot' || modeCharacterIds(characterMode).includes(c.id)) && (pickMode !== 'pvp' || Number(owned[c.id] || 0) > 0) && (!q || c.name.toLowerCase().includes(q)));
       if (!shown.length) { const em = document.createElement('p'); em.style.gridColumn = '1 / -1'; em.textContent = '검색 결과가 없어요.'; list.appendChild(em); }
       shown.forEach(ch => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'bot-pick' + (pickSel()[i] === ch.id ? ' sel' : '');
@@ -4080,6 +4080,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
   $('closeSettings').addEventListener('click', () => closeModal('settingsScreen'));
   // ---- 업데이트 노트 (설정 옆 📝) ----
   const UPDATE_NOTES = [
+    { v: '4.6.5', items: ['버그 픽스'] },
     { v: '4.6.4', items: ['킹갓엠퍼러 맥스웰, 본크 도그, 치피캣 추가(밈)'] },
     { v: '4.6.3', items: ['1vs1 봇전 시간제한 제거'] },
     { v: '4.6.2', items: ['캐릭터 리밸런싱, 버그수정 + SPINING FISH 추가(밈)'] },
