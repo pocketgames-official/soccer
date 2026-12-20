@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '4.6.9';
+var FC_EMBEDDED_VERSION = '4.7.0';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -938,7 +938,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">4.6.9</b></p>
+        <p>현재 버전 <b id="appVersion">4.7.0</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -1387,11 +1387,12 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     { id: 'henry', name: '앙리', pool: 'reward', odds: 0, desc: '이동 속도 1.65배 · 슛 속도 1.45배 · 슛 거리 1.45배 · 상대 골키퍼 선방율 -45%p · 감아차기 80% · 포지션 LW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.45, speed: 1.65, distanceBoost: 1.45, saveCut: 0.45, curl: true, curlChance: 0.80 },
     { id: 'cruyff', name: '크루이프', pool: 'reward', odds: 0, noUpg: true, desc: '이동 속도 1.7배 · 슛 속도 1.5배 · 슛 거리 1.5배 · 상대 골키퍼 선방율 -25%p · 감아차기 90% · 감아차기 v2 10%(남색, 100% 득점) · 강화 불가(아이템 장착만 가능) · 포지션 CAM(슛 속도 +0.1 · 공격적인 AI)', shot: 1.5, speed: 1.7, distanceBoost: 1.5, saveCut: 0.25, curl: true, curlChance: 0.90, ecurlChance: 0.10 },
     { id: 'r9', name: '호나우두 나자리우', pool: 'reward', odds: 0, desc: '이동 속도 1.7배 · 슛 속도 1.5배 · 슛 거리 1.6배 · 상대 골키퍼 선방율 -55%p · 감아차기 50% · 감아차기 v2 40%(남색, 100% 득점) · 무회전 10%(필중) · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.5, speed: 1.7, distanceBoost: 1.6, saveCut: 0.55, curl: true, curlChance: 0.50, ecurlChance: 0.40, knuckleChance: 0.10 },
-    { id: 'carlos', name: '카를로스', pool: 'boss', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.5배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -15%p · 감아차기 40% · 필중슛 15%(빨간 직선, 무조건 골) · UFO 5%(주황, 무조건 골) · 일반 직선 40% · 포지션 LB(이동 속도 +0.1 · 수비적인 AI)', shot: 1.5, speed: 1.55, distanceBoost: 1.55, saveCut: 0.15, shotMix: { sure: 0.15, curl: 0.40, ufo: 0.05 }, },
+    { id: 'carlos', name: '카를로스', pool: 'boss', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.5배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -15%p · 감아차기 40% · 필중슛 15%(빨간 직선, 무조건 골) · UFO 5%(주황, 무조건 골) · 일반 직선 40% · 포지션 LB(이동 속도 +0.1 · 수비적인 AI) · 속도 아이템은 +0.10까지만 적용', shot: 1.5, speed: 1.55, distanceBoost: 1.55, saveCut: 0.15, shotMix: { sure: 0.15, curl: 0.40, ufo: 0.05 }, },
     { id: 'bale', name: '베일', pool: 'boss', odds: 0, noUpg: true, desc: '이동 속도 1.7배 · 슛 속도 1.55배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -30%p · 감아차기 80% · 감아차기 v2 20%(남색, 100% 득점) · 강화 불가(아이템 장착만 가능) · 포지션 RW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.55, speed: 1.7, distanceBoost: 1.55, saveCut: 0.3, curl: true, curlChance: 0.8, ecurlChance: 0.2},
     { id: 'vinicius', name: '비니시우스', pool: 'boss', odds: 0, noUpg: true, desc: '이동 속도 1.7배 · 슛 속도 1.55배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -30%p · 감아차기 85% · 감아차기 v2 10%(남색, 100% 득점) · 무회전 5%(필중) · 강화 불가(아이템 장착만 가능) · 포지션 LW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.55, speed: 1.7, distanceBoost: 1.35, saveCut: 0.3, curl: true, curlChance: 0.85, ecurlChance: 0.1, knuckleChance: 0.05 },
     { id: 'lewandowski', name: '레반도프스키', pool: 'boss', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.45배 · 슛 거리 1.45배 · 상대 골키퍼 선방율 -25%p · 감아차기 85% · 감아차기 v2 15%(남색, 100% 득점) · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.45, speed: 1.55, distanceBoost: 1.45, saveCut: 0.25, curl: true, curlChance: 0.85, ecurlChance: 0.15},
     { id: 'falcao', name: '팔카오', pool: 'shop', odds: 0, desc: '이동 속도 1.6배 · 슛 속도 1.4배 · 슛 거리 1.4배 · 상대 골키퍼 선방율 -10%p · 감아차기 v2 25%(남색, 100% 득점) · 일반 직선 75% · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.4, speed: 1.6, distanceBoost: 1.4, saveCut: 0.1, ecurlChance: 0.25 },
+    { id: 'raphinha', name: '하피냐', pool: 'shop', odds: 0, desc: '이동 속도 1.6배 · 슛 속도 1.45배 · 슛 거리 1.5배 · 상대 골키퍼 선방율 -20%p · 감아차기 95% · 무회전 5%(필중) · 머리 위 게이지가 찼다 내려갔다 하며, 게이지가 높을 때 슛할수록 슛 속도 최대 +0.1 · 선방율 최대 -10%p 추가 · 포지션 RW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.45, speed: 1.6, distanceBoost: 1.5, saveCut: 0.2, curl: true, curlChance: 0.95, knuckleChance: 0.05 },
     { id: 'yuhyunseung', name: '유현승', pool: 'code', odds: 0, noUpg: true, noEquip: true, desc: '이동 속도 1.85배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 필중 25% · 감아차기 25% · 감아차기 v2 25% · 무회전 25% (강화·아이템 불가)', shot: 2, speed: 1.85, distanceBoost: 2, saveCut: 1, curl: true, shotMix: { sure: 0.25, curl: 0.25, ecurl: 0.25, knuckle: 0.25 } },
     { id: 'oiiacat', name: '오이아캣', pool: 'code', odds: 0, noUpg: true, noEquip: true, avatar: '🐱', fullGraph: true, sureName: '오이아슛', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 오이아슛 100%(필중) (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
     { id: 'maxwell', name: '맥스웰', pool: 'code', odds: 0, noUpg: true, noEquip: true, avatar: '🐱', fullGraph: true, sureName: '도도도도도도', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 도도도도도도 100%(필중) (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
@@ -1443,7 +1444,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     trionda: { slot: 'special', short: '트리온다 (한정판)', v: 0.10, spd: 1.2, bend: 1.2, cut: 0.05 }
   };
   const ITEM_KINDS = {
-    speed: { label: '속도', ids: ['s1', 's2', 's3'], price: 100, desc: '속도 아이템! 70% 이속 +0.05 · 20% 이속 +0.10 · 10% 이속 +0.15 (음바페는 장착 불가)' },
+    speed: { label: '속도', ids: ['s1', 's2', 's3'], price: 100, desc: '속도 아이템! 70% 이속 +0.05 · 20% 이속 +0.10 · 10% 이속 +0.15 (음바페는 장착 불가 · 카를로스는 +0.10까지만 적용)' },
     save: { label: '선방율감소', ids: ['v1', 'v2'], price: 100, desc: '상대 골키퍼 선방율 감소 아이템! 80% -5%p (호날두도 가능) · 20% -10%p (호날두 장착 불가)' },
     curl: { label: '감차강화', ids: ['c1', 'c2'], price: 100, desc: '감아차기 강화! 80% 감아차기 슛속도 1.1배 · 꺾임 1.1배 / 20% 슛속도 1.2배 · 꺾임 1.3배' },
     special: { label: '전용', ids: ['messip', 'ronp'], price: 5000, desc: '전용 아이템! 메시 50% · 호날두 50%\n전성기 메시: 이속 1.55 · 슛 1.45 · 슛거리 1.4 · 선방율 -30%p · 감아차기 85% · 감아차기 v2 15%\n전성기 호날두(노강 → 풀강): 이속 1.6→1.7 · 슛 1.45→1.5 · 슛거리 1.55 · 선방율 -30%p · 감아차기 85→70% · 무회전 15→30%' }
@@ -1587,7 +1588,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     const e = effChar(ch);
     return baseStats(e) + (ch.upgKnuckle ? ' · 무회전 ' + Math.round((e.knuckleChance || 0) * 100) + '%' : ''); 
   }
-const POSITIONS = { oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'att'], kane: ['ST', 'att'], neymar: ['LW', 'att'], salah: ['RW', 'att'], bellingham: ['CAM', 'att'], leekangin: ['RW', 'att'], beckham: ['RW', 'att'], zidane: ['CAM', 'att'], maradona: ['CAM', 'att'], ronaldinho: ['LW', 'att'], ramen: ['RW', 'att'], mbappe: ['ST', 'att'], kaka: ['CAM', 'att'], pele: ['ST', 'att'], chabum: ['ST', 'att'], puskas: ['ST', 'att'], henry: ['LW', 'att'], cruyff: ['CAM', 'att'], r9: ['ST', 'att'], bale: ['RW', 'att'], vinicius: ['LW', 'att'], lewandowski: ['ST', 'att'], falcao: ['ST', 'att'], griezmann: ['CAM', 'att'], forlan: ['ST', 'att'], aletileekangin: ['RW', 'att'], juninho: ['CAM', 'att'], joaofelix: ['ST', 'att'], adrianlopez: ['ST', 'att'], galletti: ['RW', 'att'], son: ['LW', 'att'], son2: ['LW', 'att'], kdb: ['CM', 'def'], kimminjae: ['CB', 'def'], ivan: ['LB', 'def'], carlos: ['LB', 'def'], manolo: ['CB', 'def'] };   // 포지션: RW·ST·LW·공미(CAM)=공격형(슛 속도 +0.1, 공격적 AI) / CM·LB·RB·CB 등=수비형(이동 속도 +0.1, 수비적 AI). 밈 캐릭터는 스탯 증가 없이 항상 공격적 AI
+const POSITIONS = { raphinha: ['RW', 'att'], oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'att'], kane: ['ST', 'att'], neymar: ['LW', 'att'], salah: ['RW', 'att'], bellingham: ['CAM', 'att'], leekangin: ['RW', 'att'], beckham: ['RW', 'att'], zidane: ['CAM', 'att'], maradona: ['CAM', 'att'], ronaldinho: ['LW', 'att'], ramen: ['RW', 'att'], mbappe: ['ST', 'att'], kaka: ['CAM', 'att'], pele: ['ST', 'att'], chabum: ['ST', 'att'], puskas: ['ST', 'att'], henry: ['LW', 'att'], cruyff: ['CAM', 'att'], r9: ['ST', 'att'], bale: ['RW', 'att'], vinicius: ['LW', 'att'], lewandowski: ['ST', 'att'], falcao: ['ST', 'att'], griezmann: ['CAM', 'att'], forlan: ['ST', 'att'], aletileekangin: ['RW', 'att'], juninho: ['CAM', 'att'], joaofelix: ['ST', 'att'], adrianlopez: ['ST', 'att'], galletti: ['RW', 'att'], son: ['LW', 'att'], son2: ['LW', 'att'], kdb: ['CM', 'def'], kimminjae: ['CB', 'def'], ivan: ['LB', 'def'], carlos: ['LB', 'def'], manolo: ['CB', 'def'] };   // 포지션: RW·ST·LW·공미(CAM)=공격형(슛 속도 +0.1, 공격적 AI) / CM·LB·RB·CB 등=수비형(이동 속도 +0.1, 수비적 AI). 밈 캐릭터는 스탯 증가 없이 항상 공격적 AI
   const posCacheMap = new WeakMap();
   function effChar(ch) {
     const e = effChar0(ch), pos = POSITIONS[ch.id];
@@ -1628,16 +1629,17 @@ const POSITIONS = { oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'a
     }
     if (ch.upgKnuckle) e.knuckleChance = (e.knuckleChance || 0) + 0.05 * lv;
     // 장착 아이템 (음바페는 속도 아이템 불가 · 호날두는 선방율 -10%p 아이템 불가)
-    if (q.speed && ITEMS[q.speed] && ch.id !== 'mbappe') e.speed += ITEMS[q.speed].v;
+    const capV = (v) => ch.id === 'carlos' ? Math.min(v, 0.1) : v;   // 카를로스는 속도 아이템 +0.10까지만 적용
+    if (q.speed && ITEMS[q.speed] && ch.id !== 'mbappe') e.speed += capV(ITEMS[q.speed].v);
     if (q.save && ITEMS[q.save] && ch.id !== 'oops') e.saveCut = (e.saveCut || 0) + ITEMS[q.save].v;
     if (q.curl && ITEMS[q.curl]) e.curlBoost = { spd: ITEMS[q.curl].spd, bend: ITEMS[q.curl].bend };
     const lim = ITEMS[q.special];       // 한정판 (감아차기 III · 판타지스타)
     if (lim) {
       if (lim.barrier) {                                  // 에메랄드 배리어: 음바페는 속도 없음
         e.barrierChance = lim.barrier;
-        if (ch.id !== 'mbappe') e.speed += lim.v;
+        if (ch.id !== 'mbappe') e.speed += capV(lim.v);
       } else {
-        if (lim.v && ch.id !== 'mbappe') e.speed += lim.v;
+        if (lim.v && ch.id !== 'mbappe') e.speed += capV(lim.v);
         e.curlBoost = { spd: lim.spd, bend: lim.bend, cut: lim.cut || 0 };
       }
     }
@@ -2274,9 +2276,23 @@ const POSITIONS = { oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'a
     }
     return [x, y, pts];
   }
+  // 하피냐: 머리 위 게이지가 1.6초 주기로 찼다 내려간다. 높을 때 슛할수록 슛 속도 최대 +0.1, 선방율 최대 -10%p 추가
+  function isRaph(p) { return p.role !== 'gk' && charOf(p).id === 'raphinha'; }
+  function raphG() { const t = (performance.now() / 1600) % 1; return t < 0.5 ? t * 2 : 2 - t * 2; }
+  function drawGauges() {
+    ALL.forEach((p) => {
+      if (!isRaph(p) || p.dead > 0) return;
+      const g = raphG(), w = 30, h = 5;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(uprightAng());
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(-w / 2 - 1, -p.r * 2.5 - 1, w + 2, h + 2);
+      ctx.fillStyle = g > 0.85 ? '#ff4b2e' : g > 0.5 ? '#ffd34d' : '#5ee6ff'; ctx.fillRect(-w / 2, -p.r * 2.5, w * g, h);
+      ctx.restore();
+    });
+  }
   function shootHuman(p, aX, aY) {
     aiNoteShot(p);
-    const pl = planShot(p, aX, aY);
+    const rg = isRaph(p) ? raphG() : 0;   // 하피냐 게이지
+    const pl = rg > 0 ? planShot(p, aX, aY, { ch: Object.assign({}, charOf(p), { shot: charOf(p).shot + 0.1 * rg }), type: (p.team === 0 || botMode || pvp || trainMode) ? nextShot[p.team] : 'straight' }) : planShot(p, aX, aY);
     const ch = charOf(p);
     const drag = ch.distanceBoost ? 1.15 / ch.distanceBoost : 1.15;
     launch(B.x + Math.cos(pl.a), B.y + Math.sin(pl.a), pl.pw, drag);
@@ -2288,6 +2304,7 @@ const POSITIONS = { oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'a
     B.rb = isRMax(p);
     B.max = isMax(p);   // 맥스웰이 찬 공은 발레리나처럼 빙글빙글 도는 맥스웰
     if (pl.curve) B.curve = { t: pl.T, w: pl.w, id: kickId, type: pl.type || 'curl', phase: 0, baseAngle: pl.a, wobble: pl.type === 'knuckle' ? pl.wobble : 0 };
+    B.gCut = rg > 0 ? { id: kickId, v: 0.1 * rg } : null;   // 게이지 득점력 보너스
     B.curlCut = (pl.type === 'curl' && ch.curlBoost && ch.curlBoost.cut) ? { id: kickId, v: ch.curlBoost.cut } : null;   // 감아차기 III: 득점률 증가
     release(p); p.cd = 0.28;
     rollShotType(charOf(p), p.team);
@@ -2453,6 +2470,7 @@ const POSITIONS = { oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'a
             }
             if (g.team === 0 && !pvp && level === 'boss') saveChance = Math.max(0, saveChance - bossStat().saveCut);   // 보스 슛: 보스별 내 골키퍼 선방 감소
             if (B.curlCut && B.curlCut.id === kickId) saveChance = Math.max(0, saveChance - B.curlCut.v);
+            if (B.gCut && B.gCut.id === kickId) saveChance = Math.max(0, saveChance - B.gCut.v);
             if (B.sure) saveChance = 0;
             g.save = Math.random() < saveChance;
           }
@@ -3106,6 +3124,7 @@ const POSITIONS = { oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'a
     drawFrozen();
     drawCannons();
     drawOrbs();
+    drawGauges();
     drawMiniCats();
   }
 
@@ -3458,7 +3477,7 @@ const POSITIONS = { oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'a
     // 정렬: ① 축구선수가 아닌 캐릭터 → ② 현역 선수 → ③ 은퇴한 선수(전설), 각각 약 → 강
     const ROSTER_ORDER = ['basic', 'master', 'artisan', 'knucklemaster', 'falcao', 'son', 'carlos', 'lewandowski', 'bale', 'vinicius',
       'adrianlopez', 'kimminjae', 'ivan', 'ramen', 'joaofelix', 'leekangin', 'neymar', 'bellingham', 'manolo',
-      'aletileekangin', 'kdb', 'kane', 'salah', 'goat', 'griezmann', 'haaland', 'son2', 'mbappe', 'oops',
+      'aletileekangin', 'kdb', 'kane', 'salah', 'raphinha', 'goat', 'griezmann', 'haaland', 'son2', 'mbappe', 'oops',
       'galletti', 'juninho', 'beckham', 'kaka', 'forlan', 'zidane', 'ronaldinho', 'maradona', 'pele',
       'chabum', 'puskas', 'henry', 'cruyff', 'r9', 'yuhyunseung', 'oiiacat', 'maxwell', 'rainbowmax', 'tank', 'evader', 'huhcat', 'spinfish', 'kinggodmax', 'bonkdog', 'chipicat'];
     const rankOf = (c) => { const i = ROSTER_ORDER.indexOf(c.id); return i < 0 ? 999 : i; };
@@ -3683,7 +3702,7 @@ const POSITIONS = { oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'a
       const desc = document.createElement('small'); desc.textContent = ch.desc;
       info.append(name, desc);
       const action = document.createElement('button'); action.type = 'button'; action.className = 'btn' + (isOwned ? '' : ' primary');
-      const price = characterMode === 'meme' ? 0 : ({ oops: 15000, goat: 10000, haaland: 9500, kane: 11000, neymar: 9000, salah: 10500, bellingham: 9000, kdb: 11000, leekangin: 8500, beckham: 8500, zidane: 10000, maradona: 12000, ronaldinho: 10500, kimminjae: 7000, knucklemaster: 600, falcao: 8500, tank: 0, evader: 5, rainbowmax: 0, huhcat: 0, spinfish: 0, kinggodmax: 0, bonkdog: 0, chipicat: 0 })[id] ?? 10000;
+      const price = characterMode === 'meme' ? 0 : ({ oops: 15000, goat: 10000, haaland: 9500, kane: 11000, neymar: 9000, salah: 10500, bellingham: 9000, kdb: 11000, leekangin: 8500, beckham: 8500, zidane: 10000, maradona: 12000, ronaldinho: 10500, kimminjae: 7000, knucklemaster: 600, falcao: 8500, raphinha: 15000, tank: 0, evader: 5, rainbowmax: 0, huhcat: 0, spinfish: 0, kinggodmax: 0, bonkdog: 0, chipicat: 0 })[id] ?? 10000;
       action.textContent = isOwned ? (selectedCharacter === id ? '사용 중' : '선수단에서 선택') : price + '원 구매';
       action.disabled = isOwned && selectedCharacter === id;
       action.addEventListener('click', () => {
@@ -4160,6 +4179,7 @@ const POSITIONS = { oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'a
   $('closeSettings').addEventListener('click', () => closeModal('settingsScreen'));
   // ---- 업데이트 노트 (설정 옆 📝) ----
   const UPDATE_NOTES = [
+    { v: '4.7.0', items: ['하피냐 추가, 카를로스 속도 아이템 착용'] },
     { v: '4.6.9', items: ['밸런스 조정'] },
     { v: '4.6.8', items: ['AI 개선, 포지션 시스템 추가, 킹갓 미니웰 능력 추가, 버그 픽스'] },
     { v: '4.6.7', items: ['버그 픽스'] },
