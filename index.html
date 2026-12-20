@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '4.6.8';
+var FC_EMBEDDED_VERSION = '4.6.9';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -938,7 +938,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">4.6.8</b></p>
+        <p>현재 버전 <b id="appVersion">4.6.9</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -1221,7 +1221,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
       fx.push({ x: o.x, y: o.y, t: 0, c: '#ffd34d' });
     });
   }
-  const ORB_HP = 50, ORB_REGEN = 100, ORB_TAKE = 0.1, ORB_HIT_GAIN = 0.05, ORB_RAGE_DRAIN = 0.1, ORB_RAGE_SPIN = 3, ORB_RAGE_DMG = 2;   // 한 대당 게이지 +5%(20대면 가득), 광폭화 중에는 초당 10%씩 줄어든다(기존의 2배 속도), 때리면 다시 올라간다
+  const ORB_HP = 50, ORB_REGEN = 100, ORB_TAKE = 0.1, ORB_HIT_GAIN = 0.1, ORB_RAGE_GAIN = 0.05, ORB_RAGE_DRAIN = 0.1, ORB_RAGE_SPIN = 3, ORB_RAGE_DMG = 2;   // 평소 한 대당 +10%(10대면 가득), 광폭화 중 한 대당 +5%(20대면 가득), 광폭화 중에는 초당 10%씩 줄어든다(기존의 2배 속도), 때리면 다시 올라간다
   // 미니웰 능력: 0.01초마다 체력 1 회복(초당 100) · 받는 대미지 90% 감소 · 10대 때리면 20초 동안 광폭화(회전 3배, 대미지 2배)
   function orbHurt(b, dmg) { b.hp -= dmg * ORB_TAKE; if (b.hp <= 0) { const k = orbs.indexOf(b); if (k >= 0) orbs.splice(k, 1); } }
   function updateOrbs(dt) {
@@ -1238,7 +1238,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
         if (p.team === o.team || p.dead > 0 || p.role === 'gk') continue;
         if (Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r) {
           hurtPlayer(p, ORB_DMG * (rage ? ORB_RAGE_DMG : 1)); b.cd = ORB_CD / mult; fx.push({ x: b.x, y: b.y, t: 0, c: rage ? '#ff5a3c' : '#ffd34d' });
-          o.orbGauge = Math.min(1, (o.orbGauge || 0) + ORB_HIT_GAIN);   // 때릴 때마다 게이지 상승 (광폭화 중에도)
+          o.orbGauge = Math.min(1, (o.orbGauge || 0) + (rage ? ORB_RAGE_GAIN : ORB_HIT_GAIN));   // 때릴 때마다 게이지 상승 (광폭화 중에도)
           if (!rage && o.orbGauge >= 1) { o.rageOn = true; fx.push({ x: o.x, y: o.y, t: 0, c: '#ff5a3c' }); }   // 가득 차면 광폭화
           break;
         }
@@ -4160,6 +4160,7 @@ const POSITIONS = { oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'a
   $('closeSettings').addEventListener('click', () => closeModal('settingsScreen'));
   // ---- 업데이트 노트 (설정 옆 📝) ----
   const UPDATE_NOTES = [
+    { v: '4.6.9', items: ['밸런스 조정'] },
     { v: '4.6.8', items: ['AI 개선, 포지션 시스템 추가, 킹갓 미니웰 능력 추가, 버그 픽스'] },
     { v: '4.6.7', items: ['버그 픽스'] },
     { v: '4.6.6', items: ['버그 픽스'] },
