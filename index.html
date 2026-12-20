@@ -11,7 +11,7 @@
 /* ---- 자동 업데이트 부트스트랩 ----
    앱에 내장된 버전(FC_EMBEDDED_VERSION)보다 더 새로운 업데이트 파일이 저장돼 있으면
    그 파일로 화면을 바꿔서 실행한다. 저장 데이터(코인·선수·승수 등)는 같은 곳을 쓰므로 그대로 이어진다. */
-var FC_EMBEDDED_VERSION = '4.6.7';
+var FC_EMBEDDED_VERSION = '4.6.8';
 var FC_FROM_UPDATE = false;   // 업데이트로 내려받은 파일을 실행 중일 때만 true (내려받을 때 자동으로 바뀜)
 (function () {
   function cmp(a, b) {
@@ -938,7 +938,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
           <button class="btn" id="modePortrait" type="button">세로모드</button>
         </div>
         <p id="modeStatus" aria-live="polite"></p>
-        <p>현재 버전 <b id="appVersion">4.6.7</b></p>
+        <p>현재 버전 <b id="appVersion">4.6.8</b></p>
         <button class="btn" id="checkUpdate" type="button">업데이트 확인</button>
         <p id="updateStatus" aria-live="polite"></p>
         <button class="btn" id="closeSettings" type="button">닫기</button>
@@ -1126,7 +1126,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
   // ---- Players ----------------------------------------------------------
   // team 0 = me (defends the bottom goal), team 1 = opponent (defends the top goal)
   function mk(team, role, r) {
-    return { team: team, role: role, r: r, x: 0, y: 0, vx: 0, vy: 0, cd: 0, think: 0.3, stun: 0,
+    return { team: team, role: role, r: r, r0: r, x: 0, y: 0, vx: 0, vy: 0, cd: 0, think: 0.3, stun: 0,
              noGrab: 0, tackleT: 0, hold: 0, fdx: 0, fdy: team === 0 ? -1 : 1, save: false, decided: -1, dead: 0, hp: 100 };
   }
   const G0 = mk(0, 'gk', 14), M = mk(0, 'f', FR);
@@ -1215,36 +1215,58 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
       if (!isKing(o) || o.team !== team || o.dead > 0) return;
       const mine = orbs.filter((b) => b.owner === o);
       if (mine.length >= ORB_MAX) return;
-      orbs.push({ owner: o, ang: 0, cd: 0, hp: 50, f: Math.random() * 32 });   // 미니웰 체력 50
+      orbs.push({ owner: o, ang: 0, cd: 0, hp: ORB_HP, f: Math.random() * 32 });   // 미니웰 체력 50
       const m2 = orbs.filter((b) => b.owner === o);
       m2.forEach((b, k) => { b.ang = (m2[0].ang || 0) + k * Math.PI * 2 / m2.length; });   // 고르게 퍼뜨린다
       fx.push({ x: o.x, y: o.y, t: 0, c: '#ffd34d' });
     });
   }
+  const ORB_HP = 50, ORB_REGEN = 100, ORB_TAKE = 0.1, ORB_HIT_GAIN = 0.05, ORB_RAGE_DRAIN = 0.1, ORB_RAGE_SPIN = 3, ORB_RAGE_DMG = 2;   // 한 대당 게이지 +5%(20대면 가득), 광폭화 중에는 초당 10%씩 줄어든다(기존의 2배 속도), 때리면 다시 올라간다
+  // 미니웰 능력: 0.01초마다 체력 1 회복(초당 100) · 받는 대미지 90% 감소 · 10대 때리면 20초 동안 광폭화(회전 3배, 대미지 2배)
+  function orbHurt(b, dmg) { b.hp -= dmg * ORB_TAKE; if (b.hp <= 0) { const k = orbs.indexOf(b); if (k >= 0) orbs.splice(k, 1); } }
   function updateOrbs(dt) {
+    ALL.forEach((o) => { if (o.rageOn) { o.orbGauge = (o.orbGauge || 0) - ORB_RAGE_DRAIN * dt; if (o.orbGauge <= 0) { o.orbGauge = 0; o.rageOn = false; } } });
     for (let i = orbs.length - 1; i >= 0; i--) {
       const b = orbs[i], o = b.owner;
-      if (o.dead > 0) { orbs.splice(i, 1); continue; }   // 본체가 죽으면 같이 사라진다
-      b.ang += ORB_SPIN * dt; b.cd = Math.max(0, b.cd - dt); b.f = (b.f + 7.06 * dt) % 32;
+      if (o.dead > 0) { orbs.splice(i, 1); o.orbGauge = 0; o.rageOn = false; continue; }   // 본체가 죽으면 같이 사라진다
+      const rage = !!o.rageOn, mult = rage ? ORB_RAGE_SPIN : 1;
+      b.hp = Math.min(ORB_HP, b.hp + ORB_REGEN * dt);   // 체력 회복
+      b.ang += ORB_SPIN * mult * dt; b.cd = Math.max(0, b.cd - dt); b.f = (b.f + 7.06 * mult * dt) % 32;
       b.x = o.x + Math.cos(b.ang) * o.r * 3.3; b.y = o.y + Math.sin(b.ang) * o.r * 3.3; b.r = o.r * 0.95;
       if (state !== 'playing' || b.cd > 0) continue;
       for (const p of ALL) {
         if (p.team === o.team || p.dead > 0 || p.role === 'gk') continue;
-        if (Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r) { hurtPlayer(p, ORB_DMG); b.cd = ORB_CD; fx.push({ x: b.x, y: b.y, t: 0, c: '#ffd34d' }); break; }
+        if (Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r) {
+          hurtPlayer(p, ORB_DMG * (rage ? ORB_RAGE_DMG : 1)); b.cd = ORB_CD / mult; fx.push({ x: b.x, y: b.y, t: 0, c: rage ? '#ff5a3c' : '#ffd34d' });
+          o.orbGauge = Math.min(1, (o.orbGauge || 0) + ORB_HIT_GAIN);   // 때릴 때마다 게이지 상승 (광폭화 중에도)
+          if (!rage && o.orbGauge >= 1) { o.rageOn = true; fx.push({ x: o.x, y: o.y, t: 0, c: '#ff5a3c' }); }   // 가득 차면 광폭화
+          break;
+        }
       }
     }
   }
   function drawOrbs() {
     orbs.forEach((b) => {
+      const rage = !!b.owner.rageOn;
+      if (rage) { ctx.fillStyle = 'rgba(255,80,40,0.35)'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 1.9, 0, Math.PI * 2); ctx.fill(); }
       if (maxWalkReady) drawMaxSprite(MAX_WALK, b.x, b.y, b.r * 3.4, Math.floor(b.f), null);
       else { ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); }
+    });
+    const seen = new Set();
+    orbs.forEach((b) => {   // 본체 위에 게이지 바 (노랑: 모으는 중 / 빨강: 광폭화 남은 시간)
+      const o = b.owner; if (seen.has(o)) return; seen.add(o);
+      const rage = !!o.rageOn, frac = Math.min(1, o.orbGauge || 0), w = 34, h = 5;
+      ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(uprightAng());
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(-w / 2 - 1, -o.r * 5.2 - 1, w + 2, h + 2);
+      ctx.fillStyle = rage ? '#ff4b2e' : '#ffd34d'; ctx.fillRect(-w / 2, -o.r * 5.2, w * frac, h);
+      ctx.restore();
     });
   }
   function hurtPlayer(p, dmg) {
     if (p.dead > 0) return;
     p.hp -= dmg;
     if (p.hp > 0) return;
-    p.dead = RESPAWN; p.freezeT = 0; p.stun = 0; p.chipiHome = null; p.chipiBack = 0;
+    p.dead = RESPAWN; p.deadX = p.x; p.deadY = p.y; p.freezeT = 0; p.stun = 0; p.chipiHome = null; p.chipiBack = 0;
     if (holder === p) { holder = null; B.vx = 0; B.vy = 0; B.passFor = null; B.curve = null; B.sure = false; B.mark = null; }   // 공을 들고 죽으면 그 자리에 얌전히 떨어진다
     fx.push({ x: p.x, y: p.y, t: 0, c: '#ff3b3b' });
   }
@@ -1272,7 +1294,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
       if (!gone) {     // 작은 맥스웰은 대포에 한 방에 죽는다
         for (let k = orbs.length - 1; k >= 0; k--) {
           const b = orbs[k];
-          if (b.owner.team !== c.team && b.x != null && Math.hypot(b.x - c.x, b.y - c.y) < b.r + 5) { b.hp -= TANK_ATK; if (b.hp <= 0) orbs.splice(k, 1); fx.push({ x: c.x, y: c.y, t: 0, c: '#ff3b3b' }); gone = true; break; }
+          if (b.owner.team !== c.team && b.x != null && Math.hypot(b.x - c.x, b.y - c.y) < b.r + 5) { orbHurt(b, TANK_ATK); fx.push({ x: c.x, y: c.y, t: 0, c: '#ff3b3b' }); gone = true; break; }
         }
       }
       if (!gone) {
@@ -1341,40 +1363,40 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     { id: 'basic', name: '기본', odds: 60, desc: '기본 능력치', shot: 1, speed: 1, saveCut: 0 },
     { id: 'master', name: '축구달인', odds: 25, desc: '상대 골키퍼 선방율 -10%p', shot: 1, speed: 1, saveCut: 0.1 },
     { id: 'artisan', name: '축구 장인', odds: 10, desc: '슛 속도 1.2배 · 상대 골키퍼 선방율 절반', shot: 1.2, speed: 1, saveHalf: true },
-    { id: 'oops', name: '호날두', pool: 'shop', odds: 0, desc: '이동 속도 1.6배 · 슛 속도 1.4배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -15%p · 감아차기 90% · 무회전 10%(필중) · 선방율 감소 아이템 장착 불가 · 호날두 전용 강화', shot: 1.4, speed: 1.6, distanceBoost: 1.55, saveCut: 0.15, curl: true, curlChance: 0.9, knuckleChance: 0.1},
-    { id: 'goat', name: '메시', pool: 'shop', odds: 0, desc: '이동 속도 1.4배 · 슛 속도 1.25배 · 상대 골키퍼 선방율 -15%p · 감아차기 90% · 감아차기 v2 10%(남색, 100% 득점)', shot: 1.25, speed: 1.4, saveCut: 0.15, curl: true, curlChance: 0.9, knuckleChance: 0, ecurlChance: 0.1 },
-    { id: 'haaland', name: '홀란드', pool: 'shop', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.25배 · 상대 골키퍼 선방율 -10%p', shot: 1.25, speed: 1.55, saveCut: 0.1},
-    { id: 'kane', name: '해리 케인', pool: 'shop', odds: 0, desc: '이동 속도 1.45배 · 슛 속도 1.25배 · 슛 거리 1.25배 · 상대 골키퍼 선방율 -25%p · 감아차기 80% · 감아차기 v2 10%(남색, 100% 득점) · 무회전 10%(필중)', shot: 1.25, speed: 1.45, distanceBoost: 1.25, saveCut: 0.25, curl: true, curlChance: 0.8, ecurlChance: 0.1, knuckleChance: 0.1 },
-    { id: 'neymar', name: '네이마르', pool: 'shop', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.1배 · 슛 거리 1.2배 · 감아차기 90% · 일반 직선 10%', shot: 1.1, speed: 1.55, saveCut: 0, curl: true, curlChance: 0.90, distanceBoost: 1.2 },
-    { id: 'salah', name: '살라', pool: 'shop', odds: 0, desc: '이동 속도 1.6배 · 슛 속도 1.2배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -5%p', shot: 1.2, speed: 1.6, saveCut: 0.05, distanceBoost: 1.35 },
-    { id: 'bellingham', name: '벨링엄', pool: 'shop', odds: 0, desc: '이동 속도 1.4배 · 슛 속도 1.2배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -10%p', shot: 1.2, speed: 1.4, saveCut: 0.1, distanceBoost: 1.3 },
-    { id: 'kdb', name: '데 브라위너', pool: 'shop', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.35배 · 슛 거리 1.5배 · 상대 골키퍼 선방율 -5%p', shot: 1.35, speed: 1.5, distanceBoost: 1.5, saveCut: 0.05},
-    { id: 'leekangin', name: '이강인', pool: 'shop', odds: 0, desc: '이동 속도 1.4배 · 슛 속도 1.15배 · 슛 거리 1.2배 · 상대 골키퍼 선방율 -20%p · 감아차기 85% · 일반 직선 15%', shot: 1.15, speed: 1.4, saveCut: 0.20, curl: true, curlChance: 0.85, distanceBoost: 1.2 },
-    { id: 'beckham', name: '베컴', pool: 'shop', odds: 0, desc: '이동 속도 1.45배 · 슛 속도 1.2배 · 슛 거리 1.4배 · 감아차기 100%', shot: 1.2, speed: 1.45, distanceBoost: 1.4, saveCut: 0, curl: true, curlChance: 1 },
-    { id: 'zidane', name: '지단', pool: 'shop', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.15배 · 상대 골키퍼 선방율 -20%p · 감아차기 100%', shot: 1.15, speed: 1.5, saveCut: 0.20, curl: true, curlChance: 1 },
-    { id: 'maradona', name: '마라도나', pool: 'shop', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.2배 · 상대 골키퍼 선방율 -20%p · 감아차기 70% · 무회전 30%(필중)', shot: 1.2, speed: 1.5, saveCut: 0.20, curl: true, curlChance: 0.70, knuckleChance: 0.30 },
-    { id: 'ronaldinho', name: '호나우지뉴', pool: 'shop', odds: 0, desc: '이동 속도 1.35배 · 슛 속도 1.2배 · 상대 골키퍼 선방율 -25%p · 감아차기 50% · 무회전 50%(필중)', shot: 1.2, speed: 1.35, saveCut: 0.25, curl: true, curlChance: 0.50, knuckleChance: 0.50 },
-    { id: 'kimminjae', name: '김민재', pool: 'shop', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.25배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -5%p', shot: 1.25, speed: 1.5, saveCut: 0.05, distanceBoost: 1.35 },
-    { id: 'ramen', name: '라민야말', odds: 4, desc: '이동 속도 1.5배 · 슛 속도 1.3배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -20%p · 감아차기 90% · 무회전 10%(필중)', shot: 1.3, speed: 1.5, distanceBoost: 1.3, saveCut: 0.20, curl: true, curlChance: 0.90, knuckleChance: 0.10 },
-    { id: 'mbappe', name: '음바페', odds: 1, desc: '이동 속도 1.75배 · 슛 속도 1.2배 · 슛 거리 1.5배 · 상대 골키퍼 선방율 -10%p · 감아차기 95% · 무회전 5%(필중)', shot: 1.2, speed: 1.75, distanceBoost: 1.5, saveCut: 0.1, curl: true, curlChance: 0.95, knuckleChance: 0.05 },
-    { id: 'ivan', name: '이반 페리시치', pool: 'reward', odds: 0, desc: '이동 속도 1.45배 · 슛 속도 1.1배 · 상대 골키퍼 선방율 -5%p', shot: 1.1, speed: 1.45, saveCut: 0.05},
-    { id: 'kaka', name: '카카', pool: 'reward', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.15배 · 슛 거리 1.2배 · 감아차기 20% · 일반 직선 80%', shot: 1.15, speed: 1.55, saveCut: 0, distanceBoost: 1.2, curl: true, curlChance: 0.2 },
-    { id: 'pele', name: '펠레', pool: 'reward', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.3배 · 슛 거리 1.2배 · 상대 골키퍼 선방율 -30%p', shot: 1.3, speed: 1.5, saveCut: 0.30, distanceBoost: 1.2 },
-    { id: 'chabum', name: '차범근', pool: 'reward', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.35배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -35%p', shot: 1.35, speed: 1.55, distanceBoost: 1.3, saveCut: 0.35 },
-    { id: 'puskas', name: '푸스카스', pool: 'reward', odds: 0, desc: '이동 속도 1.45배 · 슛 속도 1.45배 · 슛 거리 1.4배 · 상대 골키퍼 선방율 -40%p · 감아차기 50%', shot: 1.45, speed: 1.45, distanceBoost: 1.4, saveCut: 0.40, curl: true, curlChance: 0.50 },
-    { id: 'henry', name: '앙리', pool: 'reward', odds: 0, desc: '이동 속도 1.65배 · 슛 속도 1.45배 · 슛 거리 1.45배 · 상대 골키퍼 선방율 -45%p · 감아차기 80%', shot: 1.45, speed: 1.65, distanceBoost: 1.45, saveCut: 0.45, curl: true, curlChance: 0.80 },
-    { id: 'cruyff', name: '크루이프', pool: 'reward', odds: 0, noUpg: true, desc: '이동 속도 1.7배 · 슛 속도 1.5배 · 슛 거리 1.5배 · 상대 골키퍼 선방율 -25%p · 감아차기 90% · 감아차기 v2 10%(남색, 100% 득점) · 강화 불가(아이템 장착만 가능)', shot: 1.5, speed: 1.7, distanceBoost: 1.5, saveCut: 0.25, curl: true, curlChance: 0.90, ecurlChance: 0.10 },
-    { id: 'r9', name: '호나우두 나자리우', pool: 'reward', odds: 0, desc: '이동 속도 1.7배 · 슛 속도 1.5배 · 슛 거리 1.6배 · 상대 골키퍼 선방율 -55%p · 감아차기 50% · 감아차기 v2 40%(남색, 100% 득점) · 무회전 10%(필중)', shot: 1.5, speed: 1.7, distanceBoost: 1.6, saveCut: 0.55, curl: true, curlChance: 0.50, ecurlChance: 0.40, knuckleChance: 0.10 },
-    { id: 'carlos', name: '카를로스', pool: 'boss', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.5배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -15%p · 감아차기 40% · 필중슛 15%(빨간 직선, 무조건 골) · UFO 5%(주황, 무조건 골) · 일반 직선 40%', shot: 1.5, speed: 1.55, distanceBoost: 1.55, saveCut: 0.15, shotMix: { sure: 0.15, curl: 0.40, ufo: 0.05 }, },
-    { id: 'bale', name: '베일', pool: 'boss', odds: 0, noUpg: true, desc: '이동 속도 1.7배 · 슛 속도 1.55배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -30%p · 감아차기 80% · 감아차기 v2 20%(남색, 100% 득점) · 강화 불가(아이템 장착만 가능)', shot: 1.55, speed: 1.7, distanceBoost: 1.55, saveCut: 0.3, curl: true, curlChance: 0.8, ecurlChance: 0.2},
-    { id: 'vinicius', name: '비니시우스', pool: 'boss', odds: 0, noUpg: true, desc: '이동 속도 1.7배 · 슛 속도 1.55배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -30%p · 감아차기 85% · 감아차기 v2 10%(남색, 100% 득점) · 무회전 5%(필중) · 강화 불가(아이템 장착만 가능)', shot: 1.55, speed: 1.7, distanceBoost: 1.35, saveCut: 0.3, curl: true, curlChance: 0.85, ecurlChance: 0.1, knuckleChance: 0.05 },
-    { id: 'lewandowski', name: '레반도프스키', pool: 'boss', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.45배 · 슛 거리 1.45배 · 상대 골키퍼 선방율 -25%p · 감아차기 85% · 감아차기 v2 15%(남색, 100% 득점)', shot: 1.45, speed: 1.55, distanceBoost: 1.45, saveCut: 0.25, curl: true, curlChance: 0.85, ecurlChance: 0.15},
-    { id: 'falcao', name: '팔카오', pool: 'shop', odds: 0, desc: '이동 속도 1.6배 · 슛 속도 1.4배 · 슛 거리 1.4배 · 상대 골키퍼 선방율 -10%p · 감아차기 v2 25%(남색, 100% 득점) · 일반 직선 75%', shot: 1.4, speed: 1.6, distanceBoost: 1.4, saveCut: 0.1, ecurlChance: 0.25 },
+    { id: 'oops', name: '호날두', pool: 'shop', odds: 0, desc: '이동 속도 1.6배 · 슛 속도 1.4배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -15%p · 감아차기 90% · 무회전 10%(필중) · 선방율 감소 아이템 장착 불가 · 호날두 전용 강화 · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.4, speed: 1.6, distanceBoost: 1.55, saveCut: 0.15, curl: true, curlChance: 0.9, knuckleChance: 0.1},
+    { id: 'goat', name: '메시', pool: 'shop', odds: 0, desc: '이동 속도 1.4배 · 슛 속도 1.25배 · 상대 골키퍼 선방율 -15%p · 감아차기 90% · 감아차기 v2 10%(남색, 100% 득점) · 포지션 RW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.25, speed: 1.4, saveCut: 0.15, curl: true, curlChance: 0.9, knuckleChance: 0, ecurlChance: 0.1 },
+    { id: 'haaland', name: '홀란드', pool: 'shop', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.25배 · 상대 골키퍼 선방율 -10%p · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.25, speed: 1.55, saveCut: 0.1},
+    { id: 'kane', name: '해리 케인', pool: 'shop', odds: 0, desc: '이동 속도 1.45배 · 슛 속도 1.25배 · 슛 거리 1.25배 · 상대 골키퍼 선방율 -25%p · 감아차기 80% · 감아차기 v2 10%(남색, 100% 득점) · 무회전 10%(필중) · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.25, speed: 1.45, distanceBoost: 1.25, saveCut: 0.25, curl: true, curlChance: 0.8, ecurlChance: 0.1, knuckleChance: 0.1 },
+    { id: 'neymar', name: '네이마르', pool: 'shop', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.1배 · 슛 거리 1.2배 · 감아차기 90% · 일반 직선 10% · 포지션 LW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.1, speed: 1.55, saveCut: 0, curl: true, curlChance: 0.90, distanceBoost: 1.2 },
+    { id: 'salah', name: '살라', pool: 'shop', odds: 0, desc: '이동 속도 1.6배 · 슛 속도 1.2배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -5%p · 포지션 RW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.2, speed: 1.6, saveCut: 0.05, distanceBoost: 1.35 },
+    { id: 'bellingham', name: '벨링엄', pool: 'shop', odds: 0, desc: '이동 속도 1.4배 · 슛 속도 1.2배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -10%p · 포지션 CAM(슛 속도 +0.1 · 공격적인 AI)', shot: 1.2, speed: 1.4, saveCut: 0.1, distanceBoost: 1.3 },
+    { id: 'kdb', name: '데 브라위너', pool: 'shop', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.35배 · 슛 거리 1.5배 · 상대 골키퍼 선방율 -5%p · 포지션 CM(이동 속도 +0.1 · 수비적인 AI)', shot: 1.35, speed: 1.5, distanceBoost: 1.5, saveCut: 0.05},
+    { id: 'leekangin', name: '이강인', pool: 'shop', odds: 0, desc: '이동 속도 1.4배 · 슛 속도 1.15배 · 슛 거리 1.2배 · 상대 골키퍼 선방율 -20%p · 감아차기 85% · 일반 직선 15% · 포지션 RW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.15, speed: 1.4, saveCut: 0.20, curl: true, curlChance: 0.85, distanceBoost: 1.2 },
+    { id: 'beckham', name: '베컴', pool: 'shop', odds: 0, desc: '이동 속도 1.45배 · 슛 속도 1.2배 · 슛 거리 1.4배 · 감아차기 100% · 포지션 RW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.2, speed: 1.45, distanceBoost: 1.4, saveCut: 0, curl: true, curlChance: 1 },
+    { id: 'zidane', name: '지단', pool: 'shop', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.15배 · 상대 골키퍼 선방율 -20%p · 감아차기 100% · 포지션 CAM(슛 속도 +0.1 · 공격적인 AI)', shot: 1.15, speed: 1.5, saveCut: 0.20, curl: true, curlChance: 1 },
+    { id: 'maradona', name: '마라도나', pool: 'shop', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.2배 · 상대 골키퍼 선방율 -20%p · 감아차기 70% · 무회전 30%(필중) · 포지션 CAM(슛 속도 +0.1 · 공격적인 AI)', shot: 1.2, speed: 1.5, saveCut: 0.20, curl: true, curlChance: 0.70, knuckleChance: 0.30 },
+    { id: 'ronaldinho', name: '호나우지뉴', pool: 'shop', odds: 0, desc: '이동 속도 1.35배 · 슛 속도 1.2배 · 상대 골키퍼 선방율 -25%p · 감아차기 50% · 무회전 50%(필중) · 포지션 LW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.2, speed: 1.35, saveCut: 0.25, curl: true, curlChance: 0.50, knuckleChance: 0.50 },
+    { id: 'kimminjae', name: '김민재', pool: 'shop', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.25배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -5%p · 포지션 CB(이동 속도 +0.1 · 수비적인 AI)', shot: 1.25, speed: 1.5, saveCut: 0.05, distanceBoost: 1.35 },
+    { id: 'ramen', name: '라민야말', odds: 4, desc: '이동 속도 1.5배 · 슛 속도 1.3배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -20%p · 감아차기 90% · 무회전 10%(필중) · 포지션 RW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.3, speed: 1.5, distanceBoost: 1.3, saveCut: 0.20, curl: true, curlChance: 0.90, knuckleChance: 0.10 },
+    { id: 'mbappe', name: '음바페', odds: 1, desc: '이동 속도 1.75배 · 슛 속도 1.2배 · 슛 거리 1.5배 · 상대 골키퍼 선방율 -10%p · 감아차기 95% · 무회전 5%(필중) · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.2, speed: 1.75, distanceBoost: 1.5, saveCut: 0.1, curl: true, curlChance: 0.95, knuckleChance: 0.05 },
+    { id: 'ivan', name: '이반 페리시치', pool: 'reward', odds: 0, desc: '이동 속도 1.45배 · 슛 속도 1.1배 · 상대 골키퍼 선방율 -5%p · 포지션 LB(이동 속도 +0.1 · 수비적인 AI)', shot: 1.1, speed: 1.45, saveCut: 0.05},
+    { id: 'kaka', name: '카카', pool: 'reward', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.15배 · 슛 거리 1.2배 · 감아차기 20% · 일반 직선 80% · 포지션 CAM(슛 속도 +0.1 · 공격적인 AI)', shot: 1.15, speed: 1.55, saveCut: 0, distanceBoost: 1.2, curl: true, curlChance: 0.2 },
+    { id: 'pele', name: '펠레', pool: 'reward', odds: 0, desc: '이동 속도 1.5배 · 슛 속도 1.3배 · 슛 거리 1.2배 · 상대 골키퍼 선방율 -30%p · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.3, speed: 1.5, saveCut: 0.30, distanceBoost: 1.2 },
+    { id: 'chabum', name: '차범근', pool: 'reward', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.35배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -35%p · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.35, speed: 1.55, distanceBoost: 1.3, saveCut: 0.35 },
+    { id: 'puskas', name: '푸스카스', pool: 'reward', odds: 0, desc: '이동 속도 1.45배 · 슛 속도 1.45배 · 슛 거리 1.4배 · 상대 골키퍼 선방율 -40%p · 감아차기 50% · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.45, speed: 1.45, distanceBoost: 1.4, saveCut: 0.40, curl: true, curlChance: 0.50 },
+    { id: 'henry', name: '앙리', pool: 'reward', odds: 0, desc: '이동 속도 1.65배 · 슛 속도 1.45배 · 슛 거리 1.45배 · 상대 골키퍼 선방율 -45%p · 감아차기 80% · 포지션 LW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.45, speed: 1.65, distanceBoost: 1.45, saveCut: 0.45, curl: true, curlChance: 0.80 },
+    { id: 'cruyff', name: '크루이프', pool: 'reward', odds: 0, noUpg: true, desc: '이동 속도 1.7배 · 슛 속도 1.5배 · 슛 거리 1.5배 · 상대 골키퍼 선방율 -25%p · 감아차기 90% · 감아차기 v2 10%(남색, 100% 득점) · 강화 불가(아이템 장착만 가능) · 포지션 CAM(슛 속도 +0.1 · 공격적인 AI)', shot: 1.5, speed: 1.7, distanceBoost: 1.5, saveCut: 0.25, curl: true, curlChance: 0.90, ecurlChance: 0.10 },
+    { id: 'r9', name: '호나우두 나자리우', pool: 'reward', odds: 0, desc: '이동 속도 1.7배 · 슛 속도 1.5배 · 슛 거리 1.6배 · 상대 골키퍼 선방율 -55%p · 감아차기 50% · 감아차기 v2 40%(남색, 100% 득점) · 무회전 10%(필중) · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.5, speed: 1.7, distanceBoost: 1.6, saveCut: 0.55, curl: true, curlChance: 0.50, ecurlChance: 0.40, knuckleChance: 0.10 },
+    { id: 'carlos', name: '카를로스', pool: 'boss', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.5배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -15%p · 감아차기 40% · 필중슛 15%(빨간 직선, 무조건 골) · UFO 5%(주황, 무조건 골) · 일반 직선 40% · 포지션 LB(이동 속도 +0.1 · 수비적인 AI)', shot: 1.5, speed: 1.55, distanceBoost: 1.55, saveCut: 0.15, shotMix: { sure: 0.15, curl: 0.40, ufo: 0.05 }, },
+    { id: 'bale', name: '베일', pool: 'boss', odds: 0, noUpg: true, desc: '이동 속도 1.7배 · 슛 속도 1.55배 · 슛 거리 1.55배 · 상대 골키퍼 선방율 -30%p · 감아차기 80% · 감아차기 v2 20%(남색, 100% 득점) · 강화 불가(아이템 장착만 가능) · 포지션 RW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.55, speed: 1.7, distanceBoost: 1.55, saveCut: 0.3, curl: true, curlChance: 0.8, ecurlChance: 0.2},
+    { id: 'vinicius', name: '비니시우스', pool: 'boss', odds: 0, noUpg: true, desc: '이동 속도 1.7배 · 슛 속도 1.55배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -30%p · 감아차기 85% · 감아차기 v2 10%(남색, 100% 득점) · 무회전 5%(필중) · 강화 불가(아이템 장착만 가능) · 포지션 LW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.55, speed: 1.7, distanceBoost: 1.35, saveCut: 0.3, curl: true, curlChance: 0.85, ecurlChance: 0.1, knuckleChance: 0.05 },
+    { id: 'lewandowski', name: '레반도프스키', pool: 'boss', odds: 0, desc: '이동 속도 1.55배 · 슛 속도 1.45배 · 슛 거리 1.45배 · 상대 골키퍼 선방율 -25%p · 감아차기 85% · 감아차기 v2 15%(남색, 100% 득점) · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.45, speed: 1.55, distanceBoost: 1.45, saveCut: 0.25, curl: true, curlChance: 0.85, ecurlChance: 0.15},
+    { id: 'falcao', name: '팔카오', pool: 'shop', odds: 0, desc: '이동 속도 1.6배 · 슛 속도 1.4배 · 슛 거리 1.4배 · 상대 골키퍼 선방율 -10%p · 감아차기 v2 25%(남색, 100% 득점) · 일반 직선 75% · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.4, speed: 1.6, distanceBoost: 1.4, saveCut: 0.1, ecurlChance: 0.25 },
     { id: 'yuhyunseung', name: '유현승', pool: 'code', odds: 0, noUpg: true, noEquip: true, desc: '이동 속도 1.85배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 필중 25% · 감아차기 25% · 감아차기 v2 25% · 무회전 25% (강화·아이템 불가)', shot: 2, speed: 1.85, distanceBoost: 2, saveCut: 1, curl: true, shotMix: { sure: 0.25, curl: 0.25, ecurl: 0.25, knuckle: 0.25 } },
     { id: 'oiiacat', name: '오이아캣', pool: 'code', odds: 0, noUpg: true, noEquip: true, avatar: '🐱', fullGraph: true, sureName: '오이아슛', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 오이아슛 100%(필중) (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
     { id: 'maxwell', name: '맥스웰', pool: 'code', odds: 0, noUpg: true, noEquip: true, avatar: '🐱', fullGraph: true, sureName: '도도도도도도', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 도도도도도도 100%(필중) (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
-    { id: 'kinggodmax', name: '킹갓엠퍼러 맥스웰', pool: 'shop', odds: 0, noUpg: true, noEquip: true, avatar: '👑', fullGraph: true, sureName: '도도도도도도', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 도도도도도도 100%(필중) · 골을 넣을 때마다 주위를 도는 작은 맥스웰 소환(최대 7개, 닿으면 10 대미지, 한 바퀴에 한 번씩 공격) · 본체 체력 100만, 소환수는 대포 한 방에 죽음 (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
-    { id: 'bonkdog', name: '본크 도그', pool: 'shop', odds: 0, noUpg: true, noEquip: true, avatar: '🐕', fullGraph: true, sureName: '도그슛', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 도그슛 100%(필중, 맞고 있는 강아지가 날아감) · 범위 안의 상대를 야구방망이로 팹니다 (10 대미지, 쿨 0.2초) (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
+    { id: 'kinggodmax', name: '킹갓엠퍼러 맥스웰', pool: 'shop', odds: 0, noUpg: true, noEquip: true, avatar: '👑', fullGraph: true, sureName: '도도도도도도', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 도도도도도도 100%(필중) · 골을 넣을 때마다 주위를 도는 작은 맥스웰 소환(최대 7개, 닿으면 10 대미지, 한 바퀴에 한 번씩 공격) · 본체 체력 100만 · 미니웰은 초당 100 체력 회복, 받는 대미지 90% 감소 · 때릴 때마다 게이지가 올라 가득 차면 광폭화(회전 3배, 대미지 2배), 광폭화 중에는 게이지가 줄어들고 때리면 다시 올라감 (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
+    { id: 'bonkdog', name: '본크 도그', pool: 'shop', odds: 0, noUpg: true, noEquip: true, avatar: '🐕', fullGraph: true, sureName: '도그슛', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 도그슛 100%(필중, 맞고 있는 강아지가 날아감) · 범위 안의 상대를 야구방망이로 팹니다 (5 대미지, 쿨 0.2초) (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
     { id: 'chipicat', name: '치피캣', pool: 'shop', odds: 0, noUpg: true, noEquip: true, avatar: '😺', fullGraph: true, sureName: '치피치피차파차파', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 치피치피차파차파 100%(필중, 왔다갔다 하는 치피캣 공) · 범위 안에 상대가 있으면 0.1초마다 상대에게 순간이동해 5 대미지를 주고 원래 자리로 돌아옴 (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
     { id: 'rainbowmax', name: '레인보우 맥스웰', pool: 'shop', odds: 0, noUpg: true, noEquip: true, avatar: '🌈', fullGraph: true, sureName: '도도도도도도', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 도도도도도도 100%(필중) · 본체 체력 500 · 대포알 50% 방어 · 1초마다 자기가 있던 자리에 빙글빙글 도는 무지개 맥스웰 소환 (체력 5000 · 방어 90% · 통과 불가, 경기가 끝날 때까지 유지) (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
     { id: 'tank', name: '탱크', pool: 'shop', odds: 0, noItem: true, avatar: '🪖', desc: '이동 속도 0.6배 · 슛 속도 1.7배 · 슛 거리 0 · 선방율 -0%p · 공격력 100 · 조이스틱을 놓으면 공 대신 유도 대포알 발사(맞은 선수는 죽고 3초 뒤 부활) · 탱크끼리 붙으면 체력 50', shot: 1.7, speed: 0.6, saveCut: 0 },
@@ -1382,16 +1404,16 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     { id: 'huhcat', name: '허 고양이', pool: 'shop', odds: 0, noUpg: true, noEquip: true, avatar: '😦', fullGraph: true, desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · 일반 직선슛 · 3초마다 "HUH?" 하면 상대 골키퍼와 선수 전원이 1초 동안 멈춤 (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1 },
     { id: 'spinfish', name: 'SPINING FISH', pool: 'shop', odds: 0, noUpg: true, noEquip: true, avatar: '🐟', fullGraph: true, sureName: 'SPIN SPIN', desc: '이동 속도 2배 · 슛 속도 2배 · 슛 거리 2배 · 상대 골키퍼 선방율 -100%p · SPIN SPIN 100%(필중) (강화·아이템 불가)', shot: 2, speed: 2, distanceBoost: 2, saveCut: 1, shotMix: { sure: 1 } },
     { id: 'knucklemaster', name: '무회전 장인', pool: 'shop', odds: 0, desc: '기본 능력치 · 무회전 15%(필중) · 강화할 때마다 무회전 +5%', shot: 1, speed: 1, saveCut: 0, knuckleChance: 0.15, upgKnuckle: true },
-    { id: 'griezmann', name: '그리즈만', pool: 'aletti', odds: 5, desc: '이동 속도 1.45배 · 슛 속도 1.3배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -10%p · 감아차기 100%', shot: 1.3, speed: 1.45, distanceBoost: 1.3, saveCut: 0.1, curl: true, curlChance: 1},
-    { id: 'forlan', name: '디에고 포를란', pool: 'aletti', odds: 4, desc: '이동 속도 1.45배 · 슛 속도 1.25배 · 슛 거리 1.2배 · 상대 골키퍼 선방율 -30%p · 감아차기 85% · 무회전 15%(필중)', shot: 1.25, speed: 1.45, distanceBoost: 1.2, saveCut: 0.3, curl: true, curlChance: 0.85, knuckleChance: 0.15 },
-    { id: 'manolo', name: '마놀로 산체스', pool: 'aletti', odds: 8, desc: '이동 속도 1.45배 · 슛 속도 1.25배 · 슛 거리 1.1배 · 상대 골키퍼 선방율 -25%p · 감아차기 70% · 일반 직선 30%', shot: 1.25, speed: 1.45, distanceBoost: 1.1, saveCut: 0.25, curl: true, curlChance: 0.70 },
-    { id: 'aletileekangin', name: '알레띠 이강인', pool: 'aletti', odds: 12, desc: '이동 속도 1.4배 · 슛 속도 1.2배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -10%p · 감아차기 90% · 일반 직선 10%', shot: 1.2, speed: 1.4, distanceBoost: 1.35, saveCut: 0.1, curl: true, curlChance: 0.90 },
-    { id: 'juninho', name: '주니뉴 파울리스타', pool: 'aletti', odds: 15, desc: '이동 속도 1.5배 · 슛 속도 1.15배 · 슛 거리 1.2배 · 상대 골키퍼 선방율 -20%p · 감아차기 60% · 일반 직선 40%', shot: 1.15, speed: 1.5, distanceBoost: 1.2, saveCut: 0.20, curl: true, curlChance: 0.60 },
-    { id: 'joaofelix', name: '주앙 펠릭스', pool: 'aletti', odds: 17, desc: '이동 속도 1.5배 · 슛 속도 1.2배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -15%p · 감아차기 50% · 일반 직선 50%', shot: 1.2, speed: 1.5, saveCut: 0.15, curl: true, curlChance: 0.50, distanceBoost: 1.35 },
-    { id: 'adrianlopez', name: '아드리안 로페스', pool: 'aletti', odds: 20, desc: '이동 속도 1.55배 · 슛 속도 1.1배 · 상대 골키퍼 선방율 -10%p', shot: 1.1, speed: 1.55, saveCut: 0.10 },
-    { id: 'galletti', name: '루시아노 갈레티', pool: 'aletti', odds: 19, desc: '이동 속도 1.45배 · 슛 속도 1.05배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -5%p', shot: 1.05, speed: 1.45, saveCut: 0.05, distanceBoost: 1.3 },
-    { id: 'son', name: '소농민', pool: 'special', odds: 95, desc: '기본 능력치 · 감아차기 50% 확률', shot: 1, speed: 1, saveCut: 0, curl: true, curlChance: 0.5 },
-    { id: 'son2', name: '손흥민', pool: 'special', odds: 5, desc: '이동 속도 1.5배 · 슛 속도 1.15배 · 상대 골키퍼 선방율 -10%p · 감아차기 100%', shot: 1.15, speed: 1.5, saveCut: 0.1, curl: true, curlChance: 1 }
+    { id: 'griezmann', name: '그리즈만', pool: 'aletti', odds: 5, desc: '이동 속도 1.45배 · 슛 속도 1.3배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -10%p · 감아차기 100% · 포지션 CAM(슛 속도 +0.1 · 공격적인 AI)', shot: 1.3, speed: 1.45, distanceBoost: 1.3, saveCut: 0.1, curl: true, curlChance: 1},
+    { id: 'forlan', name: '디에고 포를란', pool: 'aletti', odds: 4, desc: '이동 속도 1.45배 · 슛 속도 1.25배 · 슛 거리 1.2배 · 상대 골키퍼 선방율 -30%p · 감아차기 85% · 무회전 15%(필중) · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.25, speed: 1.45, distanceBoost: 1.2, saveCut: 0.3, curl: true, curlChance: 0.85, knuckleChance: 0.15 },
+    { id: 'manolo', name: '마놀로 산체스', pool: 'aletti', odds: 8, desc: '이동 속도 1.45배 · 슛 속도 1.25배 · 슛 거리 1.1배 · 상대 골키퍼 선방율 -25%p · 감아차기 70% · 일반 직선 30% · 포지션 CB(이동 속도 +0.1 · 수비적인 AI)', shot: 1.25, speed: 1.45, distanceBoost: 1.1, saveCut: 0.25, curl: true, curlChance: 0.70 },
+    { id: 'aletileekangin', name: '알레띠 이강인', pool: 'aletti', odds: 12, desc: '이동 속도 1.4배 · 슛 속도 1.2배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -10%p · 감아차기 90% · 일반 직선 10% · 포지션 RW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.2, speed: 1.4, distanceBoost: 1.35, saveCut: 0.1, curl: true, curlChance: 0.90 },
+    { id: 'juninho', name: '주니뉴 파울리스타', pool: 'aletti', odds: 15, desc: '이동 속도 1.5배 · 슛 속도 1.15배 · 슛 거리 1.2배 · 상대 골키퍼 선방율 -20%p · 감아차기 60% · 일반 직선 40% · 포지션 CAM(슛 속도 +0.1 · 공격적인 AI)', shot: 1.15, speed: 1.5, distanceBoost: 1.2, saveCut: 0.20, curl: true, curlChance: 0.60 },
+    { id: 'joaofelix', name: '주앙 펠릭스', pool: 'aletti', odds: 17, desc: '이동 속도 1.5배 · 슛 속도 1.2배 · 슛 거리 1.35배 · 상대 골키퍼 선방율 -15%p · 감아차기 50% · 일반 직선 50% · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.2, speed: 1.5, saveCut: 0.15, curl: true, curlChance: 0.50, distanceBoost: 1.35 },
+    { id: 'adrianlopez', name: '아드리안 로페스', pool: 'aletti', odds: 20, desc: '이동 속도 1.55배 · 슛 속도 1.1배 · 상대 골키퍼 선방율 -10%p · 포지션 ST(슛 속도 +0.1 · 공격적인 AI)', shot: 1.1, speed: 1.55, saveCut: 0.10 },
+    { id: 'galletti', name: '루시아노 갈레티', pool: 'aletti', odds: 19, desc: '이동 속도 1.45배 · 슛 속도 1.05배 · 슛 거리 1.3배 · 상대 골키퍼 선방율 -5%p · 포지션 RW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.05, speed: 1.45, saveCut: 0.05, distanceBoost: 1.3 },
+    { id: 'son', name: '소농민', pool: 'special', odds: 95, desc: '기본 능력치 · 감아차기 50% 확률 · 포지션 LW(슛 속도 +0.1 · 공격적인 AI)', shot: 1, speed: 1, saveCut: 0, curl: true, curlChance: 0.5 },
+    { id: 'son2', name: '손흥민', pool: 'special', odds: 5, desc: '이동 속도 1.5배 · 슛 속도 1.15배 · 상대 골키퍼 선방율 -10%p · 감아차기 100% · 포지션 LW(슛 속도 +0.1 · 공격적인 AI)', shot: 1.15, speed: 1.5, saveCut: 0.1, curl: true, curlChance: 1 }
   ];
   // 능력치 표시: 기본 선수 대비 배수 · 상대 골키퍼 선방율 감소
   const mul = (v) => +(v || 1).toFixed(2) + '배';
@@ -1565,7 +1587,16 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     const e = effChar(ch);
     return baseStats(e) + (ch.upgKnuckle ? ' · 무회전 ' + Math.round((e.knuckleChance || 0) * 100) + '%' : ''); 
   }
+const POSITIONS = { oops: ['ST', 'att'], goat: ['RW', 'att'], haaland: ['ST', 'att'], kane: ['ST', 'att'], neymar: ['LW', 'att'], salah: ['RW', 'att'], bellingham: ['CAM', 'att'], leekangin: ['RW', 'att'], beckham: ['RW', 'att'], zidane: ['CAM', 'att'], maradona: ['CAM', 'att'], ronaldinho: ['LW', 'att'], ramen: ['RW', 'att'], mbappe: ['ST', 'att'], kaka: ['CAM', 'att'], pele: ['ST', 'att'], chabum: ['ST', 'att'], puskas: ['ST', 'att'], henry: ['LW', 'att'], cruyff: ['CAM', 'att'], r9: ['ST', 'att'], bale: ['RW', 'att'], vinicius: ['LW', 'att'], lewandowski: ['ST', 'att'], falcao: ['ST', 'att'], griezmann: ['CAM', 'att'], forlan: ['ST', 'att'], aletileekangin: ['RW', 'att'], juninho: ['CAM', 'att'], joaofelix: ['ST', 'att'], adrianlopez: ['ST', 'att'], galletti: ['RW', 'att'], son: ['LW', 'att'], son2: ['LW', 'att'], kdb: ['CM', 'def'], kimminjae: ['CB', 'def'], ivan: ['LB', 'def'], carlos: ['LB', 'def'], manolo: ['CB', 'def'] };   // 포지션: RW·ST·LW·공미(CAM)=공격형(슛 속도 +0.1, 공격적 AI) / CM·LB·RB·CB 등=수비형(이동 속도 +0.1, 수비적 AI). 밈 캐릭터는 스탯 증가 없이 항상 공격적 AI
+  const posCacheMap = new WeakMap();
   function effChar(ch) {
+    const e = effChar0(ch), pos = POSITIONS[ch.id];
+    if (!pos) return e;
+    let r = posCacheMap.get(e);
+    if (!r) { r = Object.assign({}, e); if (pos[1] === 'att') r.shot = +(r.shot + 0.1).toFixed(3); else r.speed = +(r.speed + 0.1).toFixed(3); posCacheMap.set(e, r); }
+    return r;
+  }
+  function effChar0(ch) {
     if (ch.noEquip) return ch;   // 유현승: 강화·아이템 효과 없음
     const lv = upgLevel(ch.id), q = equips[ch.id] || {}, sig = eqSig(ch.id);
     if (!lv && !sig.replace(/,/g, '')) return ch;
@@ -1996,7 +2027,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
 
   function startMatch(lv) {
     if (lv) level = lv;
-    rewardGranted = false; statues.length = 0; orbs.length = 0; ALL.forEach((q) => { q.sumT = 1; q.huhT = 3; });
+    rewardGranted = false; statues.length = 0; orbs.length = 0; aiMemReset(); ALL.forEach((q) => { q.orbGauge = 0; q.rageOn = false; q.sumT = 1; q.huhT = 3; });
     score = [0, 0]; timeLeft = MATCH; shownSec = -1;
     hud(); updateClock();
     $('menu').hidden = true; $('end').hidden = true;
@@ -2244,6 +2275,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     return [x, y, pts];
   }
   function shootHuman(p, aX, aY) {
+    aiNoteShot(p);
     const pl = planShot(p, aX, aY);
     const ch = charOf(p);
     const drag = ch.distanceBoost ? 1.15 / ch.distanceBoost : 1.15;
@@ -2287,6 +2319,55 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     beep(260, 0.06);
   }
 
+  // ---- AI 학습(상대 패턴 기억): 한 판 안에서 내 플레이 습관과 태클 성공률을 기억해 적응한다 ----
+  const aiMem = { lungeTry: 0, lungeWin: 0, shots: 0, shotDist: 0 };   // 이번 판에서만 기억한다 (새 판을 시작하면 초기화)
+  function aiMemReset() { aiMem.lungeTry = 0; aiMem.lungeWin = 0; aiMem.shots = 0; aiMem.shotDist = 0; }
+  function aiMemSave() {}
+  function aiNoteShot(p) { if (botMode || p !== M) return; aiMem.shots++; aiMem.shotDist += Math.max(0, p.y); aiMemSave(); }   // 내가 어디서 슛하는지 (골대까지 거리)
+  const aiLungeSkill = () => clamp(0.6 + ((aiMem.lungeWin + 1) / (aiMem.lungeTry + 3) - 0.33) * 2, 0.3, 1.4);   // 태클이 잘 먹히면 더 자주, 안 먹히면 덜
+  const aiPress = () => clamp(((aiMem.shotDist + 300 * 2) / (aiMem.shots + 2) - 200) / 200, 0, 1);              // 내가 멀리서 쏠수록 수비 라인을 올린다
+  // 공이 없을 때의 AI: 무작정 달려들지 않고 수비 위치를 잡는다
+  //  - 상대가 공을 들고 있으면 상대와 우리 골대 사이에서 버티다가(견제), 가까워지면 가끔 공을 향해 태클
+  //  - 공이 주인 없이 굴러가면 우리 진영에 있거나 내가 더 가까울 때만 쫓고, 아니면 우리 진영 중앙에서 대기
+  function aiStyle(p) {   // 'att' 공격적 / 'def' 수비적 / 'mid' 보통 (밈 캐릭터는 항상 공격적)
+    const id = charOf(p).id;
+    if (typeof MEME_CHARACTER_IDS !== 'undefined' && MEME_CHARACTER_IDS.includes(id)) return 'att';
+    const pos = POSITIONS[id]; return pos ? pos[1] : 'mid';
+  }
+  function aiNoBall(p, o, sp, ac, dt) {
+    const st = aiStyle(p);
+    const down = p.team === 1, ownY = down ? 0 : H, line = 0.26 + 0.14 * aiPress() + (st === 'att' ? 0.12 : st === 'def' ? -0.06 : 0), myHalfY = down ? H * line : H * (1 - line);
+    if (p._hadBall && holder !== p) { p._hadBall = false; if (holder === o) { p.lungeT = 0.45; p.lungeCd = 0; aiMem.lungeTry++; p.lungeCheck = 0.8; } }   // 빼앗기면 바로 되찾으러 간다
+    const oAlive = !(o.dead > 0);
+    if (p.lungeCheck > 0) { p.lungeCheck -= dt; if (holder === p) { aiMem.lungeWin++; p.lungeCheck = 0; aiMemSave(); } else if (p.lungeCheck <= 0) aiMemSave(); }   // 태클 결과를 기억
+    let tx, ty;
+    if (holder === o && oAlive) {
+      const dist = Math.hypot(o.x - p.x, o.y - p.y);
+      let vx = W / 2 - o.x, vy = ownY - o.y; const n = Math.hypot(vx, vy) || 1;
+      const jd = 64 - 14 * aiPress() + (st === 'att' ? -10 : st === 'def' ? 10 : 0);
+      tx = o.x + vx / n * jd; ty = o.y + vy / n * jd;            // 상대와 우리 골대 사이
+      p.lungeT = Math.max(0, (p.lungeT || 0) - dt); p.lungeCd = Math.max(0, (p.lungeCd || 0) - dt);
+      if (dist < 85 && p.lungeCd <= 0 && p.lungeT <= 0 && Math.random() < dt * 2.2 * aiLungeSkill() * (st === 'att' ? 1.3 : st === 'def' ? 0.7 : 1)) { p.lungeT = 0.4; p.lungeCd = 1.3; aiMem.lungeTry++; p.lungeCheck = 0.8; }
+      if (p.lungeT > 0) { tx = B.x + o.fdx * 20; ty = B.y + o.fdy * 20; }   // 태클!
+    } else if (holder && holder !== p) {
+      tx = B.x; ty = B.y;
+    } else {
+      const dP = Math.hypot(B.x - p.x, B.y - p.y), dO = oAlive ? Math.hypot(B.x - o.x, B.y - o.y) : 1e9;
+      const ownHalf = down ? B.y < H * 0.5 : B.y > H * 0.5;
+      const still = Math.hypot(B.vx, B.vy) < 40;   // 멈춘 공은 더 가까운 쪽이 가져온다 (둘 다 기다리는 교착 방지)
+      if (ownHalf || dP < dO - (still ? 0 : st === 'att' ? -10 : st === 'def' ? 25 : 12)) { const tt = clamp(dP / Math.max(sp, 60), 0, 0.9) * 0.6; tx = B.x + B.vx * tt; ty = B.y + B.vy * tt; }   // 공이 갈 길목을 예측해서 가로챈다
+      else { tx = clamp(W / 2 + (B.x - W / 2) * 0.5, 50, W - 50); ty = myHalfY; }   // 기다리기
+    }
+    drive(p, clamp(tx, 18, W - 18), clamp(ty, 18, H - 18), sp, ac, dt);
+  }
+  // 공을 들었을 때: 상대가 바짝 붙으면 앞으로 밀고 가지 않고 옆으로 피한다
+  const aiShootShift = (p) => { const st = aiStyle(p); return st === 'att' ? -0.1 : st === 'def' ? 0.07 : 0; };   // 공격형은 더 일찍 슛, 수비형은 더 가까이서 슛
+  function aiCarryTarget(p, o, goalX, goalY) {
+    const dist = o.dead > 0 ? 1e9 : Math.hypot(o.x - p.x, o.y - p.y);
+    if (dist < 95) { const side = p.x < o.x ? -1 : 1; return [clamp(p.x + side * 90, 30, W - 30), p.y + (goalY > p.y ? 14 : -14)]; }
+    return [goalX, goalY];
+  }
+
   function moveAI(dt) {
     const d = DIFF[level];
     if (state === 'goalkick') {                       // wait where the keeper can find him
@@ -2298,17 +2379,15 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
 
     if (holder === A) {
       // Run at the goal with the ball and always shoot once close enough
-      A.hold += dt;
+      A.hold += dt; A._hadBall = true;
       let tx = W / 2 + Math.sin(clockT * 1.6) * 55;
       if (M.y > A.y && M.y - A.y < 90 && Math.abs(M.x - A.x) < 45) tx = A.x + (A.x < M.x ? -1 : 1) * 70;
-      drive(A, clamp(tx, 30, W - 30), H - 20, d.speed * 0.92, d.accel, dt);
-      if (A.think <= 0 && A.cd <= 0 && A.stun <= 0 && (B.y > H * 0.55 || A.hold > 3)) aiShoot(d);
+      const [cx, cy] = aiCarryTarget(A, M, clamp(tx, 30, W - 30), H - 20);
+      drive(A, cx, cy, d.speed * 0.92, d.accel, dt);
+      if (A.think <= 0 && A.cd <= 0 && A.stun <= 0 && (B.y > H * (0.55 + aiShootShift(A)) || A.hold > 3)) aiShoot(d);
     } else {
       A.hold = 0;
-      let tx, ty;
-      if (holder === M) { tx = B.x + M.fdx * 26; ty = B.y + M.fdy * 26; }   // meet the ball head on
-      else { tx = B.x + B.vx * 0.2; ty = B.y + B.vy * 0.2; }
-      drive(A, tx, ty, d.speed, d.accel, dt);
+      aiNoBall(A, M, d.speed, d.accel, dt);
     }
   }
 
@@ -2331,21 +2410,19 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
       }
     }
     if (holder === p) {
-      p.hold += dt;
+      p.hold += dt; p._hadBall = true;
       let tx = W / 2 + Math.sin(clockT * 1.6 + p.team * 2.1) * 55;
       if (Math.abs(o.y - p.y) < 90 && (down ? o.y > p.y : o.y < p.y) && Math.abs(o.x - p.x) < 45) tx = p.x + (p.x < o.x ? -1 : 1) * 70;
-      drive(p, clamp(tx, 30, W - 30), down ? H - 20 : 20, sp, ac, dt);
-      const close = down ? B.y > H * 0.55 : B.y < H * 0.45;
+      const [cx, cy] = aiCarryTarget(p, o, clamp(tx, 30, W - 30), down ? H - 20 : 20);
+      drive(p, cx, cy, sp, ac, dt);
+      const sh = aiShootShift(p), close = down ? B.y > H * (0.55 + sh) : B.y < H * (0.45 - sh);
       if (p.think <= 0 && p.cd <= 0 && p.stun <= 0 && (close || p.hold > 3) && !(isTank(p) && enemyAlive(p.team))) {
         rollShotType(ch, p.team); shootHuman(p, 0, 0);
         p.think = 0.3 + Math.random() * 0.3;
       }
     } else {
       p.hold = 0;
-      let tx, ty;
-      if (holder === o) { tx = B.x + o.fdx * 26; ty = B.y + o.fdy * 26; }
-      else { tx = B.x + B.vx * 0.2; ty = B.y + B.vy * 0.2; }
-      drive(p, tx, ty, sp, ac, dt);
+      aiNoBall(p, o, sp, ac, dt);
     }
   }
 
@@ -2402,6 +2479,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     for (let i = 0; i < ALL.length; i++) {
       for (let j = i + 1; j < ALL.length; j++) {
         const a = ALL[i], b = ALL[j];
+        if (a.dead > 0 || b.dead > 0) continue;
         const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
         if (d < min && d > 0.01) {
           const nx = dx / d, ny = dy / d, push = (min - d) / 2;
@@ -2600,7 +2678,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
       p.cd = Math.max(0, p.cd - dt); p.stun = Math.max(0, p.stun - dt);
       p.noGrab = Math.max(0, p.noGrab - dt); p.tackleT = Math.max(0, p.tackleT - dt);
       if (p.freezeT > 0) p.freezeT = Math.max(0, p.freezeT - dt);
-      if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; spawnPos(p); p.hp = hpFor(p); p.freezeT = 0; p.stun = 0; p.noGrab = 0; p.vx = 0; p.vy = 0; } }   // 1초 뒤 부활
+      if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.r = p.r0; spawnPos(p); p.hp = hpFor(p); p.freezeT = 0; p.stun = 0; p.noGrab = 0; p.vx = 0; p.vy = 0; } }   // 1초 뒤 부활
     });
     kickBuf = Math.max(0, kickBuf - dt); kickBuf2 = Math.max(0, kickBuf2 - dt);
     fx.forEach((f) => { f.t += dt; });
@@ -2653,7 +2731,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     }
     updateFacing(M, dt); updateFacing(A, dt);
     ALL.forEach((p) => { if (p.freezeT > 0 && !(p.dead > 0)) { p.x = p.fx; p.y = p.fy; p.vx = 0; p.vy = 0; } });   // 허…? 얼어붙은 선수
-    ALL.forEach((p) => { if (p.dead > 0) { p.x = -999; p.y = -999; p.vx = 0; p.vy = 0; } });   // 죽은 선수는 경기장 밖
+    ALL.forEach((p) => { if (p.dead > 0) { p.x = p.deadX; p.y = p.deadY; p.vx = 0; p.vy = 0; p.r = 0; } else if (p.r === 0) p.r = p.r0; });   // 죽은 선수는 멀리 치우지 않고 크기(히트박스)를 0으로 줄여 그 자리에 둔다
     if (state === 'playing') {                                        // 탱크: 조이스틱 놓으면(또는 슛 버튼) 대포알
       if (!botMode && isTank(M) && kickBuf > 0 && M.cd <= 0 && !(M.dead > 0) && enemyAlive(0)) { fireCannon(M, aimX, aimY); kickBuf = 0; relAim[0] = null; }
       if (pvp && isTank(A) && kickBuf2 > 0 && A.cd <= 0 && !(A.dead > 0) && enemyAlive(1)) { fireCannon(A, aim2X, aim2Y); kickBuf2 = 0; relAim[1] = null; }
@@ -2736,7 +2814,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
     ctx.restore();
   }
   function isBonk(p) { return p.role !== 'gk' && charOf(p).id === 'bonkdog'; }
-  const BONK_DMG = 1, BONK_CD = 0.2;
+  const BONK_DMG = 5, BONK_CD = 0.2;
   function updateBonk(dt) {
     ALL.forEach((p) => {
       if (!isBonk(p)) return;
@@ -2749,7 +2827,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
       if (p.bonkT > 0) return;
       p.bonkT = BONK_CD;
       foes.forEach((q) => { hurtPlayer(q, BONK_DMG); fx.push({ x: q.x, y: q.y, t: 0, c: '#ffd34d' }); });
-      os.forEach((b) => { b.hp -= BONK_DMG; fx.push({ x: b.x, y: b.y, t: 0, c: '#ffd34d' }); if (b.hp <= 0) { const k = orbs.indexOf(b); if (k >= 0) orbs.splice(k, 1); } });
+      os.forEach((b) => { orbHurt(b, BONK_DMG); fx.push({ x: b.x, y: b.y, t: 0, c: '#ffd34d' }); });
     });
   }
   const CHIPI_SHEET = new Image(); let chipiReady = false;
@@ -2763,7 +2841,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
   }
   function isChipi(p) { return p.role !== 'gk' && charOf(p).id === 'chipicat'; }
   const CHIPI_DMG = 5, CHIPI_CD = 0.1, CHIPI_RANGE = 5.2 * 7;   // 범위 = 본크 도그 범위(반경의 5.2배)의 7배
-  function chipiReturn(p) { if (p.chipiHome) { p.x = p.chipiHome.x; p.y = p.chipiHome.y; p.chipiHome = null; } p.chipiBack = 0; }
+  function chipiReturn(p) { if (p.chipiHome) { p.x = p.chipiHome.x; p.y = p.chipiHome.y; p.chipiHome = null; if (p.dead > 0) { p.deadX = p.x; p.deadY = p.y; } } p.chipiBack = 0; }
   function updateChipi(dt) {
     ALL.forEach((p) => {
       if (!isChipi(p)) return;
@@ -4082,6 +4160,7 @@ body.meme-mode #menu.lobby .lobby-pop .mini-btn { background:#eee !important; co
   $('closeSettings').addEventListener('click', () => closeModal('settingsScreen'));
   // ---- 업데이트 노트 (설정 옆 📝) ----
   const UPDATE_NOTES = [
+    { v: '4.6.8', items: ['AI 개선, 포지션 시스템 추가, 킹갓 미니웰 능력 추가, 버그 픽스'] },
     { v: '4.6.7', items: ['버그 픽스'] },
     { v: '4.6.6', items: ['버그 픽스'] },
     { v: '4.6.5', items: ['버그 픽스'] },
