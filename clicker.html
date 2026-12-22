@@ -3,7 +3,7 @@
 <title>포켓 클리커</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '1.0.1';
+var PC_VERSION = '1.1.0';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -57,6 +57,194 @@ body{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit
 <div id="boost"></div>
 <button id="auto" disabled></button>
 <button id="b" aria-label="도형 누르기"></button>
+<style>
+.scr{position:fixed;inset:0;z-index:10;background:#fff;color:#111;font-family:system-ui,sans-serif}
+.scr[hidden],#home[hidden]{display:none}
+.big{border:3px solid #111;border-radius:18px;background:#fff;color:#111;font:800 24px system-ui,sans-serif;cursor:pointer;padding:18px 28px}
+.blue{background:#1d6bff;color:#fff;border-color:#1d6bff}
+#lobby h1{position:absolute;top:30%;width:100%;text-align:center;font-size:42px;margin:0}
+#play{position:absolute;right:20px;bottom:calc(24px + env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px)))}
+#pick:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#pick .big{width:min(280px,80vw)}
+.small{position:fixed;top:calc(12px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)));right:12px;z-index:11;padding:10px 16px;border:2px solid #111;border-radius:10px;background:#fff;color:#111;font:700 16px system-ui,sans-serif;cursor:pointer}
+#duel{touch-action:none}
+#duel canvas{display:block;width:100%;height:100%;touch-action:none}
+#cpu{left:12px;right:auto}
+</style>
+<div id="lobby" class="scr"><h1>포켓 클리커</h1><div id="lver" style="position:absolute;top:calc(10px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)));width:100%;text-align:center;font-weight:700;color:#777"></div><button id="play" class="big blue">▶ 플레이</button></div>
+<div id="pick" class="scr" hidden><button id="toDuel" class="big blue">1 vs 1</button><button id="toClick" class="big">클리커</button><button id="toLobby" class="big">뒤로</button></div>
+<div id="duel" class="scr" hidden><canvas id="cv"></canvas><button id="cpu" class="small">상대: 사람</button><button id="quit" class="small">로비</button></div>
+<button id="home" class="small" hidden>로비</button>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+function show(name){
+ window.pcScreen=name;
+ for(const id of ['lobby','pick','duel'])$(id).hidden=id!==name;
+ $('home').hidden=name!=='clicker';
+ if(name==='duel')startDuel();else cancelAnimationFrame(raf);
+}
+$('play').onclick=()=>show('pick');
+$('toLobby').onclick=$('home').onclick=$('quit').onclick=()=>show('lobby');
+$('toClick').onclick=()=>show('clicker');
+$('toDuel').onclick=()=>show('duel');
+let cpu=false;
+if(window.PC_VERSION)$('lver').textContent='v'+PC_VERSION;
+$('cpu').onclick=()=>{cpu=!cpu;$('cpu').textContent='상대: '+(cpu?'컴퓨터':'사람')};
+
+// ---- 스틱맨 1 vs 1 ----
+const cv=$('cv'),g=cv.getContext('2d');
+let W,H,floor,men,sticks,sword,swordT,score=[0,0],over,raf=0,acc,last;
+const NAMES=['head','neck','hip','eA','hA','eB','hB','kA','fA','kB','fB'];
+const BONES=[['head','neck',16],['neck','hip',30],['neck','eA',16],['eA','hA',16],['neck','eB',16],['eB','hB',16],['hip','kA',19],['kA','fA',19],['hip','kB',19],['kB','fB',19]];
+const pt=(x,y)=>({x,y,px:x,py:y});
+function man(x,color,face){
+ const o={head:[0,-116],neck:[0,-100],hip:[0,-70],eA:[-12,-88],hA:[-18,-74],eB:[12,-88],hB:[18,-74],kA:[-7,-36],fA:[-12,0],kB:[7,-36],fB:[12,0]};
+ const p={};for(const n of NAMES)p[n]=pt(x+o[n][0]*face,floor+o[n][1]);
+ return {p,color,hp:100,stun:0,jump:0,punch:0,side:0,cool:0,sword:0,tip:null};
+}
+function resize(){
+ const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;
+ cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);floor=Math.round(H*.66);
+}
+function round(){men=[man(W*.25,'#1d6bff',1),man(W*.75,'#e8383d',-1)];sword=null;swordT=240;over=0}
+function sticksReset(){
+ const y=floor+(H-floor)*.55,r=Math.min(58,W*.15);
+ sticks=[{cx:W*.23,cy:y,r,x:0,y:0,id:null},{cx:W*.77,cy:y,r,x:0,y:0,id:null}];
+}
+function startDuel(){cancelAnimationFrame(raf);resize();sticksReset();score=[0,0];round();acc=0;last=performance.now();raf=requestAnimationFrame(loop)}
+function aim(s,e){
+ let x=(e.clientX-s.cx)/s.r,y=(e.clientY-s.cy)/s.r;const l=Math.hypot(x,y);
+ if(l>1){x/=l;y/=l}s.x=x;s.y=y;
+}
+cv.addEventListener('pointerdown',e=>{
+ e.preventDefault();if(e.clientY<floor)return;
+ const i=e.clientX<W/2?0:1,s=sticks[i];
+ if(s.id===null&&!(i===1&&cpu)){s.id=e.pointerId;aim(s,e);try{cv.setPointerCapture(e.pointerId)}catch(_){}}
+});
+cv.addEventListener('pointermove',e=>{for(const s of sticks||[])if(s.id===e.pointerId)aim(s,e)});
+for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{for(const s of sticks||[])if(s.id===e.pointerId){s.id=null;s.x=s.y=0}});
+addEventListener('resize',()=>{if(window.pcScreen==='duel'){resize();sticksReset();round()}});
+
+const push=(a,x,y)=>{a.px-=x;a.py-=y}; // 속도 더하기
+function link(a,b,len){
+ const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,k=(d-len)/d/2;
+ a.x+=dx*k;a.y+=dy*k;b.x-=dx*k;b.y-=dy*k;
+}
+function near(q,a,b){ // 점 q와 선분 ab의 거리
+ const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((q.x-a.x)*dx+(q.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+ return Math.hypot(q.x-a.x-dx*t,q.y-a.y-dy*t);
+}
+function control(m,o,jx,jy){
+ const p=m.p,ground=Math.max(p.fA.y,p.fB.y)>floor-4;
+ if(m.stun>0){m.stun--;return}
+ // 서 있으려는 힘
+ if(p.hip.y>floor-95){
+  for(const [n,h] of [['hip',68],['neck',98],['head',114]]){const a=p[n];push(a,0,(floor-h-a.y)*.07-(a.y-a.py)*.22-1.1)}
+  push(p.fA,(p.hip.x-13-p.fA.x)*.008,.2);push(p.fB,(p.hip.x+13-p.fB.x)*.008,.2);
+ }
+ for(const n of ['neck','hip','head'])push(p[n],jx*.32,0);
+ if(m.jump>0)m.jump--;
+ if(jy<-.55&&ground&&!m.jump){for(const n of NAMES)push(p[n],jx*2,-9.5);m.jump=35}
+ if(jy>.55)for(const n of ['neck','head'])push(p[n],0,.8);
+ // 조이스틱을 움직이는 동안 주먹·발차기가 상대를 향함
+ if(m.punch>0)m.punch--;
+ const dx=o.p.neck.x-p.neck.x,dy=o.p.neck.y-p.neck.y,d=Math.hypot(dx,dy)||1;
+ if(Math.hypot(jx,jy)>.3&&d<125&&!m.punch){
+  m.side^=1;m.punch=m.sword?26:20;
+  const limb=m.sword?m.tip:(Math.random()<.25?(m.side?p.fA:p.fB):(m.side?p.hA:p.hB));
+  push(limb,dx/d*13,dy/d*13-1);
+ }
+}
+function step(){
+ const inp=sticks.map(s=>[s.x,s.y]);
+ if(cpu){
+  const a=men[1].p.hip,b=men[0].p.hip,dir=Math.sign(b.x-a.x),back=Math.sin(performance.now()/900)>.75;
+  inp[1]=[dir*(back?-.7:.75),Math.random()<.012?-1:0];
+ }
+ if(!over)men.forEach((m,i)=>control(m,men[1-i],...inp[i]));
+ for(const m of men){
+  const pts=NAMES.map(n=>m.p[n]);if(m.tip)pts.push(m.tip);
+  for(const a of pts){
+   const vx=Math.max(-18,Math.min(18,(a.x-a.px)*.985)),vy=Math.max(-18,Math.min(18,(a.y-a.py)*.985));
+   a.px=a.x;a.py=a.y;a.x+=vx;a.y+=vy+.45;
+  }
+  for(let k=0;k<5;k++){
+   for(const [a,b,l] of BONES)link(m.p[a],m.p[b],l);
+   if(m.tip)link(m.p.hB,m.tip,40);
+   for(const a of pts){
+    const r=a===m.p.head?11:0;
+    if(a.y>floor-r){a.y=floor-r;a.px+=(a.x-a.px)*.3}
+    if(a.x<r+2){a.x=r+2}if(a.x>W-r-2){a.x=W-r-2}
+   }
+  }
+ }
+ // 몸끼리는 겹치지 않게
+ const a=men[0].p.hip,b=men[1].p.hip,gap=b.x-a.x;
+ if(Math.abs(gap)<30&&Math.abs(b.y-a.y)<60){const k=(30-Math.abs(gap))*.04*(gap<0?-1:1);for(const n of ['neck','hip']){push(men[0].p[n],-k,0);push(men[1].p[n],k,0)}}
+ if(over){if(!--over)round();return}
+ // 타격 판정: 빠르게 부딪힐수록 큰 피해
+ men.forEach((m,i)=>{
+  const o=men[1-i];if(m.cool>0){m.cool--;return}
+  const hitters=[m.p.hA,m.p.hB,m.p.fA,m.p.fB];if(m.tip)hitters.push(m.tip);
+  for(const h of hitters){
+   const q=o.p,hit=Math.hypot(h.x-q.head.x,h.y-q.head.y)<15?1.5:near(h,q.neck,q.hip)<9?1:0;
+   if(!hit)continue;
+   const vx=(h.x-h.px)-(q.neck.x-q.neck.px),vy=(h.y-h.py)-(q.neck.y-q.neck.py),v=Math.hypot(vx,vy);
+   if(v<4.5)continue;
+   const blade=h===m.tip;
+   o.hp-=Math.min(22,(v-3)*hit*(blade?1.8:.9));
+   o.stun=blade?22:12;m.cool=18;
+   for(const n of ['head','neck','hip'])push(q[n],vx*.45,vy*.3-1.5);
+   if(blade&&!--m.sword){m.tip=null}
+   break;
+  }
+ });
+ // 칼: 가끔 떨어지고, 몸이 닿으면 줍기
+ if(!sword&&!men[0].tip&&!men[1].tip&&!--swordT){sword={x:W*(.2+Math.random()*.6),y:-20,v:0};swordT=420}
+ if(sword){
+  sword.v=Math.min(6,sword.v+.3);sword.y=Math.min(floor-6,sword.y+sword.v);
+  for(const m of men)if(sword&&NAMES.some(n=>Math.hypot(m.p[n].x-sword.x,m.p[n].y-sword.y)<20)){
+   m.sword=6;m.tip=pt(m.p.hB.x,m.p.hB.y-40);sword=null;
+  }
+ }
+ const dead=men.findIndex(m=>m.hp<=0);
+ if(dead>=0){score[1-dead]++;over=150;for(const m of men)m.hp=Math.max(0,m.hp)}
+}
+function line(a,b){g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}
+function draw(){
+ g.fillStyle='#fff';g.fillRect(0,0,W,H);
+ g.fillStyle='#eee';g.fillRect(0,floor,W,H-floor);
+ g.lineCap='round';g.lineWidth=6;
+ for(const m of men){
+  g.strokeStyle=g.fillStyle=m.color;
+  for(const [a,b] of BONES.slice(1))line(m.p[a],m.p[b]);
+  g.beginPath();g.arc(m.p.head.x,m.p.head.y,11,0,7);g.fill();
+  if(m.tip){g.strokeStyle='#555';g.lineWidth=5;line(m.p.hB,m.tip);g.lineWidth=6}
+ }
+ if(sword){g.strokeStyle='#555';line({x:sword.x-18,y:sword.y},{x:sword.x+18,y:sword.y});line({x:sword.x-8,y:sword.y-7},{x:sword.x-8,y:sword.y+7})}
+ const top=78,bw=W*.38;
+ men.forEach((m,i)=>{
+  const x=i?W-12-bw:12;g.fillStyle='#ddd';g.fillRect(x,top,bw,14);
+  g.fillStyle=m.color;g.fillRect(i?x+bw*(1-m.hp/100):x,top,bw*m.hp/100,14);
+ });
+ g.fillStyle='#111';g.textAlign='center';g.font='800 24px system-ui';g.fillText(score[0]+' : '+score[1],W/2,top+15);
+ if(over){g.font='800 34px system-ui';g.fillStyle=men[0].hp>0?men[0].color:men[1].color;g.fillText(men[0].hp>0?'파랑 승리!':'빨강 승리!',W/2,H*.25)}
+ sticks.forEach((s,i)=>{
+  if(i&&cpu)return;
+  g.strokeStyle=men[i].color;g.lineWidth=4;g.beginPath();g.arc(s.cx,s.cy,s.r,0,7);g.stroke();
+  g.fillStyle=men[i].color;g.beginPath();g.arc(s.cx+s.x*s.r*.7,s.cy+s.y*s.r*.7,s.r*.42,0,7);g.fill();
+ });
+}
+function loop(t){
+ acc+=Math.min(100,t-last);last=t;
+ while(acc>=16.6){step();acc-=16.6}
+ draw();raf=requestAnimationFrame(loop);
+}
+window.pcDuel={state:()=>({hp:men.map(m=>Math.round(m.hp)),score,x:men.map(m=>Math.round(m.p.hip.x)),headH:men.map(m=>Math.round(floor-m.p.head.y))}),sim:n=>{for(let i=0;i<n;i++)step();draw()},cpu:v=>{cpu=v}};
+show('lobby');
+})();
+</script>
 <script>
 (function(){
 const $=id=>document.getElementById(id),KEY='pc_save';
@@ -142,7 +330,7 @@ function click(n){ // 직접·자동 클릭 공통
  S.c=Math.min(S.c,LIMIT);save();counter();
 }
 // 버튼·상점을 뺀 화면 어디를 눌러도 클릭
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#open,#shop,#auto'))click(1)});
+document.addEventListener('pointerdown',e=>{if(window.pcScreen==='clicker'&&!e.target.closest('#open,#shop,#auto'))click(1)});
 $('b').onclick=e=>{if(e.detail===0)click(1)}; // 키보드
 
 let last=Date.now(),bank=0;
@@ -156,7 +344,7 @@ setInterval(()=>{
 const UPDATE_URL='https://pocketgames-official.github.io/soccer/clicker-version.json';
 let checking=false;
 async function checkUpdate(){
- if(checking)return;checking=true;
+ if(checking||window.pcScreen==='duel')return;checking=true;
  try{
   const get=async u=>{const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r};
   const info=await (await get(UPDATE_URL)).json();
