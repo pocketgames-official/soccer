@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '10.1.1';
+var PC_VERSION = '10.1.2';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -52,7 +52,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #panel{position:relative;width:min(520px,94vw);max-height:92dvh;overflow:auto;background:#fff;color:#111;border:3px solid #111;border-radius:16px;box-sizing:border-box;padding:56px 16px 20px;text-align:center}
 #title{position:absolute;top:16px;left:16px;font:900 22px system-ui,sans-serif}
 #close{position:absolute;top:10px;right:10px;width:40px;height:40px;border:2px solid #111;border-radius:10px;background:#fff;color:#111;font-size:18px;cursor:pointer}
-.row{display:flex;justify-content:center;align-items:center;gap:4vw}
+.row{display:flex;justify-content:center;align-items:center;gap:4vw;flex-wrap:wrap}
 .slot{width:min(140px,30vw);aspect-ratio:1;border:4px solid #111;border-radius:8px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 14px system-ui,sans-serif}
 .slot span{font-size:34px}
 .arrow{font-size:min(70px,13vw);line-height:1}
@@ -212,13 +212,9 @@ function stick(e){
  const m=Math.max(1,rect.width*.42);
  let dx=e.clientX-cx,dy=e.clientY-cy;
  if(matchMedia('(orientation: portrait)').matches){
-  const rx=e.clientY-innerHeight/2,ry=innerWidth/2-e.clientX;
-  const jRect=jel.getBoundingClientRect();
-  const jcx=jRect.left+jRect.width/2,jcy=jRect.top+jRect.height/2;
   const p=gamePoint(e);
-  const gr=gamePoint({clientX:jcx,clientY:jcy});
+  const gr=gamePoint({clientX:cx,clientY:cy});
   dx=p.x-gr.x;dy=p.y-gr.y;
-  void rx;void ry;
  }
  let x=dx/m,y=dy/m;
  const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
@@ -251,13 +247,25 @@ const inside=(x,z)=>!atAnvil(x,z)&&((Math.abs(x)<=W-P&&z>=-R+P&&z<=R-P)||ROOMS.s
 
 // ---- 저장 ----
 const SAVE='room_save_v1';
-let S={gold:0,sword:false,eq:'bat',lv:{bat:0,sword:0}};
-try{const o=JSON.parse(localStorage.getItem(SAVE));if(o)S=Object.assign(S,o,{lv:Object.assign(S.lv,o.lv)})}catch(_){}
+let S={gold:0,sword:false,hammer:false,eq:'bat',lv:{bat:0,sword:0,hammer:0}};
+try{
+ const o=JSON.parse(localStorage.getItem(SAVE));
+ if(o)S=Object.assign(S,o,{lv:Object.assign({bat:0,sword:0,hammer:0},o.lv)})
+}catch(_){}
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(_){}};
-const WEAPONS={bat:{name:'방망이',icon:'🏏',base:20,range:2.6},sword:{name:'검',icon:'🗡️',base:100,range:3.1}};
-const dmg=(k,lv)=>WEAPONS[k].base+Math.round(WEAPONS[k].base*.2)*(lv===undefined?S.lv[k]:lv);
-const cost=k=>10+5*S.lv[k];
+const WEAPONS={
+ bat:{name:'방망이',icon:'🏏',base:20,range:2.6},
+ sword:{name:'검',icon:'🗡️',base:100,range:3.1},
+ hammer:{name:'망치',icon:'🔨',base:200,step:20,range:3.3}
+};
+const dmg=(k,lv)=>{
+ const l=lv===undefined?S.lv[k]:lv;
+ const w=WEAPONS[k];
+ return w.step!==undefined?w.base+w.step*l:w.base+Math.round(w.base*.2)*l;
+};
+const cost=k=>10+10*S.lv[k];
 const SWORD_PRICE=100;
+const HAMMER_PRICE=500;
 const BOSSES=[
  {name:'기본 보스',hp:1000,atk:10,reward:20,size:1,speed:2.2,color:[.85,.32,.28]},
  {name:'강화 보스',hp:3000,atk:20,reward:80,size:1.25,speed:2.5,color:[1,.6,.12]},
@@ -267,12 +275,18 @@ let hp=100,boss=null,swing=9,hitDone=true,atkHeld=false,msgT=0,hurtT=0;
 function say(t,sec){$('msg').textContent=t;msgT=sec||1.4}
 function hud(){
  $('gold').textContent='💰 '+S.gold+' 골드';
- $('swap').textContent=WEAPONS[S.eq].icon+' '+WEAPONS[S.eq].name+(S.lv[S.eq]?' +'+S.lv[S.eq]:'')+(S.sword?' (교체)':'');
+ const owned=['bat',...(S.sword?['sword']:[]),...(S.hammer?['hammer']:[])];
+ $('swap').textContent=WEAPONS[S.eq].icon+' '+WEAPONS[S.eq].name+(S.lv[S.eq]?' +'+S.lv[S.eq]:'')+(owned.length>1?' (교체)':'');
  $('hp').firstChild.style.width=Math.max(0,hp)+'%';$('hp').lastChild.textContent='HP '+Math.max(0,hp)+' / 100';
  $('bhp').hidden=!boss;
  if(boss){$('bhp').firstChild.style.width=(100*boss.hp/boss.t.hp)+'%';$('bhp').lastChild.textContent=boss.t.name+' '+boss.hp}
 }
-function swapWeapon(){if(!S.sword)return say('검은 상점에서 살 수 있어요');S.eq=S.eq==='bat'?'sword':'bat';save();hud()}
+function swapWeapon(){
+ const owned=['bat',...(S.sword?['sword']:[]),...(S.hammer?['hammer']:[])];
+ if(owned.length<=1)return say('무기는 상점에서 살 수 있어요');
+ S.eq=owned[(owned.indexOf(S.eq)+1)%owned.length];
+ save();hud();
+}
 $('swap').onclick=swapWeapon;
 // ---- 색 있는 상자(상인, 보스, 손에 든 무기) ----
 const cube=[];
@@ -302,7 +316,8 @@ function drawThings(){
  gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,16,0);gl.vertexAttribPointer(al,1,gl.FLOAT,false,16,12);
  // 상인
  const M=T(SHOP,0,AZ-.95);figure(M,[.25,.5,.9],-.15);part(M,0,2.45,0,.8,.1,.8,[.45,.28,.12]);part(M,0,2.62,0,.48,.28,.48,[.45,.28,.12]);
- if(!S.sword){part(I,SHOP-.15,1.17,AZ,.9,.06,.12,STEEL);part(I,SHOP+.33,1.17,AZ,.07,.09,.34,GOLD);part(I,SHOP+.5,1.17,AZ,.28,.08,.09,DARK)}
+ if(!S.sword){part(I,SHOP-.55,1.17,AZ,.7,.06,.12,STEEL);part(I,SHOP-.1,1.17,AZ,.07,.09,.28,GOLD);part(I,SHOP+.05,1.17,AZ,.22,.08,.09,DARK)}
+ if(!S.hammer){part(I,SHOP+.65,1.17,AZ,.12,.68,.12,WOOD);part(I,SHOP+.65,1.52,AZ,.42,.26,.28,STEEL)}
  // 키오스크
  part(I,KX,.55,KZ,.35,1.1,.35,[.5,.5,.55]);part(I,KX,1.4,KZ,1.15,.75,.45,DARK);
  if(boss){
@@ -325,6 +340,7 @@ function drawWeapon(aspect){
  const hx=(aspect<1?.42:.55)-.4*k,hy=aspect<1?-.62:-.52;
  const M=mul(T(hx,hy,-1.15),mul(Rz(-.22+.9*k),Rx(-.35-1.15*k)));
  if(S.eq==='bat'){part(M,0,.13,0,.06,.3,.06,DARK);part(M,0,.42,0,.09,.3,.09,WOOD);part(M,0,.66,0,.13,.24,.13,WOOD)}
+ else if(S.eq==='hammer'){part(M,0,.42,0,.085,.82,.085,WOOD);part(M,0,.86,0,.46,.26,.28,STEEL)}
  else{part(M,0,.05,0,.055,.22,.055,DARK);part(M,0,.18,0,.28,.055,.08,GOLD);part(M,0,.54,0,.095,.66,.03,STEEL);part(M,0,.9,0,.055,.07,.03,STEEL)}
 }
 // ---- 전투 ----
@@ -390,8 +406,9 @@ function drawForge(){
  button('강화 ('+cost(k)+' 골드)',S.gold<cost(k),()=>{if(S.gold<cost(k))return;S.gold-=cost(k);S.lv[k]++;save();hud();drawForge();say('강화 성공!')});
 }
 function drawShop(){
- $('body').innerHTML=`<div class="row"><div class="slot"><span>🗡️</span>검<br>데미지 ${dmg('sword')}</div></div>`;
- button(S.sword?'구매 완료':'사기 ('+SWORD_PRICE+' 골드)',S.sword||S.gold<SWORD_PRICE,()=>{if(S.sword||S.gold<SWORD_PRICE)return;S.gold-=SWORD_PRICE;S.sword=true;S.eq='sword';save();hud();drawShop();say('검을 샀어요!')});
+ $('body').innerHTML=`<div class="row"><div class="slot"><span>🗡️</span>검<br>데미지 ${dmg('sword')}</div><div class="slot"><span>🔨</span>망치<br>데미지 ${dmg('hammer')}</div></div>`;
+ button(S.sword?'검 구매 완료':'검 사기 ('+SWORD_PRICE+' 골드)',S.sword||S.gold<SWORD_PRICE,()=>{if(S.sword||S.gold<SWORD_PRICE)return;S.gold-=SWORD_PRICE;S.sword=true;S.eq='sword';save();hud();drawShop();say('검을 샀어요!')});
+ button(S.hammer?'망치 구매 완료':'망치 사기 ('+HAMMER_PRICE+' 골드)',S.hammer||S.gold<HAMMER_PRICE,()=>{if(S.hammer||S.gold<HAMMER_PRICE)return;S.gold-=HAMMER_PRICE;S.hammer=true;S.eq='hammer';save();hud();drawShop();say('망치를 샀어요!')});
 }
 function drawKiosk(){
  $('body').innerHTML='';
