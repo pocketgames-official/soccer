@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '2.4.3';
+var PC_VERSION = '2.4.4';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -29,13 +29,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #joy{left:16px;right:auto;border:3px solid #999}
 #atk{right:16px;left:auto;border:3px solid #111;background:rgba(255,255,255,.75);color:#111;font:900 26px system-ui,sans-serif;padding:0;cursor:pointer}
 
-/* 휴대폰 세로 화면에서는 게임 화면 전체를 가로 방향으로 돌려 표시 */
-@media (orientation:portrait) and (pointer:coarse){
- html,body{width:100%;height:100%}
- body{position:fixed;width:100vh;height:100vw;left:100vw;top:0;transform:rotate(90deg);transform-origin:top left}
- canvas{width:100%;height:100%}
- #panel{width:min(520px,88vh);max-height:88vw}
-}
 #atk.on{background:#111;color:#fff}
 #knob{position:absolute;left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:#999;pointer-events:none}
 #hint,#ver,#msg{position:fixed;width:100%;text-align:center;pointer-events:none}
@@ -64,7 +57,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hurt"></div><div id="ver"></div>
-<div id="hint">컴퓨터: Shift로 마우스 고정/풀기, WASD 이동, 클릭/스페이스 공격, E 상호작용, Q 무기 교체<br>폰: 왼쪽 조이스틱, 오른쪽 공격 버튼, 화면 끌어 둘러보기 (가로 화면)</div>
+<div id="hint">컴퓨터: Shift로 마우스 고정/풀기, WASD 이동, 클릭/스페이스 공격, E 상호작용, Q 무기 교체<br>폰: 가로 화면 권장 · 왼쪽 조이스틱, 오른쪽 공격 버튼, 화면 끌어 둘러보기</div>
 <div id="msg"></div>
 <div id="top"><div id="gold"></div><button id="swap"></button></div>
 <div class="bar" id="hp"><i></i><b></b></div><div class="bar" id="bhp" hidden><i></i><b></b></div>
@@ -78,7 +71,15 @@ const $=id=>document.getElementById(id),cv=$('c'),gl=cv.getContext('webgl',{anti
 let orientationRequested=false;
 function requestLandscape(){
  if(orientationRequested)return;orientationRequested=true;
- try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(_){}
+ // Use the browser's real orientation lock rather than rotating the page with CSS.
+ // CSS rotation breaks touch coordinates and canvas sizing on many phones.
+ try{
+  const enter=()=>{try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(_){}};
+  if(document.fullscreenElement){enter()}
+  else if(document.documentElement.requestFullscreen){
+   document.documentElement.requestFullscreen().then(enter).catch(()=>{});
+  }
+ }catch(_){}
 }
  document.addEventListener('pointerdown',requestLandscape,{once:true,passive:true});
 if(!gl){$('hint').textContent='이 기기에서는 3D를 켤 수 없어요';return}
