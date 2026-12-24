@@ -3,20 +3,20 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '2.6.5';
+var PC_VERSION = '10.0.0';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
  try{
+  localStorage.removeItem('pc_upd_bad');
   if(PC_FROM_UPDATE)return;
   var v=localStorage.getItem('pc_upd_ver'),h=localStorage.getItem('pc_upd_html');
   if(!v||!h)return;
-  var failed=localStorage.getItem('pc_upd_tries')==='1';
-  if(failed||!pcNewer(v,PC_VERSION)){ // 시작에 실패했거나 APK가 더 새 버전이면 버림
-   if(failed)localStorage.setItem('pc_upd_bad',v);
+  var tries=parseInt(localStorage.getItem('pc_upd_tries')||'0',10)||0;
+  if(tries>=2||!pcNewer(v,PC_VERSION)){ // 재시도 초과거나 APK가 더 새 버전이면 캐시만 비우고 재시도 허용
    localStorage.removeItem('pc_upd_ver');localStorage.removeItem('pc_upd_html');localStorage.setItem('pc_upd_tries','0');return;
   }
-  localStorage.setItem('pc_upd_tries','1');
+  localStorage.setItem('pc_upd_tries',String(tries+1));
   window.pcSwap=true;
   document.write(h);
  }catch(e){}
@@ -459,7 +459,7 @@ async function checkUpdate(){
  try{
   const get=async u=>{const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r};
   const info=await (await get(UPDATE_URL)).json();
-  if(info.version&&info.url&&pcNewer(info.version,PC_VERSION)&&localStorage.getItem('pc_upd_bad')!==info.version){
+  if(info.version&&info.url&&pcNewer(info.version,PC_VERSION)){
    const html=await (await get(info.url)).text();
    // 버전이 맞고 끝까지 받아진 파일만 저장
    if(html.includes("PC_VERSION = '"+info.version+"'")&&/<\/html>\s*$/i.test(html)){
