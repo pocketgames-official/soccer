@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '20.0.0';
+var PC_VERSION = '21.0.0';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -52,25 +52,26 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .bar i{display:block;height:100%}.bar b{position:absolute;inset:0;text-align:center;font:800 13px/20px system-ui,sans-serif;color:#111}
 #hp{top:calc(68px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)))}#hp i{background:#6fd36f}
 #bhp{top:calc(96px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)))}#bhp i{background:#ff6b5e}
+#rageBar{top:calc(124px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)))}#rageBar i{background:#ff9f1c}
 #hurt{position:fixed;inset:0;background:#f22;opacity:0;pointer-events:none}
 #use{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(206px + env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px)));white-space:nowrap;padding:14px 20px;border:3px solid #111;border-radius:14px;background:#fff;color:#111;font:800 17px system-ui,sans-serif;cursor:pointer}
 [hidden]{display:none!important}
 #modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
-#panel{position:relative;width:min(520px,94vw);max-height:92dvh;overflow:auto;background:#fff;color:#111;border:3px solid #111;border-radius:16px;box-sizing:border-box;padding:56px 16px 20px;text-align:center}
+#panel{position:relative;width:min(560px,94vw);max-height:92dvh;overflow:auto;background:#fff;color:#111;border:3px solid #111;border-radius:16px;box-sizing:border-box;padding:56px 16px 20px;text-align:center}
 #title{position:absolute;top:16px;left:16px;font:900 22px system-ui,sans-serif}
 #close{position:absolute;top:10px;right:10px;width:40px;height:40px;border:2px solid #111;border-radius:10px;background:#fff;color:#111;font-size:18px;cursor:pointer}
-.row{display:flex;justify-content:center;align-items:center;gap:4vw;flex-wrap:wrap}
-.slot{width:min(140px,30vw);aspect-ratio:1;border:4px solid #111;border-radius:8px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 14px system-ui,sans-serif}
-.slot span{font-size:34px}
-.arrow{font-size:min(70px,13vw);line-height:1}
-.buy{display:block;width:100%;margin-top:14px;padding:14px;border:3px solid #111;border-radius:12px;background:#fff;color:#111;font:800 17px system-ui,sans-serif;cursor:pointer}
+.row{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+.slot{width:min(130px,28vw);min-height:112px;border:4px solid #111;border-radius:8px;box-sizing:border-box;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 13px/1.35 system-ui,sans-serif}
+.slot span{font-size:32px;margin-bottom:2px}
+.arrow{font-size:min(64px,12vw);line-height:1}
+.buy{display:block;width:100%;margin-top:10px;padding:12px;border:3px solid #111;border-radius:12px;background:#fff;color:#111;font:800 16px system-ui,sans-serif;cursor:pointer}
 .buy:disabled{opacity:.4;cursor:default}
 
 /* 세로 기기에서도 화면 전체를 CSS로 90도 회전해 가로형으로 표시 */
 #gameRoot{position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;transform:none;transform-origin:top left}
 @media (orientation:portrait){
   #gameRoot{width:100dvh;height:100vw;transform:rotate(90deg) translateY(-100%)}
-  #panel{max-height:92vw;width:min(520px,94vh);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  #panel{max-height:92vw;width:min(560px,94vh);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch}
   #body{max-height:calc(92vw - 100px)}
 }
 #panel{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
@@ -81,7 +82,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id="hint">컴퓨터: Shift로 마우스 고정/풀기, WASD 이동, 클릭/스페이스 공격, E 상호작용, Q 무기 교체<br>폰: 가로 화면 권장 · 왼쪽 조이스틱, 오른쪽 공격 버튼, 화면 끌어 둘러보기</div>
 <div id="msg"></div>
 <div id="top"><div id="gold"></div><button id="swap"></button></div>
-<div class="bar" id="hp"><i></i><b></b></div><div class="bar" id="bhp" hidden><i></i><b></b></div>
+<div class="bar" id="hp"><i></i><b></b></div>
+<div class="bar" id="bhp" hidden><i></i><b></b></div>
+<div class="bar" id="rageBar" hidden><i></i><b></b></div>
 <button id="atk">공격</button>
 <div id="joy"><div id="knob"></div></div>
 <button id="use" hidden></button>
@@ -96,8 +99,6 @@ async function keepScreenAwake(){try{if('wakeLock' in navigator && document.visi
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepScreenAwake()});
 function requestLandscape(){
  if(orientationRequested)return;orientationRequested=true;
- // Use the browser's real orientation lock rather than rotating the page with CSS.
- // CSS rotation breaks touch coordinates and canvas sizing on many phones.
  try{
   const enter=()=>{try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(_){}};
   if(document.fullscreenElement){enter()}
@@ -106,7 +107,7 @@ function requestLandscape(){
   }
  }catch(_){}
 }
- document.addEventListener('pointerdown',()=>{requestLandscape();keepScreenAwake()},{passive:true});
+document.addEventListener('pointerdown',()=>{requestLandscape();keepScreenAwake()},{passive:true});
 addEventListener('orientationchange',()=>{setTimeout(()=>{cv.style.width='100%';cv.style.height='100%'},100)});
 addEventListener('resize',()=>{gl && gl.viewport(0,0,cv.width,cv.height)});
 if(!gl){$('hint').textContent='이 기기에서는 3D를 켤 수 없어요';return}
@@ -115,39 +116,37 @@ const prog=gl.createProgram();
 gl.attachShader(prog,shader(gl.VERTEX_SHADER,'attribute vec3 p;attribute float l;uniform mat4 m;uniform mat4 w;varying float v;void main(){v=l;gl_Position=m*w*vec4(p,1.0);}'));
 gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 k;varying float v;void main(){gl_FragColor=vec4(k*v,1.0);}'));
 gl.linkProgram(prog);gl.useProgram(prog);
-// 큰 방 20x20(높이 6) + 북쪽 문 뒤의 작은 방 6x6(높이 4). 면마다 밝기를 다르게 함
 const W=16,R=10,H=6,DW=1.2,DH=3,SW=3,SH=4,END=-R-6,tri=[],lines=[];
-const FORGE=-5,SHOP=5,ROOMS=[FORGE,SHOP]; // 작은 방들의 가운데 x
-const BX=5,BW=7,BD=R+15,BDW=1.6,BDH=4,KX=BX+2.9,KZ=R-.55; // 보스방(상점 반대편)과 키오스크
+const FORGE=-5,SHOP=5,ROOMS=[FORGE,SHOP];
+const BX=5,BW=7,BD=R+15,BDW=1.6,BDH=4,KX=BX+2.9,KZ=R-.55;
 function quad(a,b,c,d,l){for(const q of [a,b,c,a,c,d])tri.push(...q,l)}
 const floorQ=(x0,x1,z0,z1,y,l)=>quad([x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1],l);
 const wallX=(x0,x1,z,y0,y1,l)=>quad([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z],l);
 const wallZ=(z0,z1,x,y0,y1,l)=>quad([x,y0,z0],[x,y0,z1],[x,y1,z1],[x,y1,z0],l);
 floorQ(-W,W,-R,R,0,.90);floorQ(-W,W,-R,R,H,.84);
-wallX(-W,W,-R,DH,H,.97); // 문 위
+wallX(-W,W,-R,DH,H,.97);
 {let x=-W;for(const c of ROOMS){wallX(x,c-DW,-R,0,DH,.97);x=c+DW}wallX(x,W,-R,0,DH,.97)}
 wallX(-W,BX-BDW,R,0,H,.95);wallX(BX+BDW,W,R,0,H,.95);wallX(BX-BDW,BX+BDW,R,BDH,H,.95);
 floorQ(BX-BW,BX+BW,R,BD,0,.74);floorQ(BX-BW,BX+BW,R,BD,H,.70);floorQ(BX-1.5,BX+1.5,R+6,R+9,H-.01,1);
 wallX(BX-BW,BX+BW,BD,0,H,.80);wallZ(R,BD,BX-BW,0,H,.76);wallZ(R,BD,BX+BW,0,H,.76);
 wallX(BX-BW,BX-BDW,R+.02,0,H,.78);wallX(BX+BDW,BX+BW,R+.02,0,H,.78);wallX(BX-BDW,BX+BDW,R+.02,BDH,H,.78);wallZ(-R,R,-W,0,H,.93);wallZ(-R,R,W,0,H,.93);
-for(let x=-12;x<=12;x+=6)for(let z=-6;z<=6;z+=6)floorQ(x-1,x+1,z-1,z+1,H-.01,1); // 천장 조명
+for(let x=-12;x<=12;x+=6)for(let z=-6;z<=6;z+=6)floorQ(x-1,x+1,z-1,z+1,H-.01,1);
 for(const c of ROOMS){
  floorQ(c-SW,c+SW,END,-R,0,.86);floorQ(c-SW,c+SW,END,-R,SH,.80);floorQ(c-1,c+1,-R-4,-R-2,SH-.01,1);
  wallX(c-SW,c+SW,END,0,SH,.93);wallZ(END,-R,c-SW,0,SH,.89);wallZ(END,-R,c+SW,0,SH,.89);
  wallX(c-SW,c-DW,-R-.02,0,SH,.91);wallX(c+DW,c+SW,-R-.02,0,SH,.91);wallX(c-DW,c+DW,-R-.02,DH,SH,.91);
 }
-// 모루
 const AZ=-R-4.4;
 function block(x0,x1,y0,y1,z0,z1,l){
  floorQ(x0,x1,z0,z1,y1,l+.12);floorQ(x0,x1,z0,z1,y0,l);
  wallX(x0,x1,z1,y0,y1,l+.04);wallX(x0,x1,z0,y0,y1,l);wallZ(z0,z1,x0,y0,y1,l-.05);wallZ(z0,z1,x1,y0,y1,l-.02);
 }
-block(FORGE-.5,FORGE+.5,0,.2,AZ-.35,AZ+.35,.24);     // 받침
-block(FORGE-.25,FORGE+.25,.2,.6,AZ-.2,AZ+.2,.20);    // 허리
-block(FORGE-.65,FORGE+.45,.6,.9,AZ-.3,AZ+.3,.30);    // 윗판
-block(FORGE+.45,FORGE+.95,.68,.86,AZ-.16,AZ+.16,.27); // 뿔
-block(SHOP-1.6,SHOP+1.6,0,1,AZ-.35,AZ+.35,.45);      // 계산대
-block(SHOP-1.75,SHOP+1.75,1,1.12,AZ-.45,AZ+.45,.30); // 계산대 윗판
+block(FORGE-.5,FORGE+.5,0,.2,AZ-.35,AZ+.35,.24);
+block(FORGE-.25,FORGE+.25,.2,.6,AZ-.2,AZ+.2,.20);
+block(FORGE-.65,FORGE+.45,.6,.9,AZ-.3,AZ+.3,.30);
+block(FORGE+.45,FORGE+.95,.68,.86,AZ-.16,AZ+.16,.27);
+block(SHOP-1.6,SHOP+1.6,0,1,AZ-.35,AZ+.35,.45);
+block(SHOP-1.75,SHOP+1.75,1,1.12,AZ-.45,AZ+.45,.30);
 const line=(a,b,l)=>lines.push(...a,l,...b,l);
 for(let i=-W;i<=W;i+=2)line([i,.005,-R],[i,.005,R],.8);
 for(let i=-R;i<=R;i+=2)line([-W,.005,i],[W,.005,i],.8);
@@ -165,7 +164,6 @@ function buffer(d){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl
 const tb=buffer(tri),lb=buffer(lines),ap=gl.getAttribLocation(prog,'p'),al=gl.getAttribLocation(prog,'l'),um=gl.getUniformLocation(prog,'m');
 gl.enableVertexAttribArray(ap);gl.enableVertexAttribArray(al);
 function drawBuf(b,mode,n){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,16,0);gl.vertexAttribPointer(al,1,gl.FLOAT,false,16,12);gl.drawArrays(mode,0,n)}
-// 문 위의 표지판
 function signTexture(text){
  const sc=document.createElement('canvas');sc.width=512;sc.height=256;
  const x2=sc.getContext('2d');x2.fillStyle='#222';x2.fillRect(0,0,512,256);x2.strokeStyle='#f2b441';x2.lineWidth=14;x2.strokeRect(16,16,480,224);
@@ -181,7 +179,6 @@ gl.attachShader(sp2,shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform s
 gl.linkProgram(sp2);
 const panel=(x0,x1,y0,y1,z)=>buffer([x0,y0,z,0,1, x1,y0,z,1,1, x1,y1,z,1,0, x0,y0,z,0,1, x1,y1,z,1,0, x0,y1,z,0,0]);
 const signs=[[FORGE,'강화'],[SHOP,'상점']].map(([c,t])=>({tex:signTexture(t),buf:panel(c-1.6,c+1.6,3.3,4.9,-R+.04)}));
-// 남쪽 벽은 반대에서 보므로 좌우를 뒤집음
 signs.push({tex:signTexture('보스'),buf:panel(BX+1.6,BX-1.6,4.25,5.85,R-.04)});
 signs.push({tex:signTexture('소환'),buf:panel(KX+.5,KX-.5,1.15,1.65,KZ-.27)});
 const sa=gl.getAttribLocation(sp2,'p'),st=gl.getAttribLocation(sp2,'t'),sm=gl.getUniformLocation(sp2,'m');
@@ -192,12 +189,10 @@ function drawSign(mat){
   gl.vertexAttribPointer(sa,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(st,2,gl.FLOAT,false,20,12);gl.drawArrays(gl.TRIANGLES,0,6);
  }
 }
-// 카메라
 const cam={x:0,z:6,yaw:0,pitch:0},keys={},joy={x:0,y:0,id:null},look={id:null,x:0,y:0};
 function matrix(aspect){
  const f=1/Math.tan(35*Math.PI/180),fx=aspect<1?f:f/aspect,fy=aspect<1?f*aspect:f,n=.1,F=100;
  const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
- // 보기 행렬: 오른쪽, 위, 뒤 방향
  const r=[cy,0,-sy],u=[sy*sp,cp,cy*sp],b=[sy*cp,-sp,cy*cp],e=[cam.x,1.6,cam.z];
  const dot=a=>a[0]*e[0]+a[1]*e[1]+a[2]*e[2];
  const k=(F+n)/(n-F),k2=2*F*n/(n-F);
@@ -207,11 +202,9 @@ function matrix(aspect){
   fx*r[2],fy*u[2],k*b[2],-b[2],
   -fx*dot(r),-fy*dot(u),-k*dot(b)+k2,dot(b)]);
 }
-// 컴퓨터: WASD (방향키도 가능)
 addEventListener('keydown',e=>{keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-// 폰: 조이스틱
 const jel=$('joy'),knob=$('knob');
 function stick(e){
  const rect=jel.getBoundingClientRect();
@@ -233,7 +226,7 @@ jel.addEventListener('pointerdown',e=>{if(joy.id!==null)return;joy.id=e.pointerI
 jel.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)stick(e)});
 for(const t of ['pointerup','pointercancel'])jel.addEventListener(t,e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;knob.style.transform=''}});
 const turn=(dx,dy,k)=>{cam.yaw-=dx*k;cam.pitch=Math.max(-1.35,Math.min(1.35,cam.pitch-dy*k))};
-let noLock=false; // 마우스 잠금을 못 쓰는 환경이면 화면 위에서 움직이기만 해도 회전
+let noLock=false;
 document.addEventListener('pointerlockerror',()=>{noLock=true});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv||(noLock&&!paused&&e.target===cv))turn(e.movementX,e.movementY,.0028)});
 cv.addEventListener('pointerdown',e=>{
@@ -244,58 +237,88 @@ cv.addEventListener('pointerdown',e=>{
  }
  if(look.id!==null)return;const p=gamePoint(e);look.id=e.pointerId;look.x=p.x;look.y=p.y;cv.setPointerCapture(e.pointerId);
 });
-// 손가락: 화면 끌기로 둘러보기
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;const p=gamePoint(e);turn(p.x-look.x,p.y-look.y,.006);look.x=p.x;look.y=p.y});
 for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(e.pointerId===look.id)look.id=null});
-// 갈 수 있는 곳: 큰 방, 문, 작은 방
 const P=.35;
-const atAnvil=(x,z)=>((Math.abs(x-FORGE-.15)<.8+P||Math.abs(x-SHOP)<1.75+P)&&Math.abs(z-AZ)<.4+P)||Math.hypot(x-SHOP,z-AZ+.95)<.45+P||(Math.abs(x-KX)<.58+P&&Math.abs(z-KZ)<.23+P)||(boss&&Math.hypot(x-boss.x,z-boss.z)<.5*boss.t.size+P&&Math.hypot(x-boss.x,z-boss.z)<Math.hypot(cam.x-boss.x,cam.z-boss.z)); // 물건과 보스는 통과 못 함
+const atAnvil=(x,z)=>((Math.abs(x-FORGE-.15)<.8+P||Math.abs(x-SHOP)<1.75+P)&&Math.abs(z-AZ)<.4+P)||Math.hypot(x-SHOP,z-AZ+.95)<.45+P||(Math.abs(x-KX)<.58+P&&Math.abs(z-KZ)<.23+P)||(boss&&Math.hypot(x-boss.x,z-boss.z)<.5*boss.t.size+P&&Math.hypot(x-boss.x,z-boss.z)<Math.hypot(cam.x-boss.x,cam.z-boss.z));
 const inside=(x,z)=>!atAnvil(x,z)&&((Math.abs(x)<=W-P&&z>=-R+P&&z<=R-P)||ROOMS.some(c=>(Math.abs(x-c)<=DW-P&&z>=-R-P-.1&&z<=-R+P+.1)||(Math.abs(x-c)<=SW-P&&z>=END+P&&z<=-R-P))||(Math.abs(x-BX)<=BDW-P&&z>=R-P-.1&&z<=R+P+.1)||(Math.abs(x-BX)<=BW-P&&z>=R+P&&z<=BD-P));
 
 // ---- 저장 ----
 const SAVE='room_save_v1';
-let S={gold:0,sword:false,hammer:false,eq:'bat',lv:{bat:0,sword:0,hammer:0}};
+let S={gold:0,sword:false,spear:false,hammer:false,rage:false,eq:'bat',lv:{bat:0,sword:0,spear:0,hammer:0,rage:0}};
 try{
  const o=JSON.parse(localStorage.getItem(SAVE));
- if(o)S=Object.assign(S,o,{lv:Object.assign({bat:0,sword:0,hammer:0},o.lv)})
+ if(o)S=Object.assign(S,o,{lv:Object.assign({bat:0,sword:0,spear:0,hammer:0,rage:0},o.lv)})
 }catch(_){}
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(_){}};
 const WEAPONS={
  bat:{name:'방망이',icon:'🏏',base:20,range:2.6},
  sword:{name:'검',icon:'🗡️',base:100,range:3.1},
- hammer:{name:'망치',icon:'🔨',base:500,step:20,range:3.3}
+ spear:{name:'창',icon:'🔱',base:50,step:10,dotBase:10,dotStep:5,dotDur:5,range:3.8},
+ hammer:{name:'망치',icon:'🔨',base:500,step:20,range:3.3},
+ rage:{name:'레이지블레이드',icon:'🔥',base:1000,range:3.4}
 };
 const dmg=(k,lv)=>{
  const l=lv===undefined?S.lv[k]:lv;
  const w=WEAPONS[k];
  return w.step!==undefined?w.base+w.step*l:w.base+Math.round(w.base*.2)*l;
 };
+const dotTotal=(k,lv)=>{
+ const l=lv===undefined?S.lv[k]:lv;
+ const w=WEAPONS[k];
+ return w.dotBase!==undefined?w.dotBase+w.dotStep*l:0;
+};
 const cost=k=>10+10*S.lv[k];
 const SWORD_PRICE=100;
+const SPEAR_PRICE=300;
 const HAMMER_PRICE=500;
+const RAGE_PRICE=5000;
 const BOSSES=[
  {name:'기본 보스',hp:1000,atk:10,reward:20,size:1,speed:2.2,color:[.85,.32,.28]},
  {name:'강화 보스',hp:3000,atk:20,reward:80,size:1.25,speed:2.5,color:[1,.6,.12]},
  {name:'레전드 울티메이트 보스',hp:10000,atk:34,reward:300,size:1.55,speed:2.8,color:[.55,.25,.85]}
 ];
 let hp=100,boss=null,swing=9,hitDone=true,atkHeld=false,msgT=0,hurtT=0;
+// 레이지블레이드 상태
+let rageCd=.45,rageMaxTimer=0;
+// 창 도트 딜 상태 (5초 지속, 1초마다 틱)
+let dotTimer=0,dotTicksLeft=0,dotPerTick=0;
+function resetRage(){rageCd=.45;rageMaxTimer=0}
+function resetDot(){dotTimer=0;dotTicksLeft=0;dotPerTick=0}
+function currentCd(){return S.eq==='rage'?rageCd:.45}
+function ownedList(){
+ return ['bat',...(S.sword?['sword']:[]),...(S.spear?['spear']:[]),...(S.hammer?['hammer']:[]),...(S.rage?['rage']:[])];
+}
 function say(t,sec){$('msg').textContent=t;msgT=sec||1.4}
 function hud(){
  $('gold').textContent='💰 '+S.gold+' 골드';
- const owned=['bat',...(S.sword?['sword']:[]),...(S.hammer?['hammer']:[])];
- $('swap').textContent=WEAPONS[S.eq].icon+' '+WEAPONS[S.eq].name+(S.lv[S.eq]?' +'+S.lv[S.eq]:'')+(owned.length>1?' (교체)':'');
+ const owned=ownedList();
+ const rageTag=(S.eq==='rage'?(rageMaxTimer>0?' [MAX '+rageMaxTimer.toFixed(1)+'s]':' ['+rageCd.toFixed(1)+'s]'):'');
+ $('swap').textContent=WEAPONS[S.eq].icon+' '+WEAPONS[S.eq].name+(S.lv[S.eq]?' +'+S.lv[S.eq]:'')+rageTag+(owned.length>1?' (교체)':'');
  $('hp').firstChild.style.width=Math.max(0,hp)+'%';$('hp').lastChild.textContent='HP '+Math.max(0,hp)+' / 100';
  $('bhp').hidden=!boss;
  if(boss){$('bhp').firstChild.style.width=(100*boss.hp/boss.t.hp)+'%';$('bhp').lastChild.textContent=boss.t.name+' '+boss.hp}
+ const showRage=(S.eq==='rage')&&(rageCd<.45||rageMaxTimer>0);
+ $('rageBar').hidden=!showRage;
+ if(showRage){
+  if(rageMaxTimer>0){
+   $('rageBar').firstChild.style.width=Math.min(100,(rageMaxTimer/30)*100)+'%';
+   $('rageBar').lastChild.textContent='MAX 공속 0.1s · '+rageMaxTimer.toFixed(1)+'초';
+  }else{
+   const pct=Math.min(100,((.45-rageCd)/.35)*100);
+   $('rageBar').firstChild.style.width=pct+'%';
+   $('rageBar').lastChild.textContent='레이지 공속 '+rageCd.toFixed(1)+'s → 0.1s';
+  }
+ }
 }
 function swapWeapon(){
- const owned=['bat',...(S.sword?['sword']:[]),...(S.hammer?['hammer']:[])];
+ const owned=ownedList();
  if(owned.length<=1)return say('무기는 상점에서 살 수 있어요');
  S.eq=owned[(owned.indexOf(S.eq)+1)%owned.length];
+ if(S.eq!=='rage')resetRage();
  save();hud();
 }
 $('swap').onclick=swapWeapon;
-// ---- 색 있는 상자(상인, 보스, 손에 든 무기) ----
 const cube=[];
 {const F=(a,b,c,d,l)=>{for(const q of [a,b,c,a,c,d])cube.push(...q,l)},h=.5;
 F([-h,h,-h],[h,h,-h],[h,h,h],[-h,h,h],1.12);F([-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h],.6);
@@ -309,7 +332,7 @@ const Rx=a=>[1,0,0,0,0,Math.cos(a),Math.sin(a),0,0,-Math.sin(a),Math.cos(a),0,0,
 const Ry=a=>[Math.cos(a),0,-Math.sin(a),0,0,1,0,0,Math.sin(a),0,Math.cos(a),0,0,0,0,1];
 const Rz=a=>[Math.cos(a),Math.sin(a),0,0,-Math.sin(a),Math.cos(a),0,0,0,0,1,0,0,0,0,1];
 function part(M,x,y,z,sx,sy,sz,col){gl.uniformMatrix4fv(uw,false,mul(M,mul(T(x,y,z),Sc(sx,sy,sz))));gl.uniform3fv(uk,col);gl.drawArrays(gl.TRIANGLES,0,cube.length/4)}
-const SKIN=[1,.8,.62],DARK=[.14,.14,.14],WOOD=[.66,.44,.2],GOLD=[1,.76,.2],STEEL=[.72,.86,1];
+const SKIN=[1,.8,.62],DARK=[.14,.14,.14],WOOD=[.66,.44,.2],GOLD=[1,.76,.2],STEEL=[.72,.86,1],FIRE=[1,.32,.08];
 function figure(M,body,arm){
  part(M,-.22,.45,0,.3,.9,.3,DARK);part(M,.22,.45,0,.3,.9,.3,DARK);
  part(M,0,1.35,0,.9,.9,.5,body);part(M,0,2.1,0,.55,.55,.55,SKIN);
@@ -321,11 +344,11 @@ function figure(M,body,arm){
 }
 function drawThings(){
  gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,16,0);gl.vertexAttribPointer(al,1,gl.FLOAT,false,16,12);
- // 상인
  const M=T(SHOP,0,AZ-.95);figure(M,[.25,.5,.9],-.15);part(M,0,2.45,0,.8,.1,.8,[.45,.28,.12]);part(M,0,2.62,0,.48,.28,.48,[.45,.28,.12]);
- if(!S.sword){part(I,SHOP-.55,1.17,AZ,.7,.06,.12,STEEL);part(I,SHOP-.1,1.17,AZ,.07,.09,.28,GOLD);part(I,SHOP+.05,1.17,AZ,.22,.08,.09,DARK)}
- if(!S.hammer){part(I,SHOP+.65,1.17,AZ,.12,.68,.12,WOOD);part(I,SHOP+.65,1.52,AZ,.42,.26,.28,STEEL)}
- // 키오스크
+ if(!S.sword){part(I,SHOP-.85,1.17,AZ,.7,.06,.12,STEEL);part(I,SHOP-.4,1.17,AZ,.07,.09,.28,GOLD);part(I,SHOP-.25,1.17,AZ,.22,.08,.09,DARK)}
+ if(!S.spear){part(I,SHOP-.1,1.17,AZ,.07,1.1,.07,WOOD);part(I,SHOP-.1,1.75,AZ,.14,.28,.06,STEEL)}
+ if(!S.hammer){part(I,SHOP+.45,1.17,AZ,.12,.68,.12,WOOD);part(I,SHOP+.45,1.52,AZ,.42,.26,.28,STEEL)}
+ if(!S.rage){part(I,SHOP+1.05,1.17,AZ,.08,.2,.08,DARK);part(I,SHOP+1.05,1.32,AZ,.3,.06,.1,GOLD);part(I,SHOP+1.05,1.68,AZ,.11,.7,.04,FIRE)}
  part(I,KX,.55,KZ,.35,1.1,.35,[.5,.5,.55]);part(I,KX,1.4,KZ,1.15,.75,.45,DARK);
  if(boss){
   const B=mul(T(boss.x,0,boss.z),mul(Ry(boss.face),Sc(boss.t.size,boss.t.size,boss.t.size)));
@@ -337,41 +360,88 @@ function drawThings(){
   if(boss.t.size>1.4)part(B,0,2.56,0,.14,.42,.14,GOLD);
  }
 }
-// 손에 든 무기: 카메라 기준 좌표로 맨 앞에 그림
 function drawWeapon(aspect){
  gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,16,0);gl.vertexAttribPointer(al,1,gl.FLOAT,false,16,12);
  const f=1/Math.tan(35*Math.PI/180),fx=aspect<1?f:f/aspect,fy=aspect<1?f*aspect:f;
  gl.uniformMatrix4fv(um,false,new Float32Array([fx,0,0,0,0,fy,0,0,0,0,-1.002,-1,0,0,-.1001,0]));
- const k=swing<.3?Math.sin(Math.PI*swing/.3):0;
- const hx=(aspect<1?.42:.55)-.4*k,hy=aspect<1?-.62:-.52;
- const M=mul(T(hx,hy,-1.15),mul(Rz(-.22+.9*k),Rx(-.35-1.15*k)));
+ const dur=Math.min(.3,Math.max(.08,currentCd()*.85));
+ const k=swing<dur?Math.sin(Math.PI*swing/dur):0;
+ const hx=(aspect<1?.42:.55)-(S.eq==='spear'?0:.4*k),hy=aspect<1?-.62:-.52;
+ const hz=S.eq==='spear'?-1.15-.65*k:-1.15;
+ const M=S.eq==='spear'
+  ?mul(T(hx,hy,hz),mul(Rz(-.15),Rx(-1.25)))
+  :mul(T(hx,hy,hz),mul(Rz(-.22+.9*k),Rx(-.35-1.15*k)));
  if(S.eq==='bat'){part(M,0,.13,0,.06,.3,.06,DARK);part(M,0,.42,0,.09,.3,.09,WOOD);part(M,0,.66,0,.13,.24,.13,WOOD)}
+ else if(S.eq==='spear'){part(M,0,.45,0,.055,1.2,.055,WOOD);part(M,0,1.12,0,.11,.32,.05,STEEL)}
  else if(S.eq==='hammer'){part(M,0,.42,0,.085,.82,.085,WOOD);part(M,0,.86,0,.46,.26,.28,STEEL)}
+ else if(S.eq==='rage'){part(M,0,.05,0,.06,.24,.06,DARK);part(M,0,.2,0,.32,.06,.09,GOLD);part(M,0,.58,0,.11,.72,.035,rageMaxTimer>0?[1,.85,.1]:FIRE);part(M,0,.97,0,.06,.09,.035,GOLD)}
  else{part(M,0,.05,0,.055,.22,.055,DARK);part(M,0,.18,0,.28,.055,.08,GOLD);part(M,0,.54,0,.095,.66,.03,STEEL);part(M,0,.9,0,.055,.07,.03,STEEL)}
 }
 // ---- 전투 ----
 const inBoss=()=>cam.z>R+.1;
-function resetBoss(){if(!boss)return;Object.assign(boss,{x:BX,z:R+9,hp:boss.t.hp,wind:0,swing:0,cd:1,face:Math.PI,flash:0})}
-function summon(i){boss={t:BOSSES[i]};resetBoss();hp=100;hud();say(BOSSES[i].name+' 소환! 보스방으로 들어가세요',2.5)}
-function attack(){if(swing<.45||!modal.hidden)return;swing=0;hitDone=false}
+function resetBoss(){if(!boss)return;Object.assign(boss,{x:BX,z:R+9,hp:boss.t.hp,wind:0,swing:0,cd:1,face:Math.PI,flash:0});resetDot()}
+function summon(i){boss={t:BOSSES[i]};resetBoss();resetRage();hp=100;hud();say(BOSSES[i].name+' 소환! 보스방으로 들어가세요',2.5)}
+function attack(){if(swing<currentCd()||!modal.hidden)return;swing=0;hitDone=false}
+function applyDamage(n,label){
+ if(!boss)return;
+ boss.hp=Math.max(0,boss.hp-n);boss.flash=.1;
+ say(label||('-'+n),.5);
+ if(!boss.hp){S.gold+=boss.t.reward;save();say(boss.t.name+' 처치! +'+boss.t.reward+' 골드',3);boss=null;resetDot();hp=100}
+ hud();
+}
 function hit(){
  if(!boss||!inBoss())return;
  const dx=boss.x-cam.x,dz=boss.z-cam.z,d=Math.hypot(dx,dz),w=WEAPONS[S.eq];
  if(d-.5*boss.t.size>w.range)return;
- if(d>1&&(-Math.sin(cam.yaw)*dx-Math.cos(cam.yaw)*dz)/d<.6)return; // 보고 있는 쪽만
- const n=dmg(S.eq);boss.hp=Math.max(0,boss.hp-n);boss.flash=.1;say('-'+n,.5);
- if(!boss.hp){S.gold+=boss.t.reward;save();say(boss.t.name+' 처치! +'+boss.t.reward+' 골드',3);boss=null;hp=100}
- hud();
+ if(d>1&&(-Math.sin(cam.yaw)*dx-Math.cos(cam.yaw)*dz)/d<.6)return;
+ const n=dmg(S.eq);
+ if(S.eq==='spear'){
+  const total=dotTotal('spear');
+  dotPerTick=total/5;
+  dotTicksLeft=5;
+  dotTimer=1;
+ }
+ if(S.eq==='rage'){
+  if(rageMaxTimer>0){
+   rageMaxTimer+=.5;
+  }else{
+   rageCd=Math.max(.1,+(rageCd-.1).toFixed(2));
+   if(rageCd<=.1){
+    rageCd=.1;
+    rageMaxTimer=30;
+    say('레이지 MAX 공속! (30초)',1.5);
+   }
+  }
+ }
+ applyDamage(n,'-'+n);
 }
 let wasIn=false;
 function fight(dt){
- swing+=dt;if(!hitDone&&swing>=.12){hitDone=true;hit()}
+ swing+=dt;
+ const hitAt=Math.min(.12,currentCd()*.35);
+ if(!hitDone&&swing>=hitAt){hitDone=true;hit()}
  if(atkHeld||keys.Space||keys.KeyF)attack();
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}
  hurtT=Math.max(0,hurtT-dt);$('hurt').style.opacity=hurtT;
+ // 레이지블레이드 MAX 공속 타이머 감소
+ if(rageMaxTimer>0){
+  rageMaxTimer=Math.max(0,rageMaxTimer-dt);
+  if(rageMaxTimer===0){rageCd=.45;say('레이지 공속 초기화',1.2)}
+  hud();
+ }
+ // 창 도트 딜 처리 (1초 간격)
+ if(boss&&inBoss()&&dotTicksLeft>0){
+  dotTimer-=dt;
+  if(dotTimer<=0){
+   dotTimer+=1;
+   dotTicksLeft--;
+   const d=Math.round(dotPerTick);
+   applyDamage(d,'도트 -'+d);
+  }
+ }
  const here=inBoss();
- if(wasIn&&!here){hp=100;resetBoss();hud()} // 밖으로 나가면 둘 다 회복
+ if(wasIn&&!here){hp=100;resetBoss();resetRage();hud()}
  wasIn=here;
  if(!boss)return;
  boss.flash-=dt;
@@ -384,7 +454,7 @@ function fight(dt){
   if(boss.wind<=0){
    boss.swing=.22;boss.cd=1.1;
    if(d<reach+.2){hp-=boss.t.atk;hurtT=.45;
-    if(hp<=0){boss=null;cam.x=0;cam.z=6;cam.yaw=0;cam.pitch=0;hp=100;wasIn=false;say('쓰러졌어요… 다시 도전!',2.5)}
+    if(hp<=0){boss=null;resetDot();resetRage();cam.x=0;cam.z=6;cam.yaw=0;cam.pitch=0;hp=100;wasIn=false;say('쓰러졌어요… 다시 도전!',2.5)}
     hud();
    }
   }
@@ -408,14 +478,22 @@ const spot=()=>SPOTS.find(p=>p.near());
 function button(text,off,fn){const b=document.createElement('button');b.className='buy';b.textContent=text;b.disabled=off;b.onclick=fn;$('body').appendChild(b)}
 function drawForge(){
  const k=S.eq,w=WEAPONS[k],lv=S.lv[k];
- const slot=n=>`<div class="slot"><span>${w.icon}</span>${w.name} +${n}<br>데미지 ${dmg(k,n)}</div>`;
+ const extra=n=>k==='spear'?`<br>도트총합 ${dotTotal(k,n)} (5초)`:'';
+ const slot=n=>`<div class="slot"><span>${w.icon}</span>${w.name} +${n}<br>데미지 ${dmg(k,n)}${extra(n)}</div>`;
  $('body').innerHTML=`<div class="row">${slot(lv)}<div class="arrow">→</div>${slot(lv+1)}</div>`;
  button('강화 ('+cost(k)+' 골드)',S.gold<cost(k),()=>{if(S.gold<cost(k))return;S.gold-=cost(k);S.lv[k]++;save();hud();drawForge();say('강화 성공!')});
 }
 function drawShop(){
- $('body').innerHTML=`<div class="row"><div class="slot"><span>🗡️</span>검<br>데미지 ${dmg('sword')}</div><div class="slot"><span>🔨</span>망치<br>데미지 ${dmg('hammer')}</div></div>`;
+ $('body').innerHTML=`<div class="row">
+  <div class="slot"><span>🗡️</span>검<br>데미지 ${dmg('sword')}</div>
+  <div class="slot"><span>🔱</span>창<br>데미지 ${dmg('spear')}<br>도트 ${dotTotal('spear')}/5초</div>
+  <div class="slot"><span>🔨</span>망치<br>데미지 ${dmg('hammer')}</div>
+  <div class="slot"><span>🔥</span>레이지블레이드<br>데미지 ${dmg('rage')}<br>공속 MAX 0.1s</div>
+ </div>`;
  button(S.sword?'검 구매 완료':'검 사기 ('+SWORD_PRICE+' 골드)',S.sword||S.gold<SWORD_PRICE,()=>{if(S.sword||S.gold<SWORD_PRICE)return;S.gold-=SWORD_PRICE;S.sword=true;S.eq='sword';save();hud();drawShop();say('검을 샀어요!')});
+ button(S.spear?'창 구매 완료':'창 사기 ('+SPEAR_PRICE+' 골드)',S.spear||S.gold<SPEAR_PRICE,()=>{if(S.spear||S.gold<SPEAR_PRICE)return;S.gold-=SPEAR_PRICE;S.spear=true;S.eq='spear';save();hud();drawShop();say('창을 샀어요!')});
  button(S.hammer?'망치 구매 완료':'망치 사기 ('+HAMMER_PRICE+' 골드)',S.hammer||S.gold<HAMMER_PRICE,()=>{if(S.hammer||S.gold<HAMMER_PRICE)return;S.gold-=HAMMER_PRICE;S.hammer=true;S.eq='hammer';save();hud();drawShop();say('망치를 샀어요!')});
+ button(S.rage?'레이지블레이드 구매 완료':'레이지블레이드 사기 ('+RAGE_PRICE+' 골드)',S.rage||S.gold<RAGE_PRICE,()=>{if(S.rage||S.gold<RAGE_PRICE)return;S.gold-=RAGE_PRICE;S.rage=true;S.eq='rage';resetRage();save();hud();drawShop();say('레이지블레이드를 샀어요!')});
 }
 function drawKiosk(){
  $('body').innerHTML='';
@@ -434,7 +512,6 @@ addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(e.code==='KeyE')modal.hidden?openModal():closeModal();else if(e.code==='Escape')closeModal();else if(e.code==='KeyQ')swapWeapon();
 });
-// Shift: 마우스 커서 고정 / 풀기. 브라우저가 고정을 막으면 커서를 숨기고 가장자리에서 계속 돌리는 방식으로 대신함
 let fake=false,paused=false,mx=.5;
 function setFake(on){fake=on;paused=!on;if(on)noLock=true;mx=.5;cv.style.cursor=on?'none':''}
 function shiftLock(){
@@ -471,7 +548,7 @@ function loop(t){
  const nx=cam.x+(x*c+y*s)*v,nz=cam.z+(y*c-x*s)*v;
  if(inside(nx,cam.z))cam.x=nx;
  if(inside(cam.x,nz))cam.z=nz;
- if(fake&&modal.hidden){const k=mx<.12?mx-.12:mx>.88?mx-.88:0;cam.yaw-=k*20*dt} // 가장자리에 두면 계속 회전
+ if(fake&&modal.hidden){const k=mx<.12?mx-.12:mx>.88?mx-.88:0;cam.yaw-=k*20*dt}
  fight(dt);
  const d=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
@@ -515,7 +592,7 @@ async function checkUpdate(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 try{localStorage.setItem('pc_upd_tries','0')}catch(e){}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,600000);
-if(PC_FROM_UPDATE&&window.pcSwap&&document.readyState==='loading'){ // 뒤에 남은 내장(옛) 화면은 막음
+if(PC_FROM_UPDATE&&window.pcSwap&&document.readyState==='loading'){
  document.addEventListener('DOMContentLoaded',()=>document.querySelector('plaintext')?.remove());
  document.write('<plaintext hidden style="display:none">');
 }
