@@ -1,1 +1,1 @@
-{"version":"2.4.5","url":"https://pocketgames-official.github.io/soccer/clicker.html","notes":"CSS 화면 회전 제거로 터치/카메라 좌표 오류 수정, 실제 기기 가로 방향 잠금 시도"}
+{"version":"2.5.5","url":"https://pocketgames-official.github.io/soccer/clicker.html","notes":"화면 자동 꺼짐 방지(Wake Lock), 안내문/버전 표시 숨김, 가로 화면 잠금 재시도, 모바일 화면 크기 및 모달 스크롤 개선"}
