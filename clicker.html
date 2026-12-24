@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '2.5.5';
+var PC_VERSION = '2.6.5';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -58,7 +58,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .arrow{font-size:min(70px,13vw);line-height:1}
 .buy{display:block;width:100%;margin-top:14px;padding:14px;border:3px solid #111;border-radius:12px;background:#fff;color:#111;font:800 17px system-ui,sans-serif;cursor:pointer}
 .buy:disabled{opacity:.4;cursor:default}
-</style></head><body>
+
+/* 세로 기기에서도 화면 전체를 CSS로 90도 회전해 가로형으로 표시 */
+#gameRoot{position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;transform:none;transform-origin:top left}
+@media (orientation:portrait){
+  #gameRoot{width:100dvh;height:100vw;transform:rotate(90deg) translateY(-100%)}
+  #panel{max-height:92vw;width:min(520px,94vh);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+}
+#panel{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#body{max-height:calc(92vw - 100px);overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+</style></head><body><div id="gameRoot">
 <canvas id="c"></canvas>
 <div id="hurt"></div><div id="ver"></div>
 <div id="hint">컴퓨터: Shift로 마우스 고정/풀기, WASD 이동, 클릭/스페이스 공격, E 상호작용, Q 무기 교체<br>폰: 가로 화면 권장 · 왼쪽 조이스틱, 오른쪽 공격 버튼, 화면 끌어 둘러보기</div>
@@ -72,6 +81,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <script>
 (function(){
 const $=id=>document.getElementById(id),cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
+function gamePoint(e){return matchMedia('(orientation: portrait)').matches?{x:e.clientY,y:innerHeight-e.clientX}:{x:e.clientX,y:e.clientY}}
 let orientationRequested=false;
 let screenWakeLock=null;
 async function keepScreenAwake(){try{if('wakeLock' in navigator && document.visibilityState==='visible' && !screenWakeLock){screenWakeLock=await navigator.wakeLock.request('screen');screenWakeLock.addEventListener('release',()=>{screenWakeLock=null})}}catch(_){}}
@@ -196,7 +206,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 // 폰: 조이스틱
 const jel=$('joy'),knob=$('knob');
 function stick(e){
- const r=jel.getBoundingClientRect(),m=r.width*.42;let x=(e.clientX-r.left-r.width/2)/m,y=(e.clientY-r.top-r.height/2)/m;
+ const p=gamePoint(e),m=jel.offsetWidth*.42;let x=(p.x-jel.offsetLeft-jel.offsetWidth/2)/m,y=(p.y-jel.offsetTop-jel.offsetHeight/2)/m;
  const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
  joy.x=x;joy.y=y;knob.style.transform=`translate(${x*r.width*.31}px,${y*r.width*.31}px)`;
 }
@@ -213,10 +223,10 @@ cv.addEventListener('pointerdown',e=>{
   if(!noLock&&document.pointerLockElement!==cv){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{noLock=true})}catch(_){noLock=true}}
   return;
  }
- if(look.id!==null)return;look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;cv.setPointerCapture(e.pointerId);
+ if(look.id!==null)return;const p=gamePoint(e);look.id=e.pointerId;look.x=p.x;look.y=p.y;cv.setPointerCapture(e.pointerId);
 });
 // 손가락: 화면 끌기로 둘러보기
-cv.addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;turn(e.clientX-look.x,e.clientY-look.y,.006);look.x=e.clientX;look.y=e.clientY});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;const p=gamePoint(e);turn(p.x-look.x,p.y-look.y,.006);look.x=p.x;look.y=p.y});
 for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(e.pointerId===look.id)look.id=null});
 // 갈 수 있는 곳: 큰 방, 문, 작은 방
 const P=.35;
@@ -470,4 +480,4 @@ if(PC_FROM_UPDATE&&window.pcSwap&&document.readyState==='loading'){ // 뒤에 �
  document.write('<plaintext hidden style="display:none">');
 }
 })();
-</script></body></html>
+</script></div></body></html>
