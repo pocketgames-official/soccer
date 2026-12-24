@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '2.4.4';
+var PC_VERSION = '2.4.5';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -23,41 +26,41 @@ function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;
 })();
 </script>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#fff;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif}
+html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,sans-serif}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-#joy,#atk{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px)));width:min(168px,43vw);height:min(168px,43vw);border-radius:50%;box-sizing:border-box;touch-action:none}
-#joy{left:16px;right:auto;border:3px solid #999}
-#atk{right:16px;left:auto;border:3px solid #111;background:rgba(255,255,255,.75);color:#111;font:900 26px system-ui,sans-serif;padding:0;cursor:pointer}
+#joy,#atk{position:fixed;bottom:max(14px,calc(12px + env(safe-area-inset-bottom,0px)));width:min(160px,24vh,38vw);height:min(160px,24vh,38vw);border-radius:50%;box-sizing:border-box;touch-action:none}
+#joy{left:max(16px,env(safe-area-inset-left,16px));right:auto;border:3px solid #999}
+#atk{right:max(16px,env(safe-area-inset-right,16px));left:auto;border:3px solid #111;background:rgba(255,255,255,.75);color:#111;font:900 clamp(20px,3.6vh,26px) system-ui,sans-serif;padding:0;cursor:pointer}
 
 #atk.on{background:#111;color:#fff}
 #knob{position:absolute;left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:#999;pointer-events:none}
 #hint,#ver,#msg{position:fixed;width:100%;text-align:center;pointer-events:none}
-#hint{top:calc(130px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)));color:#777;font-size:13px}
-#ver{top:calc(4px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)));color:#999;font-size:12px}
+#hint{top:max(96px,calc(88px + env(safe-area-inset-top,0px)));color:#777;font-size:13px;line-height:1.4}
+#ver{top:max(4px,calc(2px + env(safe-area-inset-top,0px)));color:#999;font-size:12px}
 #msg{top:34%;font:900 22px system-ui,sans-serif;color:#111;text-shadow:0 0 6px #fff,0 0 6px #fff}
-#top{position:fixed;left:12px;right:12px;top:calc(22px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)));display:flex;justify-content:space-between;align-items:center;font:800 17px system-ui,sans-serif;color:#111;pointer-events:none}
+#top{position:fixed;left:max(12px,env(safe-area-inset-left,12px));right:max(12px,env(safe-area-inset-right,12px));top:max(14px,calc(10px + env(safe-area-inset-top,0px)));display:flex;justify-content:space-between;align-items:center;font:800 17px system-ui,sans-serif;color:#111;pointer-events:none}
 #swap{pointer-events:auto;border:2px solid #111;border-radius:10px;background:#fff;color:#111;font:800 14px system-ui,sans-serif;padding:8px 10px;cursor:pointer}
-.bar{position:fixed;left:50%;transform:translateX(-50%);width:min(320px,84vw);height:20px;border:2px solid #111;border-radius:8px;background:#fff;overflow:hidden;pointer-events:none}
+.bar{position:fixed;left:50%;transform:translateX(-50%);width:min(320px,76vw);height:20px;border:2px solid #111;border-radius:8px;background:#fff;overflow:hidden;pointer-events:none}
 .bar i{display:block;height:100%}.bar b{position:absolute;inset:0;text-align:center;font:800 13px/20px system-ui,sans-serif;color:#111}
-#hp{top:calc(68px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)))}#hp i{background:#6fd36f}
-#bhp{top:calc(96px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)))}#bhp i{background:#ff6b5e}
+#hp{top:max(44px,calc(38px + env(safe-area-inset-top,0px)))}#hp i{background:#6fd36f}
+#bhp{top:max(68px,calc(62px + env(safe-area-inset-top,0px)))}#bhp i{background:#ff6b5e}
 #hurt{position:fixed;inset:0;background:#f22;opacity:0;pointer-events:none}
-#use{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(206px + env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px)));white-space:nowrap;padding:14px 20px;border:3px solid #111;border-radius:14px;background:#fff;color:#111;font:800 17px system-ui,sans-serif;cursor:pointer}
+#use{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,calc(16px + env(safe-area-inset-bottom,0px)));white-space:nowrap;padding:12px 18px;border:3px solid #111;border-radius:14px;background:#fff;color:#111;font:800 16px system-ui,sans-serif;cursor:pointer}
 [hidden]{display:none!important}
 #modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
-#panel{position:relative;width:min(520px,94vw);max-height:92vh;overflow:auto;background:#fff;color:#111;border:3px solid #111;border-radius:16px;box-sizing:border-box;padding:56px 16px 20px;text-align:center}
+#panel{position:relative;width:min(520px,92vw);max-height:88dvh;overflow:auto;background:#fff;color:#111;border:3px solid #111;border-radius:16px;box-sizing:border-box;padding:56px 16px 20px;text-align:center}
 #title{position:absolute;top:16px;left:16px;font:900 22px system-ui,sans-serif}
 #close{position:absolute;top:10px;right:10px;width:40px;height:40px;border:2px solid #111;border-radius:10px;background:#fff;color:#111;font-size:18px;cursor:pointer}
 .row{display:flex;justify-content:center;align-items:center;gap:4vw}
-.slot{width:min(140px,30vw);aspect-ratio:1;border:4px solid #111;border-radius:8px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 14px system-ui,sans-serif}
+.slot{width:min(130px,24vh);aspect-ratio:1;border:4px solid #111;border-radius:8px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 14px system-ui,sans-serif}
 .slot span{font-size:34px}
-.arrow{font-size:min(70px,13vw);line-height:1}
-.buy{display:block;width:100%;margin-top:14px;padding:14px;border:3px solid #111;border-radius:12px;background:#fff;color:#111;font:800 17px system-ui,sans-serif;cursor:pointer}
+.arrow{font-size:min(64px,11vw);line-height:1}
+.buy{display:block;width:100%;margin-top:12px;padding:12px;border:3px solid #111;border-radius:12px;background:#fff;color:#111;font:800 16px system-ui,sans-serif;cursor:pointer}
 .buy:disabled{opacity:.4;cursor:default}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hurt"></div><div id="ver"></div>
-<div id="hint">컴퓨터: Shift로 마우스 고정/풀기, WASD 이동, 클릭/스페이스 공격, E 상호작용, Q 무기 교체<br>폰: 가로 화면 권장 · 왼쪽 조이스틱, 오른쪽 공격 버튼, 화면 끌어 둘러보기</div>
+<div id="hint">컴퓨터: Shift로 마우스 고정/풀기, WASD 이동, 클릭/스페이스 공격, E 상호작용, Q 무기 교체<br>폰: 가로 화면 · 왼쪽 조이스틱, 오른쪽 공격 버튼, 화면 끌어 둘러보기</div>
 <div id="msg"></div>
 <div id="top"><div id="gold"></div><button id="swap"></button></div>
 <div class="bar" id="hp"><i></i><b></b></div><div class="bar" id="bhp" hidden><i></i><b></b></div>
@@ -68,20 +71,54 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <script>
 (function(){
 const $=id=>document.getElementById(id),cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
-let orientationRequested=false;
-function requestLandscape(){
- if(orientationRequested)return;orientationRequested=true;
- // Use the browser's real orientation lock rather than rotating the page with CSS.
- // CSS rotation breaks touch coordinates and canvas sizing on many phones.
+
+// 가로 화면 고정 + 풀스크린 + 화면 꺼짐 방지(Wake Lock)
+let wakeLock=null;
+async function keepAwake(){
  try{
-  const enter=()=>{try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(_){}};
-  if(document.fullscreenElement){enter()}
-  else if(document.documentElement.requestFullscreen){
-   document.documentElement.requestFullscreen().then(enter).catch(()=>{});
+  if('wakeLock' in navigator&&navigator.wakeLock&&!document.hidden){
+   if(!wakeLock||wakeLock.released){
+    wakeLock=await navigator.wakeLock.request('screen');
+   }
   }
  }catch(_){}
 }
- document.addEventListener('pointerdown',requestLandscape,{once:true,passive:true});
+function lockLandscape(){
+ try{
+  if(screen.orientation&&typeof screen.orientation.lock==='function'){
+   screen.orientation.lock('landscape').catch(()=>{});
+  }
+ }catch(_){}
+}
+function enterImmersiveMode(){
+ lockLandscape();
+ keepAwake();
+ try{
+  const el=document.documentElement;
+  const req=el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen;
+  if(req&&!document.fullscreenElement&&!document.webkitFullscreenElement){
+   const p=req.call(el,{navigationUI:'hide'});
+   if(p&&p.catch)p.catch(()=>{
+    const p2=req.call(el);
+    if(p2&&p2.catch)p2.catch(()=>{});
+   });
+  }
+ }catch(_){}
+}
+window.addEventListener('DOMContentLoaded',()=>{enterImmersiveMode()});
+window.addEventListener('orientationchange',()=>{setTimeout(lockLandscape,120)});
+window.addEventListener('resize',()=>{lockLandscape()});
+document.addEventListener('pointerdown',enterImmersiveMode,{passive:true});
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){
+  keepAwake();
+  lockLandscape();
+ }else if(wakeLock&&!wakeLock.released){
+  wakeLock.release().catch(()=>{});
+  wakeLock=null;
+ }
+});
+
 if(!gl){$('hint').textContent='이 기기에서는 3D를 켤 수 없어요';return}
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s}
 const prog=gl.createProgram();
@@ -191,273 +228,12 @@ function stick(e){
  const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
  joy.x=x;joy.y=y;knob.style.transform=`translate(${x*r.width*.31}px,${y*r.width*.31}px)`;
 }
-jel.addEventListener('pointerdown',e=>{if(joy.id!==null)return;joy.id=e.pointerId;jel.setPointerCapture(e.pointerId);stick(e)});
+function releaseStick(e){
+ if(e.pointerId===joy.id){
+  if(jel.hasPointerCapture&&jel.hasPointerCapture(e.pointerId)){try{jel.releasePointerCapture(e.pointerId)}catch(_){}}
+  joy.id=null;joy.x=joy.y=0;knob.style.transform='';
+ }
+}
+jel.addEventListener('pointerdown',e=>{e.stopPropagation();if(joy.id!==null)return;joy.id=e.pointerId;try{jel.setPointerCapture(e.pointerId)}catch(_){};stick(e)});
 jel.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)stick(e)});
-for(const t of ['pointerup','pointercancel'])jel.addEventListener(t,e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;knob.style.transform=''}});
-const turn=(dx,dy,k)=>{cam.yaw-=dx*k;cam.pitch=Math.max(-1.35,Math.min(1.35,cam.pitch-dy*k))};
-let noLock=false; // 마우스 잠금을 못 쓰는 환경이면 화면 위에서 움직이기만 해도 회전
-document.addEventListener('pointerlockerror',()=>{noLock=true});
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv||(noLock&&!paused&&e.target===cv))turn(e.movementX,e.movementY,.0028)});
-cv.addEventListener('pointerdown',e=>{
- if(e.pointerType==='mouse'){
-  if(e.button===0&&(noLock||document.pointerLockElement===cv))attack();
-  if(!noLock&&document.pointerLockElement!==cv){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{noLock=true})}catch(_){noLock=true}}
-  return;
- }
- if(look.id!==null)return;look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;cv.setPointerCapture(e.pointerId);
-});
-// 손가락: 화면 끌기로 둘러보기
-cv.addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;turn(e.clientX-look.x,e.clientY-look.y,.006);look.x=e.clientX;look.y=e.clientY});
-for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(e.pointerId===look.id)look.id=null});
-// 갈 수 있는 곳: 큰 방, 문, 작은 방
-const P=.35;
-const atAnvil=(x,z)=>((Math.abs(x-FORGE-.15)<.8+P||Math.abs(x-SHOP)<1.75+P)&&Math.abs(z-AZ)<.4+P)||Math.hypot(x-SHOP,z-AZ+.95)<.45+P||(Math.abs(x-KX)<.58+P&&Math.abs(z-KZ)<.23+P)||(boss&&Math.hypot(x-boss.x,z-boss.z)<.5*boss.t.size+P&&Math.hypot(x-boss.x,z-boss.z)<Math.hypot(cam.x-boss.x,cam.z-boss.z)); // 물건과 보스는 통과 못 함
-const inside=(x,z)=>!atAnvil(x,z)&&((Math.abs(x)<=W-P&&z>=-R+P&&z<=R-P)||ROOMS.some(c=>(Math.abs(x-c)<=DW-P&&z>=-R-P-.1&&z<=-R+P+.1)||(Math.abs(x-c)<=SW-P&&z>=END+P&&z<=-R-P))||(Math.abs(x-BX)<=BDW-P&&z>=R-P-.1&&z<=R+P+.1)||(Math.abs(x-BX)<=BW-P&&z>=R+P&&z<=BD-P));
-
-// ---- 저장 ----
-const SAVE='room_save_v1';
-let S={gold:0,sword:false,eq:'bat',lv:{bat:0,sword:0}};
-try{const o=JSON.parse(localStorage.getItem(SAVE));if(o)S=Object.assign(S,o,{lv:Object.assign(S.lv,o.lv)})}catch(_){}
-const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(_){}};
-const WEAPONS={bat:{name:'방망이',icon:'🏏',base:20,range:2.6},sword:{name:'검',icon:'🗡️',base:100,range:3.1}};
-const dmg=(k,lv)=>WEAPONS[k].base+Math.round(WEAPONS[k].base*.2)*(lv===undefined?S.lv[k]:lv);
-const cost=k=>10+5*S.lv[k];
-const SWORD_PRICE=100;
-const BOSSES=[
- {name:'기본 보스',hp:1000,atk:10,reward:20,size:1,speed:2.2,color:[.85,.32,.28]},
- {name:'강화 보스',hp:3000,atk:20,reward:80,size:1.25,speed:2.5,color:[1,.6,.12]},
- {name:'레전드 울티메이트 보스',hp:10000,atk:34,reward:300,size:1.55,speed:2.8,color:[.55,.25,.85]}
-];
-let hp=100,boss=null,swing=9,hitDone=true,atkHeld=false,msgT=0,hurtT=0;
-function say(t,sec){$('msg').textContent=t;msgT=sec||1.4}
-function hud(){
- $('gold').textContent='💰 '+S.gold+' 골드';
- $('swap').textContent=WEAPONS[S.eq].icon+' '+WEAPONS[S.eq].name+(S.lv[S.eq]?' +'+S.lv[S.eq]:'')+(S.sword?' (교체)':'');
- $('hp').firstChild.style.width=Math.max(0,hp)+'%';$('hp').lastChild.textContent='HP '+Math.max(0,hp)+' / 100';
- $('bhp').hidden=!boss;
- if(boss){$('bhp').firstChild.style.width=(100*boss.hp/boss.t.hp)+'%';$('bhp').lastChild.textContent=boss.t.name+' '+boss.hp}
-}
-function swapWeapon(){if(!S.sword)return say('검은 상점에서 살 수 있어요');S.eq=S.eq==='bat'?'sword':'bat';save();hud()}
-$('swap').onclick=swapWeapon;
-// ---- 색 있는 상자(상인, 보스, 손에 든 무기) ----
-const cube=[];
-{const F=(a,b,c,d,l)=>{for(const q of [a,b,c,a,c,d])cube.push(...q,l)},h=.5;
-F([-h,h,-h],[h,h,-h],[h,h,h],[-h,h,h],1.12);F([-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h],.6);
-F([-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h],1);F([-h,-h,-h],[h,-h,-h],[h,h,-h],[-h,h,-h],.72);
-F([-h,-h,-h],[-h,-h,h],[-h,h,h],[-h,h,-h],.82);F([h,-h,-h],[h,-h,h],[h,h,h],[h,h,-h],.9)}
-const cb=buffer(cube),uw=gl.getUniformLocation(prog,'w'),uk=gl.getUniformLocation(prog,'k');
-const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
-function mul(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
-const T=(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],Sc=(x,y,z)=>[x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1];
-const Rx=a=>[1,0,0,0,0,Math.cos(a),Math.sin(a),0,0,-Math.sin(a),Math.cos(a),0,0,0,0,1];
-const Ry=a=>[Math.cos(a),0,-Math.sin(a),0,0,1,0,0,Math.sin(a),0,Math.cos(a),0,0,0,0,1];
-const Rz=a=>[Math.cos(a),Math.sin(a),0,0,-Math.sin(a),Math.cos(a),0,0,0,0,1,0,0,0,0,1];
-function part(M,x,y,z,sx,sy,sz,col){gl.uniformMatrix4fv(uw,false,mul(M,mul(T(x,y,z),Sc(sx,sy,sz))));gl.uniform3fv(uk,col);gl.drawArrays(gl.TRIANGLES,0,cube.length/4)}
-const SKIN=[1,.8,.62],DARK=[.14,.14,.14],WOOD=[.66,.44,.2],GOLD=[1,.76,.2],STEEL=[.72,.86,1];
-function figure(M,body,arm){
- part(M,-.22,.45,0,.3,.9,.3,DARK);part(M,.22,.45,0,.3,.9,.3,DARK);
- part(M,0,1.35,0,.9,.9,.5,body);part(M,0,2.1,0,.55,.55,.55,SKIN);
- part(M,-.13,2.16,.28,.09,.09,.04,DARK);part(M,.13,2.16,.28,.09,.09,.04,DARK);
- part(M,-.58,1.35,0,.22,.85,.22,body);
- const A=mul(M,mul(T(.58,1.72,0),Rx(arm)));
- part(A,0,-.37,0,.22,.85,.22,body);
- return A;
-}
-function drawThings(){
- gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,16,0);gl.vertexAttribPointer(al,1,gl.FLOAT,false,16,12);
- // 상인
- const M=T(SHOP,0,AZ-.95);figure(M,[.25,.5,.9],-.15);part(M,0,2.45,0,.8,.1,.8,[.45,.28,.12]);part(M,0,2.62,0,.48,.28,.48,[.45,.28,.12]);
- if(!S.sword){part(I,SHOP-.15,1.17,AZ,.9,.06,.12,STEEL);part(I,SHOP+.33,1.17,AZ,.07,.09,.34,GOLD);part(I,SHOP+.5,1.17,AZ,.28,.08,.09,DARK)}
- // 키오스크
- part(I,KX,.55,KZ,.35,1.1,.35,[.5,.5,.55]);part(I,KX,1.4,KZ,1.15,.75,.45,DARK);
- if(boss){
-  const B=mul(T(boss.x,0,boss.z),mul(Ry(boss.face),Sc(boss.t.size,boss.t.size,boss.t.size)));
-  const col=boss.flash>0?[1,1,1]:boss.t.color;
-  let a=-.3;if(boss.wind>0)a=-.3-3*Math.min(1,(.7-boss.wind)/.45);else if(boss.swing>0)a=-.8-2.5*(boss.swing/.22);
-  const A=figure(B,col,a);
-  part(A,0,-.78,.45,.15,.15,.9,WOOD);part(A,0,-.78,1.02,.27,.27,.55,WOOD);
-  if(boss.t.size>1){part(B,-.2,2.5,0,.12,.3,.12,GOLD);part(B,.2,2.5,0,.12,.3,.12,GOLD)}
-  if(boss.t.size>1.4)part(B,0,2.56,0,.14,.42,.14,GOLD);
- }
-}
-// 손에 든 무기: 카메라 기준 좌표로 맨 앞에 그림
-function drawWeapon(aspect){
- gl.clear(gl.DEPTH_BUFFER_BIT);
- gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,16,0);gl.vertexAttribPointer(al,1,gl.FLOAT,false,16,12);
- const f=1/Math.tan(35*Math.PI/180),fx=aspect<1?f:f/aspect,fy=aspect<1?f*aspect:f;
- gl.uniformMatrix4fv(um,false,new Float32Array([fx,0,0,0,0,fy,0,0,0,0,-1.002,-1,0,0,-.1001,0]));
- const k=swing<.3?Math.sin(Math.PI*swing/.3):0;
- const hx=(aspect<1?.42:.55)-.4*k,hy=aspect<1?-.62:-.52;
- const M=mul(T(hx,hy,-1.15),mul(Rz(-.22+.9*k),Rx(-.35-1.15*k)));
- if(S.eq==='bat'){part(M,0,.13,0,.06,.3,.06,DARK);part(M,0,.42,0,.09,.3,.09,WOOD);part(M,0,.66,0,.13,.24,.13,WOOD)}
- else{part(M,0,.05,0,.055,.22,.055,DARK);part(M,0,.18,0,.28,.055,.08,GOLD);part(M,0,.54,0,.095,.66,.03,STEEL);part(M,0,.9,0,.055,.07,.03,STEEL)}
-}
-// ---- 전투 ----
-const inBoss=()=>cam.z>R+.1;
-function resetBoss(){if(!boss)return;Object.assign(boss,{x:BX,z:R+9,hp:boss.t.hp,wind:0,swing:0,cd:1,face:Math.PI,flash:0})}
-function summon(i){boss={t:BOSSES[i]};resetBoss();hp=100;hud();say(BOSSES[i].name+' 소환! 보스방으로 들어가세요',2.5)}
-function attack(){if(swing<.45||!modal.hidden)return;swing=0;hitDone=false}
-function hit(){
- if(!boss||!inBoss())return;
- const dx=boss.x-cam.x,dz=boss.z-cam.z,d=Math.hypot(dx,dz),w=WEAPONS[S.eq];
- if(d-.5*boss.t.size>w.range)return;
- if(d>1&&(-Math.sin(cam.yaw)*dx-Math.cos(cam.yaw)*dz)/d<.6)return; // 보고 있는 쪽만
- const n=dmg(S.eq);boss.hp=Math.max(0,boss.hp-n);boss.flash=.1;say('-'+n,.5);
- if(!boss.hp){S.gold+=boss.t.reward;save();say(boss.t.name+' 처치! +'+boss.t.reward+' 골드',3);boss=null;hp=100}
- hud();
-}
-let wasIn=false;
-function fight(dt){
- swing+=dt;if(!hitDone&&swing>=.12){hitDone=true;hit()}
- if(atkHeld||keys.Space||keys.KeyF)attack();
- if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}
- hurtT=Math.max(0,hurtT-dt);$('hurt').style.opacity=hurtT;
- const here=inBoss();
- if(wasIn&&!here){hp=100;resetBoss();hud()} // 밖으로 나가면 둘 다 회복
- wasIn=here;
- if(!boss)return;
- boss.flash-=dt;
- if(!here||!modal.hidden)return;
- const dx=cam.x-boss.x,dz=cam.z-boss.z,d=Math.hypot(dx,dz),stop=1.6+boss.t.size*.9,reach=stop+.4;
- boss.face=Math.atan2(dx,dz);
- if(boss.swing>0)boss.swing-=dt;
- if(boss.wind>0){
-  boss.wind-=dt;
-  if(boss.wind<=0){
-   boss.swing=.22;boss.cd=1.1;
-   if(d<reach+.2){hp-=boss.t.atk;hurtT=.45;
-    if(hp<=0){boss=null;cam.x=0;cam.z=6;cam.yaw=0;cam.pitch=0;hp=100;wasIn=false;say('쓰러졌어요… 다시 도전!',2.5)}
-    hud();
-   }
-  }
-  return;
- }
- boss.cd-=dt;
- if(d>stop){
-  const v=boss.t.speed*dt,m=.5*boss.t.size;
-  boss.x=Math.max(BX-BW+m,Math.min(BX+BW-m,boss.x+dx/d*v));boss.z=Math.max(R+m,Math.min(BD-m,boss.z+dz/d*v));
- }
- if(d<reach&&boss.cd<=0)boss.wind=.7;
-}
-// ---- 상호작용 창 ----
-const use=$('use'),modal=$('modal');
-const SPOTS=[
- {label:'강화하기',title:'강화',near:()=>Math.hypot(cam.x-FORGE-.15,cam.z-AZ)<2.4,draw:drawForge},
- {label:'상인과 거래',title:'상점',near:()=>Math.hypot(cam.x-SHOP,cam.z-AZ)<2.8,draw:drawShop},
- {label:'보스 소환',title:'보스 소환',near:()=>Math.hypot(cam.x-KX,cam.z-KZ)<2.2,draw:drawKiosk}
-];
-const spot=()=>SPOTS.find(p=>p.near());
-function button(text,off,fn){const b=document.createElement('button');b.className='buy';b.textContent=text;b.disabled=off;b.onclick=fn;$('body').appendChild(b)}
-function drawForge(){
- const k=S.eq,w=WEAPONS[k],lv=S.lv[k];
- const slot=n=>`<div class="slot"><span>${w.icon}</span>${w.name} +${n}<br>데미지 ${dmg(k,n)}</div>`;
- $('body').innerHTML=`<div class="row">${slot(lv)}<div class="arrow">→</div>${slot(lv+1)}</div>`;
- button('강화 ('+cost(k)+' 골드)',S.gold<cost(k),()=>{if(S.gold<cost(k))return;S.gold-=cost(k);S.lv[k]++;save();hud();drawForge();say('강화 성공!')});
-}
-function drawShop(){
- $('body').innerHTML=`<div class="row"><div class="slot"><span>🗡️</span>검<br>데미지 ${dmg('sword')}</div></div>`;
- button(S.sword?'구매 완료':'사기 ('+SWORD_PRICE+' 골드)',S.sword||S.gold<SWORD_PRICE,()=>{if(S.sword||S.gold<SWORD_PRICE)return;S.gold-=SWORD_PRICE;S.sword=true;S.eq='sword';save();hud();drawShop();say('검을 샀어요!')});
-}
-function drawKiosk(){
- $('body').innerHTML='';
- BOSSES.forEach((b,i)=>button(b.name+' — HP '+b.hp+' · 공격 '+b.atk+' · 보상 '+b.reward+'골드',false,()=>{closeModal();summon(i)}));
-}
-function openModal(){
- const p=spot();if(!p||!modal.hidden)return;
- $('title').textContent=p.title;p.draw();modal.hidden=false;use.hidden=true;atkHeld=false;
- for(const k in keys)keys[k]=false;joy.id=null;joy.x=joy.y=0;knob.style.transform='';
- if(document.pointerLockElement)document.exitPointerLock();
-}
-function closeModal(){modal.hidden=true}
-use.onclick=openModal;$('close').onclick=closeModal;
-addEventListener('keydown',e=>{
- if(e.code==='Space')e.preventDefault();
- if(e.repeat)return;
- if(e.code==='KeyE')modal.hidden?openModal():closeModal();else if(e.code==='Escape')closeModal();else if(e.code==='KeyQ')swapWeapon();
-});
-// Shift: 마우스 커서 고정 / 풀기. 브라우저가 고정을 막으면 커서를 숨기고 가장자리에서 계속 돌리는 방식으로 대신함
-let fake=false,paused=false,mx=.5;
-function setFake(on){fake=on;paused=!on;if(on)noLock=true;mx=.5;cv.style.cursor=on?'none':''}
-function shiftLock(){
- if(document.pointerLockElement===cv){document.exitPointerLock();return}
- if(fake){setFake(false);say('마우스 풀림');return}
- try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}
- setTimeout(()=>{if(document.pointerLockElement!==cv&&!fake){setFake(true);say('여기선 커서 고정이 막혀 있어요. 숨김 모드로 할게요',3)}},400);
-}
-addEventListener('keydown',e=>{
- if(!modal.hidden)return;
- if(e.code==='Escape'&&fake)setFake(false);
- if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat)shiftLock();
-});
-document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===cv){fake=false;cv.style.cursor=''}});
-addEventListener('mousemove',e=>{mx=e.clientX/innerWidth});
-cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')paused=false});
-const atk=$('atk');
-atk.addEventListener('pointerdown',e=>{e.preventDefault();atk.setPointerCapture(e.pointerId);atkHeld=true;atk.classList.add('on');attack()});
-for(const t of ['pointerup','pointercancel','lostpointercapture'])atk.addEventListener(t,()=>{atkHeld=false;atk.classList.remove('on')});
-addEventListener('contextmenu',e=>e.preventDefault());
-setTimeout(()=>{$('hint').hidden=true},9000);
-hud();
-/*TEST*/
-let last=performance.now();
-function loop(t){
- const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
- let x=joy.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
- let y=joy.y+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
- if(!modal.hidden)x=y=0;
- const p=spot();use.hidden=!modal.hidden||!p;if(p)use.textContent=p.label+' (E)';
- const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
- const s=Math.sin(cam.yaw),c=Math.cos(cam.yaw),v=4.5*dt;
- const nx=cam.x+(x*c+y*s)*v,nz=cam.z+(y*c-x*s)*v;
- if(inside(nx,cam.z))cam.x=nx;
- if(inside(cam.x,nz))cam.z=nz;
- if(fake&&modal.hidden){const k=mx<.12?mx-.12:mx>.88?mx-.88:0;cam.yaw-=k*20*dt} // 가장자리에 두면 계속 회전
- fight(dt);
- const d=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);
- if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
- gl.viewport(0,0,w,h);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
- const mat=matrix(w/h);
- gl.useProgram(prog);gl.enableVertexAttribArray(ap);gl.enableVertexAttribArray(al);gl.uniformMatrix4fv(um,false,mat);gl.uniformMatrix4fv(uw,false,I);gl.uniform3f(uk,1,1,1);
- drawBuf(tb,gl.TRIANGLES,tri.length/4);drawBuf(lb,gl.LINES,lines.length/4);
- drawThings();
- drawSign(mat);
- gl.disableVertexAttribArray(sa);gl.disableVertexAttribArray(st);
- gl.useProgram(prog);gl.enableVertexAttribArray(ap);gl.enableVertexAttribArray(al);
- drawWeapon(w/h);
- requestAnimationFrame(loop);
-}
-window.roomState=()=>({x:+cam.x.toFixed(2),z:+cam.z.toFixed(2),yaw:+cam.yaw.toFixed(2)});
-requestAnimationFrame(loop);
-})();
-(function(){
-document.getElementById('ver').textContent='v'+PC_VERSION;
-// ---- 자동 업데이트 ----
-const UPDATE_URL='https://pocketgames-official.github.io/soccer/clicker-version.json';
-let checking=false;
-async function checkUpdate(){
- if(checking)return;checking=true;
- try{
-  const get=async u=>{const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r};
-  const info=await (await get(UPDATE_URL)).json();
-  if(info.version&&info.url&&pcNewer(info.version,PC_VERSION)&&localStorage.getItem('pc_upd_bad')!==info.version){
-   const html=await (await get(info.url)).text();
-   // 버전이 맞고 끝까지 받아진 파일만 저장
-   if(html.includes("PC_VERSION = '"+info.version+"'")&&/<\/html>\s*$/i.test(html)){
-    localStorage.setItem('pc_upd_html',html.replace('var PC_FROM_UPDATE = false;','var PC_FROM_UPDATE = true;'));
-    localStorage.setItem('pc_upd_ver',info.version);
-    localStorage.setItem('pc_upd_tries','0');
-    location.reload();
-   }
-  }
- }catch(e){}
- checking=false;
-}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
-try{localStorage.setItem('pc_upd_tries','0')}catch(e){}
-setTimeout(checkUpdate,1500);setInterval(checkUpdate,600000);
-if(PC_FROM_UPDATE&&window.pcSwap&&document.readyState==='loading'){ // 뒤에 남은 내장(옛) 화면은 막음
- document.addEventListener('DOMContentLoaded',()=>document.querySelector('plaintext')?.remove());
- document.write('<plaintext hidden style="display:none">');
-}
-})();
-</script></body></html>
+for(const t
