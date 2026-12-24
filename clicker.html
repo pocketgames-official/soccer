@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '10.1.2';
+var PC_VERSION = '20.0.0';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -13,13 +13,20 @@ function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;
   var v=localStorage.getItem('pc_upd_ver'),h=localStorage.getItem('pc_upd_html');
   if(!v||!h)return;
   var tries=parseInt(localStorage.getItem('pc_upd_tries')||'0',10)||0;
-  if(tries>=2||!pcNewer(v,PC_VERSION)){ // 재시도 초과거나 APK가 더 새 버전이면 캐시만 비우고 재시도 허용
+  if(tries>=2||!pcNewer(v,PC_VERSION)){
+   localStorage.removeItem('pc_upd_ver');localStorage.removeItem('pc_upd_html');localStorage.setItem('pc_upd_tries','0');return;
+  }
+  if(!/<\/html>\s*$/i.test(h)){
    localStorage.removeItem('pc_upd_ver');localStorage.removeItem('pc_upd_html');localStorage.setItem('pc_upd_tries','0');return;
   }
   localStorage.setItem('pc_upd_tries',String(tries+1));
   window.pcSwap=true;
+  document.open();
   document.write(h);
- }catch(e){}
+  document.close();
+ }catch(e){
+  try{localStorage.removeItem('pc_upd_ver');localStorage.removeItem('pc_upd_html');localStorage.setItem('pc_upd_tries','0')}catch(_){}
+ }
 })();
 </script>
 <style>
@@ -30,8 +37,8 @@ body{position:fixed;inset:0;width:100%;height:100dvh}
 #panel{max-height:92dvh}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 #joy,#atk{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px)));width:min(168px,43vw);height:min(168px,43vw);border-radius:50%;box-sizing:border-box;touch-action:none}
-#atk{left:16px;right:auto;border:3px solid #111;background:rgba(255,255,255,.75);color:#111;font:900 26px system-ui,sans-serif;padding:0;cursor:pointer}
-#joy{right:16px;left:auto;border:3px solid #999}
+#joy{left:16px;right:auto;border:3px solid #999}
+#atk{right:16px;left:auto;border:3px solid #111;background:rgba(255,255,255,.75);color:#111;font:900 26px system-ui,sans-serif;padding:0;cursor:pointer}
 
 #atk.on{background:#111;color:#fff}
 #knob{position:absolute;left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:#999;pointer-events:none}
@@ -71,7 +78,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style></head><body><div id="gameRoot">
 <canvas id="c"></canvas>
 <div id="hurt"></div><div id="ver"></div>
-<div id="hint">컴퓨터: Shift로 마우스 고정/풀기, WASD 이동, 클릭/스페이스 공격, E 상호작용, Q 무기 교체<br>폰: 가로 화면 권장 · 오른쪽 조이스틱, 왼쪽 공격 버튼, 화면 끌어 둘러보기</div>
+<div id="hint">컴퓨터: Shift로 마우스 고정/풀기, WASD 이동, 클릭/스페이스 공격, E 상호작용, Q 무기 교체<br>폰: 가로 화면 권장 · 왼쪽 조이스틱, 오른쪽 공격 버튼, 화면 끌어 둘러보기</div>
 <div id="msg"></div>
 <div id="top"><div id="gold"></div><button id="swap"></button></div>
 <div class="bar" id="hp"><i></i><b></b></div><div class="bar" id="bhp" hidden><i></i><b></b></div>
@@ -256,7 +263,7 @@ const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(_){}};
 const WEAPONS={
  bat:{name:'방망이',icon:'🏏',base:20,range:2.6},
  sword:{name:'검',icon:'🗡️',base:100,range:3.1},
- hammer:{name:'망치',icon:'🔨',base:200,step:20,range:3.3}
+ hammer:{name:'망치',icon:'🔨',base:500,step:20,range:3.3}
 };
 const dmg=(k,lv)=>{
  const l=lv===undefined?S.lv[k]:lv;
@@ -494,9 +501,9 @@ async function checkUpdate(){
   const info=await (await get(UPDATE_URL)).json();
   if(info.version&&info.url&&pcNewer(info.version,PC_VERSION)){
    const html=await (await get(info.url)).text();
-   // 버전이 맞고 끝까지 받아진 파일만 저장
-   if(html.includes("PC_VERSION = '"+info.version+"'")&&/<\/html>\s*$/i.test(html)){
-    localStorage.setItem('pc_upd_html',html.replace('var PC_FROM_UPDATE = false;','var PC_FROM_UPDATE = true;'));
+   const verRe=new RegExp("PC_VERSION\\s*=\\s*['\"]"+info.version.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+"['\"]");
+   if(verRe.test(html)&&/<\/html>\s*$/i.test(html)){
+    localStorage.setItem('pc_upd_html',html.replace(/var\s+PC_FROM_UPDATE\s*=\s*false\s*;/,'var PC_FROM_UPDATE = true;'));
     localStorage.setItem('pc_upd_ver',info.version);
     localStorage.setItem('pc_upd_tries','0');
     location.reload();
