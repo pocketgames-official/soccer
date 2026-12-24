@@ -1,1 +1,5 @@
-{"version":"21.0.0","url":"https://pocketgames-official.github.io/soccer/clicker.html","notes":"버전 21.0.0, 창(300골드·도트딜 5초) 추가, 레이지블레이드(5000골드·공속 가속·MAX 30초) 추가, 망치(500골드·기본 500·강화+20), 조이스틱 왼쪽·공격 오른쪽"}
+{
+  "version": "22.0.0",
+  "url": "https://pocketgames-official.github.io/soccer/clicker.html",
+  "notes": "버전 22.0.0, 상점 무기 아이콘 클릭 구매 지원, 레이지블레이드 5000골드 유지, 최초 접속 100,000골드 지급"
+}
