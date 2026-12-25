@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '30.15.0';
+var PC_VERSION = '30.16.0';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -377,7 +377,8 @@ const ARMORS=[
  {key:'diamond',name:'다이아갑옷',price:500,hp:300,cut:0,color:[.3,.9,.92]},
  {key:'thunder',name:'번개갑옷',price:1000,hp:500,cut:0,color:[1,.85,.15]},
  {key:'crconi',name:'CrCoNi 합금갑옷',price:2000,hp:500,cut:.5,color:[.38,.42,.55]},
- {key:'uranium',name:'우라늄갑옷',price:2000,hp:500,cut:0,boost:.5,color:[.35,.95,.25]}
+ {key:'uranium',name:'우라늄갑옷',price:2000,hp:500,cut:0,boost:.5,color:[.35,.95,.25]},
+ {key:'blood',name:'블러드아머',price:1500,hp:1400,cut:0,reflect:.5,leech:.5,color:[.7,.02,.08]}
 ];
 const armor=()=>ARMORS.find(a=>a.key===S.armor);
 const maxHp=()=>100+(armor()?armor().hp:0);
@@ -867,7 +868,7 @@ function drawThings(mat){
  if(!S.redmoon){const x=HALL+1.85;part(I,x,1.25,LZ,.07,.24,.07,DARK);part(I,x,1.38,LZ,.32,.06,.09,CRIMSON);part(I,x,1.78,LZ,.11,.72,.04,CRIMSON_DARK);part(I,x,1.78,LZ+.01,.035,.7,.048,CRIMSON)}
  if(!S.planet){const x=HALL-2.15;part(I,x,1.2,LZ,.18,.18,.35,[.2,.22,.28]);part(I,x,1.35,LZ,.5,.12,.12,[.55,.6,.7]);part(I,x+.35,1.35,LZ,.28,.08,.08,[.3,.9,1]);part(I,x+.55,1.35,LZ,.08,.08,.08,[1,1,1])}
  const N=T(ARMOR,0,AZ-.95);figure(N,[.25,.62,.35],-.15);part(N,0,2.45,0,.66,.16,.66,[.62,.65,.7]);
- ARMORS.forEach((a,i)=>{if(S.armors.includes(a.key))return;const x=ARMOR-1.44+i*.48;part(I,x,1.27,AZ,.2,.28,.12,a.color);part(I,x-.13,1.36,AZ,.07,.1,.13,a.color);part(I,x+.13,1.36,AZ,.07,.1,.13,a.color)});
+ ARMORS.forEach((a,i)=>{if(S.armors.includes(a.key))return;const x=ARMOR-1.47+i*.42;part(I,x,1.27,AZ,.2,.28,.12,a.color);part(I,x-.13,1.36,AZ,.07,.1,.13,a.color);part(I,x+.13,1.36,AZ,.07,.1,.13,a.color)});
  if(!S.saw){part(I,SHOP-1.45,1.24,AZ,.24,.24,.24,[1,.55,.08]);part(I,SHOP-1.15,1.2,AZ,.4,.13,.05,STEEL)}
  part(I,KX,.55,KZ,.35,1.1,.35,[.5,.5,.55]);part(I,KX,1.4,KZ,1.15,.75,.45,DARK);
  if(palace)drawPalace(mat);
@@ -1079,8 +1080,9 @@ function playerDie(msg){
  boss=null;resetDot();resetRage();pendingHits=[];wave=null;ult=null;redUlt=null;planetUlt=null;kingUlt=null;kingDrain=null;kingBeamLeft=0;kingGoldRoom=0;moons.length=0;bolts.length=0;lasers.length=0;darkT=0;$('eclipse').hidden=true;$('dark').style.opacity=0;cam.x=0;cam.z=6;cam.yaw=0;cam.pitch=0;hp=maxHp();wasIn=false;moonCount=0;ilseom=0;redCount=0;planetCount=0;kingCount=0;say(msg,2.8);
 }
 function hurtPlayer(n){
- hp-=Math.round(n*(1-(armor()?armor().cut:0)));hurtT=.45;if(boss)boss.idle=0;
+ const a=armor(),taken=Math.round(n*(1-(a?a.cut:0)));hp-=taken;hurtT=.45;if(boss)boss.idle=0;
  if(hp<=0)playerDie('쓰러졌어요… 다시 도전!');
+ else if(a&&a.reflect){const back=Math.round(taken*a.reflect);applyDamage(back,'🩸 반사 -'+back,'reflect')}
  hud();
 }
 function summon(i){if(moonBusy()||doomed())return;lastBossIdx=i;boss={t:BOSSES[i]};resetBoss();resetRage();hp=maxHp();
@@ -1166,6 +1168,8 @@ function applyDamage(n,label,src){
  const boost=armor()&&armor().boost;
  if(boost){n=Math.round(n*(1+boost));if(label)label=label.replace(/\d+$/,n)}
  if(boss.t.cut)n=Math.max(1,Math.round(n*(1-boss.t.cut)));
+ const ar=armor();
+ if(ar&&ar.leech&&src!=='reflect')hp=Math.min(maxHp(),hp+Math.round(Math.min(n,boss.hp)*ar.leech)); // 피흡
  boss.hp=Math.max(0,boss.hp-n);boss.flash=.1;
  say(label||('-'+n),.5);
  if(!boss.hp){
@@ -2727,7 +2731,7 @@ function drawArmor(){
   const own=S.armors.includes(a.key),on=S.armor===a.key;
   const card=document.createElement('button');card.type='button';card.className='slot shop-item';
   card.disabled=on||(!own&&S.gold<a.price);
-  card.innerHTML=`<span>🛡️</span>${a.name}<br>체력 +${a.hp}${a.cut?'<br>받는 피해 -'+a.cut*100+'%':''}${a.boost?'<br>주는 데미지 +'+a.boost*100+'%':''}<br>${on?'착용중':own?'눌러서 착용':a.price.toLocaleString()+'G'}`;
+  card.innerHTML=`<span>🛡️</span>${a.name}<br>체력 +${a.hp}${a.cut?'<br>받는 피해 -'+a.cut*100+'%':''}${a.boost?'<br>주는 데미지 +'+a.boost*100+'%':''}${a.reflect?'<br>받는 딜 '+a.reflect*100+'% 반사':''}${a.leech?'<br>피흡 '+a.leech*100+'%':''}<br>${on?'착용중':own?'눌러서 착용':a.price.toLocaleString()+'G'}`;
   card.onclick=()=>{
    if(!S.armors.includes(a.key)){if(S.gold<a.price)return;S.gold-=a.price;S.armors.push(a.key);say(a.name+' 구매!')}else say(a.name+' 착용!');
    S.armor=a.key;hp=maxHp();save();hud();drawArmor();
