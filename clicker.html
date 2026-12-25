@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '30.0.7';
+var PC_VERSION = '30.0.9';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -324,15 +324,16 @@ const ARMORS=[
  {key:'titanium',name:'티타늄갑옷',price:300,hp:200,cut:0,color:[.82,.84,.9]},
  {key:'diamond',name:'다이아갑옷',price:500,hp:300,cut:0,color:[.3,.9,.92]},
  {key:'thunder',name:'번개갑옷',price:1000,hp:500,cut:0,color:[1,.85,.15]},
- {key:'crconi',name:'CrCoNi 합금갑옷',price:1000,hp:200,cut:.5,color:[.38,.42,.55]}
+ {key:'crconi',name:'CrCoNi 합금갑옷',price:2000,hp:500,cut:.5,color:[.38,.42,.55]},
+ {key:'uranium',name:'우라늄갑옷',price:2000,hp:500,cut:0,boost:.5,color:[.35,.95,.25]}
 ];
 const armor=()=>ARMORS.find(a=>a.key===S.armor);
 const maxHp=()=>100+(armor()?armor().hp:0);
 const BOSSES=[
- {name:'기본 보스',hp:1000,atk:10,reward:20,size:1,speed:2.2,color:[.85,.32,.28]},
- {name:'강화 보스',hp:3000,atk:20,reward:80,size:1.25,speed:2.5,color:[1,.6,.12]},
- {name:'레전드 울티메이트 보스',hp:10000,atk:34,reward:300,size:1.55,speed:2.8,color:[.55,.25,.85]},
- {name:'레전드레전드오메가울티메이트알파메알파피메일브릴리언트엑설런트웰던초초초초특급종결보스',short:'종결 보스',hp:500000,atk:50,reward:1000,size:1.8,speed:3,color:[.16,.14,.2]}
+ {name:'쉬운 보스',hp:1000,atk:10,reward:20,size:1,speed:2.2,color:[.85,.32,.28]},
+ {name:'보통 보스',hp:3000,atk:20,reward:80,size:1.25,speed:2.5,color:[1,.6,.12]},
+ {name:'어려운 보스',hp:10000,atk:34,reward:300,size:1.55,speed:2.8,color:[.55,.25,.85]},
+ {name:'강화 보스',hp:500000,atk:50,reward:1000,size:1.8,speed:3,color:[.16,.14,.2]}
 ];
 let hp=maxHp(),boss=null,lastBossIdx=null,swing=9,hitDone=true,atkHeld=false,msgT=0,hurtT=0;
 // 스톰브레이커 3연타 & 번개 이펙트
@@ -432,7 +433,7 @@ function drawThings(){
  if(!S.rage){part(I,SHOP+1.05,1.17,AZ,.08,.2,.08,DARK);part(I,SHOP+1.05,1.32,AZ,.3,.06,.1,GOLD);part(I,SHOP+1.05,1.68,AZ,.11,.7,.04,FIRE)}
  if(!S.storm){part(I,SHOP+1.6,1.55,AZ,.07,.9,.07,WOOD);part(I,SHOP+1.6,1.85,AZ,.11,.17,.11,DARK);part(I,SHOP+1.47,1.85,AZ,.18,.18,.06,STEEL);part(I,SHOP+1.36,1.85,AZ,.09,.4,.04,STEEL);part(I,SHOP+1.71,1.85,AZ,.11,.13,.1,STEEL)}
  const N=T(ARMOR,0,AZ-.95);figure(N,[.25,.62,.35],-.15);part(N,0,2.45,0,.66,.16,.66,[.62,.65,.7]);
- ARMORS.forEach((a,i)=>{if(S.armors.includes(a.key))return;const x=ARMOR-1.4+i*.56;part(I,x,1.27,AZ,.2,.28,.12,a.color);part(I,x-.13,1.36,AZ,.07,.1,.13,a.color);part(I,x+.13,1.36,AZ,.07,.1,.13,a.color)});
+ ARMORS.forEach((a,i)=>{if(S.armors.includes(a.key))return;const x=ARMOR-1.44+i*.48;part(I,x,1.27,AZ,.2,.28,.12,a.color);part(I,x-.13,1.36,AZ,.07,.1,.13,a.color);part(I,x+.13,1.36,AZ,.07,.1,.13,a.color)});
  if(!S.saw){part(I,SHOP-1.45,1.24,AZ,.24,.24,.24,[1,.55,.08]);part(I,SHOP-1.15,1.2,AZ,.4,.13,.05,STEEL)}
  part(I,KX,.55,KZ,.35,1.1,.35,[.5,.5,.55]);part(I,KX,1.4,KZ,1.15,.75,.45,DARK);
  if(boss){
@@ -518,6 +519,8 @@ function sawTick(dt){
 }
 function applyDamage(n,label){
  if(!boss)return;
+ const boost=armor()&&armor().boost;
+ if(boost){n=Math.round(n*(1+boost));if(label)label=label.replace(/\d+$/,n)}
  boss.hp=Math.max(0,boss.hp-n);boss.flash=.1;
  say(label||('-'+n),.5);
  if(!boss.hp){S.gold+=boss.t.reward;save();say(boss.t.name+' 처치! +'+boss.t.reward+' 골드',3);boss=null;resetDot();pendingHits=[];hp=maxHp()}
@@ -720,7 +723,7 @@ function drawArmor(){
   const own=S.armors.includes(a.key),on=S.armor===a.key;
   const card=document.createElement('button');card.type='button';card.className='slot shop-item';
   card.disabled=on||(!own&&S.gold<a.price);
-  card.innerHTML=`<span>🛡️</span>${a.name}<br>체력 +${a.hp}${a.cut?'<br>받는 피해 -'+a.cut*100+'%':''}<br>${on?'착용중':own?'눌러서 착용':a.price.toLocaleString()+'G'}`;
+  card.innerHTML=`<span>🛡️</span>${a.name}<br>체력 +${a.hp}${a.cut?'<br>받는 피해 -'+a.cut*100+'%':''}${a.boost?'<br>주는 데미지 +'+a.boost*100+'%':''}<br>${on?'착용중':own?'눌러서 착용':a.price.toLocaleString()+'G'}`;
   card.onclick=()=>{
    if(!S.armors.includes(a.key)){if(S.gold<a.price)return;S.gold-=a.price;S.armors.push(a.key);say(a.name+' 구매!')}else say(a.name+' 착용!');
    S.armor=a.key;hp=maxHp();save();hud();drawArmor();
