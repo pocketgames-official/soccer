@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '30.0.5';
+var PC_VERSION = '30.0.7';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -55,6 +55,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #hp i{background:#6fd36f}
 #bhp i{background:#ff6b5e}
 #rageBar{position:fixed;left:50%;transform:translateX(-50%);width:min(320px,84vw);top:calc(68px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)))}#rageBar i{background:#ff9f1c}
+#gold{white-space:pre-line;line-height:1.5}
 #hurt{position:fixed;inset:0;background:#f22;opacity:0;pointer-events:none}
 #use{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(206px + env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px)));white-space:nowrap;padding:14px 20px;border:3px solid #111;border-radius:14px;background:#fff;color:#111;font:800 17px system-ui,sans-serif;cursor:pointer}
 #resummon{position:fixed;right:calc(min(168px,43vw) + 26px);bottom:calc(66px + env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px)));padding:12px 16px;border:3px solid #111;border-radius:14px;background:#ffe066;color:#111;font:900 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 #111}
@@ -133,21 +134,25 @@ const prog=gl.createProgram();
 gl.attachShader(prog,shader(gl.VERTEX_SHADER,'attribute vec3 p;attribute float l;uniform mat4 m;uniform mat4 w;varying float v;void main(){v=l;gl_Position=m*w*vec4(p,1.0);}'));
 gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 k;varying float v;void main(){gl_FragColor=vec4(k*v,1.0);}'));
 gl.linkProgram(prog);gl.useProgram(prog);
-const W=16,R=10,H=6,DW=1.2,DH=3,SW=3,SH=4,END=-R-6,tri=[],lines=[];
-const FORGE=-5,SHOP=5,ROOMS=[FORGE,SHOP];
-const BX=5,BW=7,BD=R+15,BDW=1.6,BDH=4,KX=BX+2.9,KZ=R-.55;
+const W=21,R=10,H=6,DW=1.2,DH=3,SW=3,SH=4,END=-R-6,tri=[],lines=[];
+const FORGE=0,SHOP=8,ARMOR=16,ROOMS=[FORGE,SHOP,ARMOR];
+const HALL=-12,HW=7,HDW=2,HEND=-R-16; // 강화 옆 큰 빈 방
+const BX=SHOP,BW=10,BD=R+20,BDW=1.6,BDH=4,KX=BX+2.9,KZ=R-.55;
 function quad(a,b,c,d,l){for(const q of [a,b,c,a,c,d])tri.push(...q,l)}
 const floorQ=(x0,x1,z0,z1,y,l)=>quad([x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1],l);
 const wallX=(x0,x1,z,y0,y1,l)=>quad([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z],l);
 const wallZ=(z0,z1,x,y0,y1,l)=>quad([x,y0,z0],[x,y0,z1],[x,y1,z1],[x,y1,z0],l);
 floorQ(-W,W,-R,R,0,.90);floorQ(-W,W,-R,R,H,.84);
 wallX(-W,W,-R,DH,H,.97);
-{let x=-W;for(const c of ROOMS){wallX(x,c-DW,-R,0,DH,.97);x=c+DW}wallX(x,W,-R,0,DH,.97)}
+{let x=-W;for(const [c,w] of [[HALL,HDW],...ROOMS.map(c=>[c,DW])]){wallX(x,c-w,-R,0,DH,.97);x=c+w}wallX(x,W,-R,0,DH,.97)}
+floorQ(HALL-HW,HALL+HW,HEND,-R,0,.86);floorQ(HALL-HW,HALL+HW,HEND,-R,H,.80);floorQ(HALL-1.5,HALL+1.5,-R-9.5,-R-6.5,H-.01,1);
+wallX(HALL-HW,HALL+HW,HEND,0,H,.93);wallZ(HEND,-R,HALL-HW,0,H,.89);wallZ(HEND,-R,HALL+HW,0,H,.89);
+wallX(HALL-HW,HALL-HDW,-R-.02,0,H,.91);wallX(HALL+HDW,HALL+HW,-R-.02,0,H,.91);wallX(HALL-HDW,HALL+HDW,-R-.02,DH,H,.91);
 wallX(-W,BX-BDW,R,0,H,.95);wallX(BX+BDW,W,R,0,H,.95);wallX(BX-BDW,BX+BDW,R,BDH,H,.95);
-floorQ(BX-BW,BX+BW,R,BD,0,.74);floorQ(BX-BW,BX+BW,R,BD,H,.70);floorQ(BX-1.5,BX+1.5,R+6,R+9,H-.01,1);
+floorQ(BX-BW,BX+BW,R,BD,0,.74);floorQ(BX-BW,BX+BW,R,BD,H,.70);floorQ(BX-1.5,BX+1.5,R+8.5,R+11.5,H-.01,1);
 wallX(BX-BW,BX+BW,BD,0,H,.80);wallZ(R,BD,BX-BW,0,H,.76);wallZ(R,BD,BX+BW,0,H,.76);
 wallX(BX-BW,BX-BDW,R+.02,0,H,.78);wallX(BX+BDW,BX+BW,R+.02,0,H,.78);wallX(BX-BDW,BX+BDW,R+.02,BDH,H,.78);wallZ(-R,R,-W,0,H,.93);wallZ(-R,R,W,0,H,.93);
-for(let x=-12;x<=12;x+=6)for(let z=-6;z<=6;z+=6)floorQ(x-1,x+1,z-1,z+1,H-.01,1);
+for(let x=-18;x<=18;x+=6)for(let z=-6;z<=6;z+=6)floorQ(x-1,x+1,z-1,z+1,H-.01,1);
 for(const c of ROOMS){
  floorQ(c-SW,c+SW,END,-R,0,.86);floorQ(c-SW,c+SW,END,-R,SH,.80);floorQ(c-1,c+1,-R-4,-R-2,SH-.01,1);
  wallX(c-SW,c+SW,END,0,SH,.93);wallZ(END,-R,c-SW,0,SH,.89);wallZ(END,-R,c+SW,0,SH,.89);
@@ -164,6 +169,8 @@ block(FORGE-.65,FORGE+.45,.6,.9,AZ-.3,AZ+.3,.30);
 block(FORGE+.45,FORGE+.95,.68,.86,AZ-.16,AZ+.16,.27);
 block(SHOP-1.6,SHOP+1.6,0,1,AZ-.35,AZ+.35,.45);
 block(SHOP-1.75,SHOP+1.75,1,1.12,AZ-.45,AZ+.45,.30);
+block(ARMOR-1.6,ARMOR+1.6,0,1,AZ-.35,AZ+.35,.45);
+block(ARMOR-1.75,ARMOR+1.75,1,1.12,AZ-.45,AZ+.45,.30);
 const line=(a,b,l)=>lines.push(...a,l,...b,l);
 for(let i=-W;i<=W;i+=2)line([i,.005,-R],[i,.005,R],.8);
 for(let i=-R;i<=R;i+=2)line([-W,.005,i],[W,.005,i],.8);
@@ -172,6 +179,8 @@ function box(x0,x1,z0,z1,h){
  for(const x of [x0,x1])for(const z of [z0,z1])line([x,0,z],[x,h,z],.68);
 }
 box(-W,W,-R,R,H);box(BX-BW,BX+BW,R+.04,BD,H);
+box(HALL-HW,HALL+HW,HEND,-R-.04,H);
+for(const x of [HALL-HDW,HALL+HDW])line([x,0,-R+.01],[x,DH,-R+.01],.55);line([HALL-HDW,DH,-R+.01],[HALL+HDW,DH,-R+.01],.55);
 for(const x of [BX-BDW,BX+BDW])line([x,0,R-.01],[x,BDH,R-.01],.5);line([BX-BDW,BDH,R-.01],[BX+BDW,BDH,R-.01],.5);
 for(const c of ROOMS){
  box(c-SW,c+SW,END,-R-.04,SH);
@@ -184,7 +193,7 @@ function drawBuf(b,mode,n){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.vertexAttribPoint
 function signTexture(text){
  const sc=document.createElement('canvas');sc.width=512;sc.height=256;
  const x2=sc.getContext('2d');x2.fillStyle='#222';x2.fillRect(0,0,512,256);x2.strokeStyle='#f2b441';x2.lineWidth=14;x2.strokeRect(16,16,480,224);
- x2.fillStyle='#f2b441';x2.font='900 140px sans-serif';x2.textAlign='center';x2.textBaseline='middle';x2.fillText(text,256,136);
+ x2.fillStyle='#f2b441';x2.font='900 '+Math.min(140,Math.floor(440/text.length))+'px sans-serif';x2.textAlign='center';x2.textBaseline='middle';x2.fillText(text,256,136);
  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sc);
  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
@@ -195,7 +204,7 @@ gl.attachShader(sp2,shader(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec2 t;u
 gl.attachShader(sp2,shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D s;varying vec2 v;void main(){gl_FragColor=texture2D(s,v);}'));
 gl.linkProgram(sp2);
 const panel=(x0,x1,y0,y1,z)=>buffer([x0,y0,z,0,1, x1,y0,z,1,1, x1,y1,z,1,0, x0,y0,z,0,1, x1,y1,z,1,0, x0,y1,z,0,0]);
-const signs=[[FORGE,'강화'],[SHOP,'상점']].map(([c,t])=>({tex:signTexture(t),buf:panel(c-1.6,c+1.6,3.3,4.9,-R+.04)}));
+const signs=[[FORGE,'강화'],[SHOP,'무기상점'],[ARMOR,'갑옷상점']].map(([c,t])=>({tex:signTexture(t),buf:panel(c-1.6,c+1.6,3.3,4.9,-R+.04)}));
 signs.push({tex:signTexture('보스'),buf:panel(BX+1.6,BX-1.6,4.25,5.85,R-.04)});
 signs.push({tex:signTexture('소환'),buf:panel(KX+.5,KX-.5,1.15,1.65,KZ-.27)});
 const sa=gl.getAttribLocation(sp2,'p'),st=gl.getAttribLocation(sp2,'t'),sm=gl.getUniformLocation(sp2,'m');
@@ -257,14 +266,14 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;const p=gamePoint(e);turn(p.x-look.x,p.y-look.y,.006);look.x=p.x;look.y=p.y});
 for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(e.pointerId===look.id)look.id=null});
 const P=.35;
-const atAnvil=(x,z)=>((Math.abs(x-FORGE-.15)<.8+P||Math.abs(x-SHOP)<1.75+P)&&Math.abs(z-AZ)<.4+P)||Math.hypot(x-SHOP,z-AZ+.95)<.45+P||(Math.abs(x-KX)<.58+P&&Math.abs(z-KZ)<.23+P)||(boss&&Math.hypot(x-boss.x,z-boss.z)<.5*boss.t.size+P&&Math.hypot(x-boss.x,z-boss.z)<Math.hypot(cam.x-boss.x,cam.z-boss.z));
-const inside=(x,z)=>!atAnvil(x,z)&&((Math.abs(x)<=W-P&&z>=-R+P&&z<=R-P)||ROOMS.some(c=>(Math.abs(x-c)<=DW-P&&z>=-R-P-.1&&z<=-R+P+.1)||(Math.abs(x-c)<=SW-P&&z>=END+P&&z<=-R-P))||(Math.abs(x-BX)<=BDW-P&&z>=R-P-.1&&z<=R+P+.1)||(Math.abs(x-BX)<=BW-P&&z>=R+P&&z<=BD-P));
+const atAnvil=(x,z)=>((Math.abs(x-FORGE-.15)<.8+P||Math.abs(x-SHOP)<1.75+P||Math.abs(x-ARMOR)<1.75+P)&&Math.abs(z-AZ)<.4+P)||Math.hypot(x-SHOP,z-AZ+.95)<.45+P||Math.hypot(x-ARMOR,z-AZ+.95)<.45+P||(Math.abs(x-KX)<.58+P&&Math.abs(z-KZ)<.23+P)||(boss&&Math.hypot(x-boss.x,z-boss.z)<.5*boss.t.size+P&&Math.hypot(x-boss.x,z-boss.z)<Math.hypot(cam.x-boss.x,cam.z-boss.z));
+const inside=(x,z)=>!atAnvil(x,z)&&((Math.abs(x)<=W-P&&z>=-R+P&&z<=R-P)||ROOMS.some(c=>(Math.abs(x-c)<=DW-P&&z>=-R-P-.1&&z<=-R+P+.1)||(Math.abs(x-c)<=SW-P&&z>=END+P&&z<=-R-P))||(Math.abs(x-HALL)<=HDW-P&&z>=-R-P-.1&&z<=-R+P+.1)||(Math.abs(x-HALL)<=HW-P&&z>=HEND+P&&z<=-R-P)||(Math.abs(x-BX)<=BDW-P&&z>=R-P-.1&&z<=R+P+.1)||(Math.abs(x-BX)<=BW-P&&z>=R+P&&z<=BD-P));
 
 // ---- 저장 및 접속 보상 ----
 const SAVE='room_save_v1';
 const WELCOME_GOLD=100000;
 const MAX_LV=20;
-let S={gold:0,welcome100k:false,sword:false,spear:false,hammer:false,rage:false,storm:false,saw:false,eq:'bat',lv:{bat:0,sword:0,spear:0,hammer:0,rage:0,storm:0,saw:0}};
+let S={armor:'',armors:[],gold:0,welcome100k:false,sword:false,spear:false,hammer:false,rage:false,storm:false,saw:false,eq:'bat',lv:{bat:0,sword:0,spear:0,hammer:0,rage:0,storm:0,saw:0}};
 let firstJoinBonus=false;
 try{
  const o=JSON.parse(localStorage.getItem(SAVE));
@@ -309,13 +318,23 @@ const RAGE_PRICE=5000;
 const STORM_PRICE=5000;
 const SAW_PRICE=2000;
 const sawGap=lv=>+(.3-.01*(lv===undefined?S.lv.saw:lv)).toFixed(2); // +0은 0.3초, +20은 0.1초
+const ARMORS=[
+ {key:'leather',name:'가죽갑옷',price:100,hp:10,cut:0,color:[.62,.38,.18]},
+ {key:'iron',name:'철갑옷',price:200,hp:100,cut:0,color:[.62,.65,.7]},
+ {key:'titanium',name:'티타늄갑옷',price:300,hp:200,cut:0,color:[.82,.84,.9]},
+ {key:'diamond',name:'다이아갑옷',price:500,hp:300,cut:0,color:[.3,.9,.92]},
+ {key:'thunder',name:'번개갑옷',price:1000,hp:500,cut:0,color:[1,.85,.15]},
+ {key:'crconi',name:'CrCoNi 합금갑옷',price:1000,hp:200,cut:.5,color:[.38,.42,.55]}
+];
+const armor=()=>ARMORS.find(a=>a.key===S.armor);
+const maxHp=()=>100+(armor()?armor().hp:0);
 const BOSSES=[
  {name:'기본 보스',hp:1000,atk:10,reward:20,size:1,speed:2.2,color:[.85,.32,.28]},
  {name:'강화 보스',hp:3000,atk:20,reward:80,size:1.25,speed:2.5,color:[1,.6,.12]},
  {name:'레전드 울티메이트 보스',hp:10000,atk:34,reward:300,size:1.55,speed:2.8,color:[.55,.25,.85]},
  {name:'레전드레전드오메가울티메이트알파메알파피메일브릴리언트엑설런트웰던초초초초특급종결보스',short:'종결 보스',hp:500000,atk:50,reward:1000,size:1.8,speed:3,color:[.16,.14,.2]}
 ];
-let hp=100,boss=null,lastBossIdx=null,swing=9,hitDone=true,atkHeld=false,msgT=0,hurtT=0;
+let hp=maxHp(),boss=null,lastBossIdx=null,swing=9,hitDone=true,atkHeld=false,msgT=0,hurtT=0;
 // 스톰브레이커 3연타 & 번개 이펙트
 let pendingHits=[],bolts=[];
 // 레이지블레이드 상태
@@ -330,11 +349,11 @@ function ownedList(){
 }
 function say(t,sec){$('msg').textContent=t;msgT=sec||1.4}
 function hud(){
- $('gold').textContent='💰 '+S.gold.toLocaleString()+' 골드';
+ $('gold').textContent='💰 '+S.gold.toLocaleString()+' 골드'+(armor()?'\n🛡️ '+armor().name:'');
  const owned=ownedList();
  const rageTag=(S.eq==='rage'?(rageMaxTimer>0?' [MAX '+rageMaxTimer.toFixed(1)+'s]':' ['+rageCd.toFixed(1)+'s]'):'');
  $('swap').textContent=WEAPONS[S.eq].icon+' '+WEAPONS[S.eq].name+(S.lv[S.eq]?' +'+S.lv[S.eq]:'')+rageTag+(owned.length>1?' (교체)':'');
- $('hp').firstChild.style.width=Math.max(0,hp)+'%';$('hp').lastChild.textContent='HP '+Math.max(0,hp)+' / 100';
+ $('hp').firstChild.style.width=(100*Math.max(0,hp)/maxHp())+'%';$('hp').lastChild.textContent='HP '+Math.max(0,hp)+' / '+maxHp();
  $('bhp').hidden=!boss;
  if(boss){$('bhp').firstChild.style.width=(100*boss.hp/boss.t.hp)+'%';$('bhp').lastChild.textContent=(boss.t.short||boss.t.name)+' '+boss.hp}
  $('resummon').hidden=!modal.hidden||!!boss||lastBossIdx===null;
@@ -412,6 +431,8 @@ function drawThings(){
  if(!S.hammer){part(I,SHOP+.45,1.17,AZ,.12,.68,.12,WOOD);part(I,SHOP+.45,1.52,AZ,.42,.26,.28,STEEL)}
  if(!S.rage){part(I,SHOP+1.05,1.17,AZ,.08,.2,.08,DARK);part(I,SHOP+1.05,1.32,AZ,.3,.06,.1,GOLD);part(I,SHOP+1.05,1.68,AZ,.11,.7,.04,FIRE)}
  if(!S.storm){part(I,SHOP+1.6,1.55,AZ,.07,.9,.07,WOOD);part(I,SHOP+1.6,1.85,AZ,.11,.17,.11,DARK);part(I,SHOP+1.47,1.85,AZ,.18,.18,.06,STEEL);part(I,SHOP+1.36,1.85,AZ,.09,.4,.04,STEEL);part(I,SHOP+1.71,1.85,AZ,.11,.13,.1,STEEL)}
+ const N=T(ARMOR,0,AZ-.95);figure(N,[.25,.62,.35],-.15);part(N,0,2.45,0,.66,.16,.66,[.62,.65,.7]);
+ ARMORS.forEach((a,i)=>{if(S.armors.includes(a.key))return;const x=ARMOR-1.4+i*.56;part(I,x,1.27,AZ,.2,.28,.12,a.color);part(I,x-.13,1.36,AZ,.07,.1,.13,a.color);part(I,x+.13,1.36,AZ,.07,.1,.13,a.color)});
  if(!S.saw){part(I,SHOP-1.45,1.24,AZ,.24,.24,.24,[1,.55,.08]);part(I,SHOP-1.15,1.2,AZ,.4,.13,.05,STEEL)}
  part(I,KX,.55,KZ,.35,1.1,.35,[.5,.5,.55]);part(I,KX,1.4,KZ,1.15,.75,.45,DARK);
  if(boss){
@@ -474,8 +495,8 @@ function drawWeapon(aspect){
 }
 // ---- 전투 ----
 const inBoss=()=>cam.z>R+.1;
-function resetBoss(){if(!boss)return;Object.assign(boss,{x:BX,z:R+9,hp:boss.t.hp,wind:0,swing:0,cd:1,face:Math.PI,flash:0});resetDot();pendingHits=[]}
-function summon(i){lastBossIdx=i;boss={t:BOSSES[i]};resetBoss();resetRage();hp=100;hud();say(BOSSES[i].name+' 소환! 보스방으로 들어가세요',2.5)}
+function resetBoss(){if(!boss)return;Object.assign(boss,{x:BX,z:R+12,hp:boss.t.hp,wind:0,swing:0,cd:1,face:Math.PI,flash:0});resetDot();pendingHits=[]}
+function summon(i){lastBossIdx=i;boss={t:BOSSES[i]};resetBoss();resetRage();hp=maxHp();hud();say(BOSSES[i].name+' 소환! 보스방으로 들어가세요',2.5)}
 function resummonBoss(){if(lastBossIdx===null)return;summon(lastBossIdx)}
 $('resummon').onclick=resummonBoss;
 function attack(){if(S.eq==='saw'||swing<currentCd()||!modal.hidden)return;swing=0;hitDone=false}
@@ -499,7 +520,7 @@ function applyDamage(n,label){
  if(!boss)return;
  boss.hp=Math.max(0,boss.hp-n);boss.flash=.1;
  say(label||('-'+n),.5);
- if(!boss.hp){S.gold+=boss.t.reward;save();say(boss.t.name+' 처치! +'+boss.t.reward+' 골드',3);boss=null;resetDot();pendingHits=[];hp=100}
+ if(!boss.hp){S.gold+=boss.t.reward;save();say(boss.t.name+' 처치! +'+boss.t.reward+' 골드',3);boss=null;resetDot();pendingHits=[];hp=maxHp()}
  hud();
 }
 function hit(){
@@ -579,7 +600,7 @@ function fight(dt){
   }
  }
  const here=inBoss();
- if(wasIn&&!here){hp=100;resetBoss();resetRage();hud()}
+ if(wasIn&&!here){hp=maxHp();resetBoss();resetRage();hud()}
  wasIn=here;
  if(!boss)return;
  boss.flash-=dt;
@@ -591,8 +612,8 @@ function fight(dt){
   boss.wind-=dt;
   if(boss.wind<=0){
    boss.swing=.22;boss.cd=1.1;
-   if(d<reach+.2){hp-=boss.t.atk;hurtT=.45;
-    if(hp<=0){boss=null;resetDot();resetRage();pendingHits=[];cam.x=0;cam.z=6;cam.yaw=0;cam.pitch=0;hp=100;wasIn=false;say('쓰러졌어요… 다시 도전!',2.5)}
+   if(d<reach+.2){hp-=Math.round(boss.t.atk*(1-(armor()?armor().cut:0)));hurtT=.45;
+    if(hp<=0){boss=null;resetDot();resetRage();pendingHits=[];cam.x=0;cam.z=6;cam.yaw=0;cam.pitch=0;hp=maxHp();wasIn=false;say('쓰러졌어요… 다시 도전!',2.5)}
     hud();
    }
   }
@@ -609,7 +630,8 @@ function fight(dt){
 const use=$('use'),modal=$('modal');
 const SPOTS=[
  {label:'강화하기',title:'강화',near:()=>Math.hypot(cam.x-FORGE-.15,cam.z-AZ)<2.4,draw:drawForge},
- {label:'상인과 거래',title:'상점',near:()=>Math.hypot(cam.x-SHOP,cam.z-AZ)<2.8,draw:drawShop},
+ {label:'무기 상인과 거래',title:'무기상점',near:()=>Math.hypot(cam.x-SHOP,cam.z-AZ)<2.8,draw:drawShop},
+ {label:'갑옷 상인과 거래',title:'갑옷상점',near:()=>Math.hypot(cam.x-ARMOR,cam.z-AZ)<2.8,draw:drawArmor},
  {label:'보스 소환',title:'보스 소환',near:()=>Math.hypot(cam.x-KX,cam.z-KZ)<2.2,draw:drawKiosk}
 ];
 const spot=()=>SPOTS.find(p=>p.near());
@@ -690,6 +712,22 @@ function drawShop(){
    ()=>buyShopItem(item)
   );
  });
+}
+function drawArmor(){
+ $('body').innerHTML='';
+ const row=document.createElement('div');row.className='row';
+ ARMORS.forEach(a=>{
+  const own=S.armors.includes(a.key),on=S.armor===a.key;
+  const card=document.createElement('button');card.type='button';card.className='slot shop-item';
+  card.disabled=on||(!own&&S.gold<a.price);
+  card.innerHTML=`<span>🛡️</span>${a.name}<br>체력 +${a.hp}${a.cut?'<br>받는 피해 -'+a.cut*100+'%':''}<br>${on?'착용중':own?'눌러서 착용':a.price.toLocaleString()+'G'}`;
+  card.onclick=()=>{
+   if(!S.armors.includes(a.key)){if(S.gold<a.price)return;S.gold-=a.price;S.armors.push(a.key);say(a.name+' 구매!')}else say(a.name+' 착용!');
+   S.armor=a.key;hp=maxHp();save();hud();drawArmor();
+  };
+  row.appendChild(card);
+ });
+ $('body').appendChild(row);
 }
 function drawKiosk(){
  $('body').innerHTML='';
