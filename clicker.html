@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '30.36.0';
+var PC_VERSION = '30.37.0';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -1437,6 +1437,9 @@ function moonTick(dt){
   const d=Math.min(kingDrain.left,kingDrain.rate*dt);
   kingDrain.left-=d;
   boss.hp=Math.max(0,boss.hp-d);boss.flash=.08;
+  // 왕권 흡혈: 0.1초마다 한 대 때린 것처럼 갑옷 흡혈
+  const ar=armor();kingDrain.heal=(kingDrain.heal||0)+dt;
+  while(kingDrain.heal>=.1){kingDrain.heal-=.1;if(ar&&ar.heal){hp=Math.min(maxHp(),hp+(hp<=maxHp()*.2?ar.lowHeal:ar.heal));hud()}}
   if(kingDrain.left<=0)kingDrain=null;
   if(boss.hp<=0){
    kingDrain=null;
