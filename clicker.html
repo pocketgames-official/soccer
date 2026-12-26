@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '30.16.0';
+var PC_VERSION = '30.26.0';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -230,7 +230,7 @@ function drawSign(mat){
 // 킹의 황금 궁전
 const PW=30,PD=R+68,PH=17,THRONE_Z=PD-3.2,DAIS=.45,KING_INTRO=3.2,KING_WAKE=18,PX=22,SP=9,CH_Z=[R+12,R+27,R+42,R+57];
 let palace=false;
-const KING_WIND=.7/1.5,TENT_GRAB=.18,TENT_END=.8,RAIN_DMG=300,RAIN_FALL=.8,RAIN_GAP=.13,RAIN_DROP=.35,RAIN_R=1.3,KING_IDLE=20,TENT_DMG=300,TENT_FAR=7,EXEC_SAY=1.8,EXEC_HIT=2.7;
+const KING_WIND=.7/1.5,TENT_GRAB=.18,TENT_END=.8,RAIN_DMG=100,RAIN_FALL=.8,RAIN_GAP=.13,RAIN_DROP=.35,RAIN_R=1.3,KING_IDLE=20,TENT_DMG=300,TENT_FAR=7,TENT_MAX=18,THRUST_WARN=.8,THRUST_W=2,THRUST_LEFT=.1,EXEC_SAY=1.8,EXEC_HIT=2.7;
 const PILLARS=[];for(const s of [-1,1])for(let z=R+6;z<=PD-14;z+=SP)PILLARS.push([BX+s*PX,z]);
 let quake=0;
 const cam={x:0,z:6,yaw:0,pitch:0},keys={},joy={x:0,y:0,id:null},look={id:null,x:0,y:0};
@@ -378,7 +378,7 @@ const ARMORS=[
  {key:'thunder',name:'번개갑옷',price:1000,hp:500,cut:0,color:[1,.85,.15]},
  {key:'crconi',name:'CrCoNi 합금갑옷',price:2000,hp:500,cut:.5,color:[.38,.42,.55]},
  {key:'uranium',name:'우라늄갑옷',price:2000,hp:500,cut:0,boost:.5,color:[.35,.95,.25]},
- {key:'blood',name:'블러드아머',price:1500,hp:1400,cut:0,reflect:.5,leech:.5,color:[.7,.02,.08]}
+ {key:'blood',name:'블러드아머',price:1500,hp:1400,cut:.5,heal:50,lowHeal:100,regen:5,color:[.7,.02,.08]}
 ];
 const armor=()=>ARMORS.find(a=>a.key===S.armor);
 const maxHp=()=>100+(armor()?armor().hp:0);
@@ -772,7 +772,7 @@ function drawKing(){
  part(Hd,0,.58,.33,.1,.09,.04,RED);
  let a=it?-.3-.6*sit:-.3;
  if(boss.wind>0)a=-.3-3*Math.min(1,(KING_WIND-boss.wind)/.3);else if(boss.swing>0)a=-.8-2.5*(boss.swing/.22);
- if(boss.exec||boss.tent)a=-1.57;
+ if(boss.exec||boss.tent||boss.thrust)a=-1.57;
  part(U,-.58,1.35,0,.22,.85,.22,col);
  const A=mul(U,mul(T(.58,1.72,0),Rx(a)));
  part(A,0,-.37,0,.22,.85,.22,col);
@@ -795,6 +795,10 @@ function drawIngots(){
   const l=Math.hypot(cam.x-boss.x,cam.z-boss.z)||1,ux=(cam.x-boss.x)/l,uz=(cam.z-boss.z)/l,f=(.42+g.oz*.2)*boss.t.size,o=g.ox*boss.t.size*1.5; // 내 쪽 몸 앞에 꽂힘
   drawIngot(boss.x+ux*f-uz*o,y,boss.z+uz*f+ux*o,1,g.a);
  }
+}
+function goldBarrage(target){ // 금주괴 10개
+ say('⚜️ 금주괴 폭격!',.9);
+ for(let i=0;i<10;i++)ingots.push({target,delay:i*.07,t:0,hit:false,ox:(Math.random()-.5)*.55,oz:(Math.random()-.5)*.55,oy:(Math.random()-.5)*.9,a:Math.random()*6.28});
 }
 function ingotTick(dt){
  for(let i=ingots.length-1;i>=0;i--){
@@ -835,6 +839,23 @@ function drawKingAttacks(){
    for(let i=0;i<12;i++){const a=i/12*Math.PI*2+x;
     part(mul(T(x+Math.cos(a)*r,y0,z+Math.sin(a)*r),Ry(-a)),0,0,0,.2*(1-u),.04,.6,[1,.9,.5]);
     if(i%2){const s=.16*(1-u);part(I,x+Math.cos(a)*r*.6,y0+Math.sin(u*Math.PI)*.9,z+Math.sin(a)*r*.6,s,s,s,[1,.75,.2])}}
+  }
+ }
+ const th=boss.thrust;
+ if(th){
+  const yaw=Math.atan2(th.dx,th.dz),sx=th.dz,sz=-th.dx;
+  if(!th.done){
+   const p=th.t/THRUST_WARN,blink=Math.floor(th.t*12)%2;
+   for(let u=1;u<th.len;u+=1.5){
+    const x=th.ox+th.dx*u,z=th.oz+th.dz*u,M=mul(T(x,daisY(z)+.05,z),Ry(yaw));
+    for(const s of [-1,1])part(M,s*THRUST_W,.03,0,.24,.08,1.5,[1,1,1]); // 흰 경계선
+    part(M,0,0,0,THRUST_W*2,.02,.75,blink?[1,.9,.1]:[.12,0,0]); // 번쩍이는 위험 줄무늬
+    part(M,0,.02,0,THRUST_W*2*p,.02,.3,[1,1,1]);
+   }
+  }else{
+   const k=Math.min(1,(th.t-THRUST_WARN)/.12),at=(u,y,s)=>[th.ox+th.dx*u+sx*s,y,th.oz+th.dz*u+sz*s],end=th.len*k;
+   beamSeg(at(1,1.1,0),at(end,1.1,0),.7,G2);beamSeg(at(1,1.1,0),at(end,1.1,0),.3,[1,1,.85]);beamSeg(at(end,1.1,0),at(end+1.6,1.1,0),.3,G4);
+   for(const s of [-1.3,1.3])beamSeg(at(1,.6,s),at(end*.92,.6,s),.14,G4);
   }
  }
  const ex=boss.exec;
@@ -1071,7 +1092,7 @@ function drawWeapon(aspect){
 }
 // ---- 전투 ----
 const inBoss=()=>cam.z>R+.1;
-function resetBoss(){if(!boss)return;Object.assign(boss,{x:BX,z:boss.t.king?THRONE_Z:R+12,hp:boss.t.hp,wind:0,swing:0,cd:1,face:Math.PI,flash:0,intro:boss.t.king?{t:-1}:null,idle:0,warn:0,tent:null,tentCd:1.5,rain:null,rainCd:3,exec:null});ingots.length=0;goldCount=0;resetDot();pendingHits=[]}
+function resetBoss(){if(!boss)return;Object.assign(boss,{x:BX,z:boss.t.king?THRONE_Z:R+12,hp:boss.t.hp,wind:0,swing:0,cd:1,face:Math.PI,flash:0,intro:boss.t.king?{t:-1}:null,idle:0,warn:0,tent:null,tentCd:1.5,thrust:null,needThrust:false,rain:null,rainCd:6+Math.random()*3,exec:null});ingots.length=0;goldCount=0;resetDot();pendingHits=[]}
 const rising=()=>!!(boss&&boss.intro&&boss.intro.t>=0);
 const doomed=()=>!!(boss&&boss.exec);
 const pulled=()=>!!(boss&&boss.tent&&boss.tent.done);
@@ -1152,12 +1173,11 @@ function planetTick(dt){
   }
  }
 }
-const GOLD_INGOT=5000,KING_NEED=100;
-function kingReward(by){ // 처음엔 골든소드, 골든소드로 100번 잡으면 킹소드
+const GOLD_INGOT=5000,KING_DROP=.01;
+function kingReward(by){ // 처음엔 골든소드, 골든소드로 잡을 때마다 1% 확률로 킹소드
  let note='';kingCount=0;goldCount=0;
  if(by==='goldsword'&&!S.kingsword){
-  S.kills.gold=(S.kills.gold||0)+1;
-  if(S.kills.gold>=KING_NEED){S.kingsword=true;S.eq='kingsword';note=' · 👑 킹소드 획득!'}else note=' · 킹소드까지 '+S.kills.gold+'/'+KING_NEED;
+  if(Math.random()<KING_DROP){S.kingsword=true;S.eq='kingsword';note=' · 👑 킹소드 획득!'}
  }
  if(!S.goldsword){S.goldsword=true;S.eq='goldsword';note+=' · ⚜️ 골든소드 획득!'}
  return note;
@@ -1169,7 +1189,7 @@ function applyDamage(n,label,src){
  if(boost){n=Math.round(n*(1+boost));if(label)label=label.replace(/\d+$/,n)}
  if(boss.t.cut)n=Math.max(1,Math.round(n*(1-boss.t.cut)));
  const ar=armor();
- if(ar&&ar.leech&&src!=='reflect')hp=Math.min(maxHp(),hp+Math.round(Math.min(n,boss.hp)*ar.leech)); // 피흡
+ if(ar&&ar.heal&&src!=='reflect')hp=Math.min(maxHp(),hp+(hp<=maxHp()*.2?ar.lowHeal:ar.heal)); // 타격마다 회복 (체력 20% 이하면 2배)
  boss.hp=Math.max(0,boss.hp-n);boss.flash=.1;
  say(label||('-'+n),.5);
  if(!boss.hp){
@@ -1187,7 +1207,7 @@ function applyDamage(n,label,src){
 // 적월도: 흑월도와 같은 스탯. 20타마다 赤月一閃 즉사 컷신
 let moons=[],moonCount=0,ilseom=0,redCount=0,planetCount=0,kingCount=0,darkT=0,wave=null,ult=null,redUlt=null,planetUlt=null,kingUlt=null,lasers=[];
 let kingDrain=null,kingBeamLeft=0,kingBeamCd=0,kingGoldRoom=0;
-const KING_SKILL1=5,KING_SKILL2=25,KING_BEAM_DMG=10000,KING_BEAM_TICKS=100,KING_BEAM_GAP=.05,KING_ULT_FIRE=4.2,KING_ULT_END=5.2;
+const KING_SKILL1=5,KING_SKILL2=25,KING_BEAM_DMG=10000,KING_BEAM_TICKS=100,KING_BEAM_GAP=.05,KING_ULT_FIRE=6.4,KING_ULT_END=7.4;
 const WAVE_RANGE=12,WAVE_SPEED=20,ULT_KILL=5.8,ULT_END=6.8;
 const RED_KILL=10.45,RED_END=11.8;
 const moonBusy=()=>!!(ult||redUlt||planetUlt||kingUlt||(wave&&wave.kill));
@@ -1254,8 +1274,8 @@ function moonTick(dt){
  }
  if(kingUlt){
   kingUlt.t+=dt;
-  if(!kingUlt.done&&kingUlt.t>=KING_ULT_FIRE){kingUlt.done=true;kingBeamLeft=KING_BEAM_TICKS;kingBeamCd=0;kingGoldRoom=1;say('GOLDEN BEAM!',2)}
-  if(kingUlt.t>=KING_ULT_END)kingUlt=null;
+  if(!kingUlt.gold&&!kingUlt.done&&kingUlt.t>=KING_ULT_FIRE){kingUlt.done=true;kingBeamLeft=KING_BEAM_TICKS;kingBeamCd=0;kingGoldRoom=1;say('GOLDEN BEAM!',2)}
+  if(kingUlt.t>=KING_ULT_END){if(kingUlt.gold&&boss===kingUlt.target)goldBarrage(boss);kingUlt=null}
  }
  if(kingDrain&&boss){
   const d=Math.min(kingDrain.left,kingDrain.rate*dt);
@@ -2187,6 +2207,7 @@ function drawExec(g,w,h,t){
 }
 function drawUlt(){
  const c=$('eclipse');
+ c.style.zIndex=kingUlt?'45':'';c.style.opacity=''; // 왕관 컷신은 버튼·글자 위로
  if(doomed()){
   c.hidden=false;
   const w=c.clientWidth,h=c.clientHeight;
@@ -2354,96 +2375,116 @@ function kingHit(){
  }
  hud();
 }
+const kingBuf=document.createElement('canvas');
 function drawKingUlt(g,w,h,t){
- g.clearRect(0,0,w,h);
- const ease=u=>u*u*(3-2*u),easeOut=u=>1-(1-u)*(1-u),clamp=clamp01,pulse=v=>.5+.5*Math.sin(v);
- const cx=w/2,cy=h*.36,min=Math.min(w,h),bar=h*.12*ease(clamp(t/.4));
-
- g.fillStyle='#020100';g.fillRect(0,0,w,h);
- const aura=g.createRadialGradient(cx,cy,min*.04,cx,cy,min*.8);
- aura.addColorStop(0,`rgba(212,175,55,${.2+.1*pulse(t*2.5)})`);
- aura.addColorStop(.5,`rgba(120,90,20,${.08})`);
- aura.addColorStop(1,'rgba(0,0,0,0)');
- g.fillStyle=aura;g.fillRect(0,0,w,h);
-
- // 왕관 — 뿔 높이 전부 동일, 장식 없음
- const born=easeOut(clamp(t/.5));
- if(born>0){
-  const sc=min*.4*born;
-  g.save();
-  g.translate(cx,cy);
-  // 쉐이크 최소화
-  if(t>1.2&&t<2.8)g.translate((Math.random()-.5)*min*.002,(Math.random()-.5)*min*.002);
-  g.shadowColor='#d4af37';g.shadowBlur=h*.07;
-  // 동일 높이 5개 뿔
-  const spikeH=-.38, baseY=.26;
-  const xs=[-.5,-.25,0,.25,.5];
-  g.fillStyle='#c9a227';
-  g.beginPath();
-  g.moveTo(-.55*sc, baseY*sc);
-  xs.forEach((x,i)=>{
-   const mid=(x+(xs[i-1]||x))*.5;
-   if(i>0)g.lineTo(((xs[i-1]+x)*.5)*sc, baseY*sc);
-   g.lineTo(x*sc, spikeH*sc);
-  });
-  g.lineTo(.55*sc, baseY*sc);
-  g.closePath();g.fill();
-  // 림
-  g.shadowBlur=0;
-  g.fillStyle='#b8860b';
-  g.fillRect(-.55*sc, baseY*sc, 1.1*sc, .14*sc);
-  // 상단 하이라이트
-  g.fillStyle='rgba(255,230,150,.35)';
-  g.beginPath();
-  g.moveTo(-.55*sc, baseY*sc);
-  xs.forEach(x=>g.lineTo(x*sc, spikeH*sc));
-  g.lineTo(.55*sc, baseY*sc);
-  g.closePath();g.fill();
-  // 테두리
-  g.strokeStyle='#8b6914';g.lineWidth=Math.max(1.5,sc*.03);
-  g.beginPath();
-  g.moveTo(-.55*sc, baseY*sc);
-  xs.forEach(x=>g.lineTo(x*sc, spikeH*sc));
-  g.lineTo(.55*sc, baseY*sc);
-  g.lineTo(.55*sc,(baseY+.14)*sc);
-  g.lineTo(-.55*sc,(baseY+.14)*sc);
-  g.closePath();g.stroke();
-  g.restore();
- }
-
- // GOLDEN BEAM — 쉐이크 약하게
- const title='GOLDEN BEAM';
- const chars=Math.min(title.length,Math.floor(Math.max(0,t-1.1)*5.2));
- if(chars>0){
-  const shown=title.slice(0,chars);
-  const sh=min*.004*(chars<title.length?1:0); // 거의 없음
-  g.save();
-  g.translate(cx+(Math.random()-.5)*sh*2, h*.7+(Math.random()-.5)*sh);
-  g.font=`900 ${Math.max(26,Math.round(h*.078))}px system-ui,"Segoe UI",sans-serif`;
-  g.textAlign='center';g.textBaseline='middle';
-  g.shadowColor='#d4af37';g.shadowBlur=h*.07;
-  g.fillStyle='#d4af37';g.fillText(shown,0,0);
-  g.shadowBlur=h*.03;g.fillStyle='rgba(255,240,180,.5)';g.fillText(shown,0,-1);
-  g.restore();
- }
-
- // 금빛 입자 (비 대신 잔잔)
- if(t>1.6){
-  for(let i=0;i<24;i++){
-   const seed=((i*47+3)%100)/100;
-   const px=w*((seed+.08*t*(.2+seed))%1);
-   const py=h*(((seed*.6+t*.15)%1.1));
-   g.globalAlpha=.2+.35*pulse(t*3+i);
-   g.fillStyle='#d4af37';g.fillRect(px,py,2,2+seed*6);
+ // 암전 → 왕관 윤곽이 서서히 → 왼쪽에서 오른쪽으로 천천히 빛이 차오름 → 오른쪽 끝에 닿는 순간 흔들리며 황금 폭발 → 글씨
+ const clamp=clamp01,ease=u=>u*u*(3-2*u),out=u=>1-(1-u)*(1-u)*(1-u),min=Math.min(w,h);
+ const APPEAR=.9,LIGHT=2.2,BOOM=5,TEXT=5.5;
+ const born=ease(clamp((t-APPEAR)/1.5)),lit=clamp((t-LIGHT)/(BOOM-LIGHT)),on=out(clamp((t-BOOM)/.45));
+ const cx=w/2,cy=h*.46,s=min*.5,bar=h*.12*ease(clamp(t/.8));
+ g.canvas.style.opacity=clamp((KING_ULT_END-t)/.55);
+ g.clearRect(0,0,w,h);g.fillStyle='#000';g.fillRect(0,0,w,h);
+ const q=clamp((t-BOOM)/.9),amp=t>=BOOM?h*.055*(1-q)*(1-q):(lit>.6?h*.004*(lit-.6)/.4:0); // 차오를수록 떨리다가 쾅
+ g.save();g.translate(Math.sin(t*67)*amp,Math.cos(t*83)*amp);
+ // 배경의 왕실 광채
+ const glow=.10*born+.18*lit+.5*on,au=g.createRadialGradient(cx,cy,0,cx,cy,min*1.05);
+ au.addColorStop(0,`rgba(255,190,40,${glow})`);au.addColorStop(.45,`rgba(140,85,0,${glow*.35})`);au.addColorStop(1,'rgba(0,0,0,0)');
+ g.fillStyle=au;g.fillRect(-w*.1,-h*.1,w*1.2,h*1.2);
+ if(on>0){
+  g.save();g.translate(cx,cy);g.rotate((t-BOOM)*.12);
+  for(let i=0;i<28;i++){
+   g.rotate(Math.PI/14);const wd=h*(i%2?.05:.018),ray=g.createLinearGradient(0,0,min*1.3,0);
+   ray.addColorStop(0,`rgba(255,225,120,${(i%2?.22:.36)*on})`);ray.addColorStop(1,'rgba(255,190,40,0)');
+   g.fillStyle=ray;g.beginPath();g.moveTo(0,0);g.lineTo(min*1.3,-wd);g.lineTo(min*1.3,wd);g.fill();
   }
-  g.globalAlpha=1;
+  g.restore();
  }
-
+ // 천천히 떠오르는 금가루
+ for(let i=0;i<70;i++){
+  const a=((i*73)%101)/101,b=((i*37)%97)/97,y=h*(1.05-((b+t*(.03+a*.05))%1.1)),x=w*a+Math.sin(t*.7+i)*h*.02,r=h*(.0018+(i%4)*.0012);
+  g.fillStyle=`rgba(255,${200+i%50},100,${(.12+.5*on+.2*lit)*born*(.6+.4*Math.sin(t*3+i))})`;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+ }
+ if(born>0){
+  const zoom=(.94+.08*clamp((t-APPEAR)/(BOOM-APPEAR)))*(t>=BOOM?1+.16*Math.sin(Math.PI*clamp((t-BOOM)/.6)):1);
+  const place=c=>{c.translate(cx,cy+s*.06);c.scale(zoom,zoom)};
+  g.save();place(g);g.globalAlpha=born;paintCrown(g,s,false);g.restore();
+  if(lit>0){
+   if(kingBuf.width!==w||kingBuf.height!==h){kingBuf.width=w;kingBuf.height=h}
+   const k=kingBuf.getContext('2d');k.clearRect(0,0,w,h);
+   k.save();place(k);paintCrown(k,s,true);k.restore();
+   if(t<BOOM){ // 경계선 없이 부드럽게 왼쪽부터 차오름
+    const soft=s*.55,left=cx-s*.66*zoom,edge=left+(s*1.32*zoom+soft)*(lit*lit*(3-2*lit));
+    const m=k.createLinearGradient(edge-soft,0,edge,0);m.addColorStop(0,'rgba(0,0,0,1)');m.addColorStop(.5,'rgba(0,0,0,.6)');m.addColorStop(1,'rgba(0,0,0,0)');
+    k.globalCompositeOperation='destination-in';k.fillStyle=m;k.fillRect(0,0,w,h);k.globalCompositeOperation='source-over';
+   }
+   g.save();g.shadowColor='#ffbf1f';g.shadowBlur=h*(.035+.11*on+.012*Math.sin(t*4));g.drawImage(kingBuf,0,0);
+   if(on>0){g.globalCompositeOperation='lighter';g.globalAlpha=.55*(1-clamp((t-BOOM)/.8));g.drawImage(kingBuf,0,0)}
+   g.restore();
+  }
+ }
+ if(t>=BOOM){
+  for(const [d,sp] of [[0,1.9],[.18,1.3]]){
+   const u=clamp((t-BOOM-d)/1.1);if(u<=0||u>=1)continue;
+   g.strokeStyle=`rgba(255,220,110,${(1-u)*.9})`;g.lineWidth=h*.028*(1-u)+1;g.beginPath();g.arc(cx,cy,s*(.25+sp*out(u)),0,Math.PI*2);g.stroke();
+  }
+  for(let i=0;i<60;i++){ // 터져 나가는 금 파편
+   const u=(t-BOOM)/(1.1+(i%5)*.18);if(u>=1)continue;
+   const a=i*2.399,d=min*(.12+.75*out(u))*(.6+(i%7)/9),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d*.75+h*.18*u*u,r=h*(.004+(i%3)*.003)*(1-u);
+   g.fillStyle=i%3?'#ffd75a':'#fff6cf';g.beginPath();g.moveTo(x,y-r*2);g.lineTo(x+r,y);g.lineTo(x,y+r*2);g.lineTo(x-r,y);g.fill();
+  }
+ }
+ if(t>=TEXT){
+  const p=ease(clamp((t-TEXT)/.9)),title=kingUlt&&kingUlt.gold?'GOLDEN SWORD':'GOLDEN BEAM',fs=Math.max(22,Math.round(h*.1));
+  g.save();g.globalAlpha=p;g.textAlign='center';g.textBaseline='middle';g.font=`700 ${fs}px Cinzel,"Trajan Pro",Georgia,"Times New Roman",serif`;
+  const sp=fs*(.02+.12*out(clamp((t-TEXT)/1.6))),ws=[...title].map(c=>g.measureText(c).width),total=ws.reduce((a,b)=>a+b,0)+sp*(ws.length-1),ty=h*.79+(1-p)*h*.035;
+  const tg=g.createLinearGradient(0,ty-fs/2,0,ty+fs/2);tg.addColorStop(0,'#fffbe2');tg.addColorStop(.48,'#ffd348');tg.addColorStop(.55,'#b97d00');tg.addColorStop(1,'#ffe083');
+  g.shadowColor='#ffb300';g.shadowBlur=h*.05;g.fillStyle=tg;
+  let x=cx-total/2;[...title].forEach((c,i)=>{g.fillText(c,x+ws[i]/2,ty);x+=ws[i]+sp});
+  const lw=total*.62*p;
+  for(const y of [ty-fs*.68,ty+fs*.68]){const lg=g.createLinearGradient(cx-lw,0,cx+lw,0);lg.addColorStop(0,'rgba(255,200,60,0)');lg.addColorStop(.5,'#ffe69a');lg.addColorStop(1,'rgba(255,200,60,0)');g.fillStyle=lg;g.fillRect(cx-lw,y,lw*2,Math.max(1.5,h*.005))}
+  g.restore();
+ }
+ g.restore();
+ if(t>=BOOM&&t<BOOM+.45){g.fillStyle=`rgba(255,236,170,${.75*(1-(t-BOOM)/.45)})`;g.fillRect(0,0,w,h)}
  g.fillStyle='#000';g.fillRect(0,0,w,bar);g.fillRect(0,h-bar,w,bar);
- if(t>=KING_ULT_FIRE-.2){
-  g.globalAlpha=clamp((t-KING_ULT_FIRE+.2)/.25)*.35;
-  g.fillStyle='#d4af37';g.fillRect(0,0,w,h);g.globalAlpha=1;
+}
+// 보석 없는 황금 황제관: 아치, 보주와 십자, 백합 장식, 띠
+function paintCrown(g,s,lit){
+ const metal=(y0,y1)=>{
+  const gr=g.createLinearGradient(-.25*s,y0*s,.25*s,y1*s);
+  const c=lit?['#fff6c4','#ffd23c','#b77b00','#ffe783','#e2a50c','#8c5900']:['#2b1e05','#211703','#120c01','#261a04','#171001','#0d0801'];
+  c.forEach((v,i)=>gr.addColorStop(i/(c.length-1),v));return gr;
+ };
+ const edge=lit?'#fff2ad':'#6e5214';
+ g.lineJoin='round';g.lineCap='round';
+ const shape=(path,y0,y1)=>{g.beginPath();path();g.closePath();g.fillStyle=metal(y0,y1);g.fill();g.strokeStyle=edge;g.lineWidth=Math.max(1,s*.008);g.stroke()};
+ const arch=(path,wd)=>{
+  g.beginPath();path();g.strokeStyle=edge;g.lineWidth=s*(wd+.016);g.stroke();
+  g.strokeStyle=metal(-.36,.16);g.lineWidth=s*wd;g.stroke();
+  g.setLineDash([.001,s*.045]);g.strokeStyle=lit?'#fff8d0':'#5a430f';g.lineWidth=s*wd*.34;g.stroke();g.setLineDash([]); // 구슬 무늬
+ };
+ for(const d of [-1,1]){
+  arch(()=>{g.moveTo(d*.47*s,.14*s);g.bezierCurveTo(d*.66*s,-.24*s,d*.27*s,-.47*s,0,-.29*s)},.065);
+  arch(()=>{g.moveTo(d*.235*s,.11*s);g.bezierCurveTo(d*.34*s,-.17*s,d*.15*s,-.33*s,0,-.29*s)},.04);
  }
+ // 보주와 십자
+ shape(()=>g.arc(0,-.36*s,.078*s,0,Math.PI*2),-.44,-.28);
+ shape(()=>g.rect(-.082*s,-.372*s,.164*s,.024*s),-.38,-.34);
+ shape(()=>{const P=[[-.018,-.435],[-.022,-.5],[-.07,-.49],[-.07,-.545],[-.022,-.535],[-.035,-.6],[.035,-.6],[.022,-.535],[.07,-.545],[.07,-.49],[.022,-.5],[.018,-.435]];P.forEach(([x,y],i)=>i?g.lineTo(x*s,y*s):g.moveTo(x*s,y*s))},-.6,-.43);
+ // 백합 장식
+ const lis=(x,k)=>{
+  const X=v=>(x+v*k)*s,Y=v=>(.16+v*k)*s;
+  for(const d of [-1,1])shape(()=>{g.moveTo(X(d*.02),Y(-.05));g.bezierCurveTo(X(d*.05),Y(-.22),X(d*.19),Y(-.24),X(d*.16),Y(-.11));g.bezierCurveTo(X(d*.15),Y(-.07),X(d*.1),Y(-.08),X(d*.11),Y(-.12));g.bezierCurveTo(X(d*.08),Y(-.15),X(d*.05),Y(-.08),X(d*.055),Y(0))},0,.16);
+  shape(()=>{g.moveTo(X(-.04),Y(0));g.bezierCurveTo(X(-.1),Y(-.13),X(-.04),Y(-.2),X(0),Y(-.31));g.bezierCurveTo(X(.04),Y(-.2),X(.1),Y(-.13),X(.04),Y(0))},-.14,.16);
+  shape(()=>g.rect(X(-.075),Y(-.045),.15*k*s,.032*k*s),.12,.16);
+ };
+ lis(-.45,.72);lis(.45,.72);lis(0,1.02);
+ for(const x of [-.23,.23])shape(()=>{g.moveTo((x-.07)*s,.15*s);g.quadraticCurveTo((x-.02)*s,.08*s,x*s,-.01*s);g.quadraticCurveTo((x+.02)*s,.08*s,(x+.07)*s,.15*s)},0,.15);
+ // 띠: 위아래 테두리와 세로 홈
+ shape(()=>{g.moveTo(-.51*s,.15*s);g.quadraticCurveTo(0,.08*s,.51*s,.15*s);g.lineTo(.48*s,.34*s);g.quadraticCurveTo(0,.27*s,-.48*s,.34*s)},.08,.34);
+ g.strokeStyle=lit?'rgba(120,72,0,.75)':'rgba(120,90,25,.35)';g.lineWidth=Math.max(1,s*.012);
+ for(let i=-8;i<=8;i++){const x=i*.052,b=1-(x/.5)**2;g.beginPath();g.moveTo(x*s,(.185-.033*b)*s);g.lineTo(x*.97*s,(.305-.033*b)*s);g.stroke()}
+ for(const [y,x] of [[.165,.515],[.325,.49]])shape(()=>{g.moveTo(-x*s,(y-.018)*s);g.quadraticCurveTo(0,(y-.09)*s,x*s,(y-.018)*s);g.lineTo(x*s,(y+.022)*s);g.quadraticCurveTo(0,(y-.05)*s,-x*s,(y+.022)*s)},y-.05,y+.03);
 }
 function hit(){
  if(boss&&boss.intro)return;
@@ -2486,14 +2527,15 @@ function hit(){
  }
  applyDamage(n,'-'+n);
  if(S.eq==='goldsword'&&boss&&!boss.intro&&!boss.exec&&++goldCount>=5){ // 5타: 하늘에서 금주괴 10개
-  goldCount=0;say('⚜️ 금주괴 폭격!',.9);
-  for(let i=0;i<10;i++)ingots.push({target:boss,delay:i*.07,t:0,hit:false,ox:(Math.random()-.5)*.55,oz:(Math.random()-.5)*.55,oy:(Math.random()-.5)*.9,a:Math.random()*6.28});
+  goldCount=0;kingUlt={t:0,target:boss,done:false,gold:true};darkT=.6; // 시험용: 킹소드 컷신 후 금주괴
  }
  if(S.eq==='goldsword')hud();
 }
-let wasIn=false;
+let wasIn=false,regenT=0;
 function fight(dt){
  swing+=dt;
+ const ra=armor();
+ if(ra&&ra.regen){regenT+=dt;if(regenT>=1){regenT-=1;if(hp<maxHp()){hp=Math.min(maxHp(),hp+ra.regen);hud()}}}
  sawTick(dt);
  planetTick(dt);
  moonTick(dt);
@@ -2582,30 +2624,49 @@ function fight(dt){
   }
   boss.idle+=dt;
   if(boss.idle>=KING_IDLE){
-   boss.exec={t:0};boss.tent=null;boss.rain=null;quake=0;boss.wind=0;boss.swing=0;kingDrain=null;kingBeamLeft=0;atkHeld=false;say('',.1);return;
+   boss.exec={t:0};boss.tent=null;boss.rain=null;boss.thrust=null;boss.needThrust=false;quake=0;boss.wind=0;boss.swing=0;kingDrain=null;kingBeamLeft=0;atkHeld=false;say('',.1);return;
   }
   const left=Math.ceil(KING_IDLE-boss.idle);
   if(left<=5&&boss.warn!==left){boss.warn=left;say('⏳ 킹의 인내심 '+left,.9)}
   // 골든레인: 빨간 원이 뜬 자리에 금주괴가 떨어짐
   const rn=boss.rain;
+  boss.rainCd-=dt; // 거리와 상관없이 시전 시작부터 6~9초마다
   if(!rn){
-   boss.rainCd-=dt;
-   if(boss.rainCd<=0){boss.rain={t:0,n:0,total:25+Math.floor(Math.random()*26),drops:[]};say('🧱 골든레인!',.9)}
+   if(boss.rainCd<=0){boss.rainCd=6+Math.random()*3;boss.rain={t:0,n:0,total:15+Math.floor(Math.random()*6),drops:[]};say('🧱 골든레인!',.9)}
   }else{
    rn.t+=dt;
-   while(rn.n<rn.total&&rn.t>=rn.n*RAIN_GAP){ // 3개 중 1개는 내 위치를 노림
-    const aim=rn.n%3===0,a=Math.random()*6.283,r=aim?0:1.5+Math.random()*7;
-    rn.drops.push({x:Math.max(BX-PW+2,Math.min(BX+PW-2,cam.x+Math.cos(a)*r)),z:Math.max(R+1,Math.min(PD-1,cam.z+Math.sin(a)*r)),t:0,hit:false});rn.n++;
+   while(rn.n<rn.total&&rn.t>=rn.n*RAIN_GAP){ // 전부 플레이어를 노림
+    rn.drops.push({x:cam.x,z:cam.z,t:0,hit:false});rn.n++;
    }
    for(let i=rn.drops.length-1;i>=0;i--){
     const q=rn.drops[i];q.t+=dt;
+    if(!q.hit){q.x=cam.x;q.z=cam.z} // 떨어질 때까지 따라옴
     if(!q.hit&&q.t>=RAIN_FALL){
-     q.hit=true;const far=Math.hypot(cam.x-q.x,cam.z-q.z);quake=Math.max(quake,far<4?.22:.09); // 쿵
-     if(far<RAIN_R){hurtPlayer(RAIN_DMG);if(!boss)return}
+     q.hit=true;quake=Math.max(quake,.2); // 쿵 (피할 수 없음)
+     hurtPlayer(RAIN_DMG);if(!boss)return;
     }
     if(q.t>=RAIN_FALL+.5)rn.drops.splice(i,1);
    }
-   if(rn.n>=rn.total&&!rn.drops.length){boss.rain=null;boss.rainCd=4}
+   if(rn.n>=rn.total&&!rn.drops.length){boss.rain=null;boss.needThrust=true}
+  }
+  // 골든레인이 끝나자마자 찌르기: 빨간 줄에서 벗어나야 함
+  if(boss.needThrust&&!boss.tent){
+   boss.needThrust=false;const l=d||1;
+   boss.thrust={t:0,ox:boss.x,oz:boss.z,dx:dx/l,dz:dz/l,len:l+6,done:false};boss.wind=0;boss.swing=0;say('⚠️ 찌르기! 옆으로 튀어!',.8);
+  }
+  const th=boss.thrust;
+  if(th){
+   th.t+=dt;boss.face=Math.atan2(th.dx,th.dz);
+   if(!th.done&&th.t>=THRUST_WARN){
+    th.done=true;quake=.3;
+    const px=cam.x-th.ox,pz=cam.z-th.oz,u=px*th.dx+pz*th.dz,side=Math.abs(px*th.dz-pz*th.dx);
+    if(u>-1&&u<th.len&&side<THRUST_W){
+     const low=Math.round(maxHp()*THRUST_LEFT);hurtT=.6;boss.idle=0;
+     if(hp>low){hp=low;say('🗡️ 관통당했다!',1);hud()}else{hp=0;playerDie('🗡️ 찔려 죽었어요…');hud();return}
+    }
+   }
+   if(th.t>=THRUST_WARN+.5){boss.thrust=null;boss.cd=Math.max(boss.cd,.6)}
+   return;
   }
   const tt=boss.tent;
   if(tt){
@@ -2624,7 +2685,7 @@ function fight(dt){
    return;
   }
   boss.tentCd-=dt;
-  if(d>TENT_FAR&&boss.tentCd<=0&&boss.wind<=0){boss.tent={t:0,done:false};return}
+  if(!boss.rain&&d>TENT_FAR&&d<=TENT_MAX&&boss.tentCd<=0&&boss.wind<=0){boss.tent={t:0,done:false};return}
  }
  if(boss.swing>0)boss.swing-=dt;
  if(boss.wind>0){
@@ -2731,7 +2792,7 @@ function drawArmor(){
   const own=S.armors.includes(a.key),on=S.armor===a.key;
   const card=document.createElement('button');card.type='button';card.className='slot shop-item';
   card.disabled=on||(!own&&S.gold<a.price);
-  card.innerHTML=`<span>🛡️</span>${a.name}<br>체력 +${a.hp}${a.cut?'<br>받는 피해 -'+a.cut*100+'%':''}${a.boost?'<br>주는 데미지 +'+a.boost*100+'%':''}${a.reflect?'<br>받는 딜 '+a.reflect*100+'% 반사':''}${a.leech?'<br>피흡 '+a.leech*100+'%':''}<br>${on?'착용중':own?'눌러서 착용':a.price.toLocaleString()+'G'}`;
+  card.innerHTML=`<span>🛡️</span>${a.name}<br>체력 +${a.hp}${a.cut?'<br>받는 피해 -'+a.cut*100+'%':''}${a.boost?'<br>주는 데미지 +'+a.boost*100+'%':''}${a.reflect?'<br>받는 딜 '+a.reflect*100+'% 반사':''}${a.heal?'<br>타격 회복 '+a.heal+'<br>(20% 이하 '+a.lowHeal+')':''}${a.regen?'<br>초당 회복 '+a.regen:''}<br>${on?'착용중':own?'눌러서 착용':a.price.toLocaleString()+'G'}`;
   card.onclick=()=>{
    if(!S.armors.includes(a.key)){if(S.gold<a.price)return;S.gold-=a.price;S.armors.push(a.key);say(a.name+' 구매!')}else say(a.name+' 착용!');
    S.armor=a.key;hp=maxHp();save();hud();drawArmor();
@@ -2784,7 +2845,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 $('hint').hidden=true;$('ver').hidden=true;
 keepScreenAwake();
 hud();
-if(swappedKing)say('킹소드가 골든소드로 바뀌었어요 (골든소드로 킹 100번 → 킹소드)',4);
+if(swappedKing)say('킹소드가 골든소드로 바뀌었어요 (골든소드로 킹을 잡으면 1% 확률로 킹소드)',4);
 if(firstJoinBonus)say('첫 접속 보상 +100,000 골드 지급!',2.8);
 /*TEST*/
 let last=performance.now();
