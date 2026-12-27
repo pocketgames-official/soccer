@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '30.45.0';
+var PC_VERSION = '30.47.0';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -57,6 +57,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
 .bar{width:min(240px,42vw);height:20px;border:2px solid #111;border-radius:8px;background:#fff;overflow:hidden;pointer-events:none;position:relative}
 .bar i{display:block;height:100%}.bar b{position:absolute;inset:0;text-align:center;font:800 12px/20px system-ui,sans-serif;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 #hp i{background:#6fd36f}
+.hp-row{display:flex;align-items:center;gap:8px}
+#acc{pointer-events:auto;border:2px solid #111;border-radius:8px;background:#fff;color:#111;font:800 13px system-ui,sans-serif;padding:4px 8px;cursor:pointer;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.acc{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border:3px solid #111;border-radius:12px;text-align:left;font:700 13px/1.5 system-ui,sans-serif}
+.acc.cur{background:#fff3bf}
+.acc .info{flex:1;min-width:0;overflow-wrap:anywhere}
+.acc .info b{display:block;font-size:15px}
+.acc button{flex:none;border:2px solid #111;border-radius:8px;background:#fff;color:#111;font:800 13px system-ui,sans-serif;padding:8px 10px;cursor:pointer}
+.acc button:disabled{opacity:.4;cursor:default}
 #bhp i{background:#ff6b5e}
 #rageBar{position:absolute;z-index:25;left:50%;transform:translateX(-50%);width:min(320px,84vw);top:calc(68px + env(safe-area-inset-top, var(--safe-area-inset-top, 0px)))}#rageBar i{background:#ff9f1c}
 #gold{white-space:pre-line;line-height:1.5;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 2px #fff}
@@ -102,7 +110,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
 <div id="msg"></div>
 <div id="top">
   <div class="top-left">
-    <div class="bar" id="hp"><i></i><b></b></div>
+    <div class="hp-row">
+      <div class="bar" id="hp"><i></i><b></b></div>
+      <button id="acc"></button>
+    </div>
     <div id="gold"></div>
   </div>
   <div class="top-right">
@@ -291,12 +302,23 @@ const P=.35;
 const atAnvil=(x,z)=>((Math.abs(x-FORGE-.15)<.8+P||Math.abs(x-SHOP)<1.75+P||Math.abs(x-ARMOR)<1.75+P)&&Math.abs(z-AZ)<.4+P)||(Math.abs(x-HALL)<2.15+P&&Math.abs(z-LZ)<.45+P)||Math.hypot(x-HALL,z-LZ+.95)<.45+P||Math.hypot(x-SHOP,z-AZ+.95)<.45+P||Math.hypot(x-ARMOR,z-AZ+.95)<.45+P||(Math.abs(x-KX)<.58+P&&Math.abs(z-KZ)<.23+P);
 const inside=(x,z)=>!atAnvil(x,z)&&((Math.abs(x)<=W-P&&z>=-R+P&&z<=R-P)||ROOMS.some(c=>(Math.abs(x-c)<=DW-P&&z>=-R-P-.1&&z<=-R+P+.1)||(Math.abs(x-c)<=SW-P&&z>=END+P&&z<=-R-P))||(Math.abs(x-HALL)<=HDW-P&&z>=-R-P-.1&&z<=-R+P+.1)||(Math.abs(x-HALL)<=HW-P&&z>=HEND+P&&z<=-R-P)||(Math.abs(x-BX)<=BDW-P&&z>=R-P-.1&&z<=R+P+.1)||(palace?Math.abs(x-BX)<=(floorY(x,z)>0?PW-.6:PW-2)&&z>=R+P&&z<=PD-P&&!PILLARS.some(([a,b])=>Math.hypot(x-a,z-b)<.85+P)&&!(Math.abs(x-BX)<1.8+P&&z>THRONE_Z-.9):Math.abs(x-BX)<=BW-P&&z>=R+P&&z<=BD-P));
 
-// ---- 저장 및 접속 보상 ----
-const SAVE='room_save_v1';
-const WELCOME_GOLD=100000;
+// ---- 계정 ----
+// 첫 계정(id '')은 예전 저장 키를 그대로 써서 기존 진행 상황이 유지됨
+const ACC_KEY='room_accounts_v1',SAVE_BASE='room_save_v1',ACC_MAX=10;
+const saveKey=id=>id?SAVE_BASE+'__'+id:SAVE_BASE;
+let ACC={cur:'',list:[{id:'',name:'계정 1'}]};
+try{
+ const a=JSON.parse(localStorage.getItem(ACC_KEY));
+ if(a&&Array.isArray(a.list)&&a.list.length){
+  ACC=a;
+  if(!ACC.list.some(x=>x.id===ACC.cur))ACC.cur=ACC.list[0].id;
+ }
+}catch(_){}
+const accName=()=>ACC.list.find(x=>x.id===ACC.cur).name;
+// ---- 저장 ----
+const SAVE=saveKey(ACC.cur);
 const MAX_LV=20;
-let S={armor:'',armors:[],gold:0,welcome100k:false,sword:false,spear:false,hammer:false,rage:false,storm:false,saw:false,scythe:false,hunter:false,bsaw:false,moon:false,redmoon:false,planet:false,goldsword:false,kingsword:false,kills:{scythe:0,storm:0,saw:0,gold:0},eq:'bat',lv:{bat:0,sword:0,spear:0,hammer:0,rage:0,storm:0,saw:0,scythe:0}};
-let firstJoinBonus=false;
+let S={armor:'',armors:[],gold:0,sword:false,spear:false,hammer:false,rage:false,storm:false,saw:false,scythe:false,hunter:false,bsaw:false,moon:false,redmoon:false,planet:false,goldsword:false,kingsword:false,kills:{scythe:0,storm:0,saw:0,gold:0},eq:'bat',lv:{bat:0,sword:0,spear:0,hammer:0,rage:0,storm:0,saw:0,scythe:0}};
 try{
  const o=JSON.parse(localStorage.getItem(SAVE));
  if(o)S=Object.assign(S,o,{lv:Object.assign({bat:0,sword:0,spear:0,hammer:0,rage:0,storm:0,saw:0,scythe:0},o.lv)})
@@ -304,17 +326,11 @@ try{
 if(S.eqx){if(S.eq==='bat')S.eq=S.eqx;delete S.eqx}
 S.kills=Object.assign({scythe:0,storm:0,saw:0,gold:0},S.kills);
 for(const k in S.lv)S.lv[k]=Math.min(MAX_LV,Number(S.lv[k])||0);
-if(!S.welcome100k){
- S.gold=(Number(S.gold)||0)+WELCOME_GOLD;
- S.welcome100k=true;
- firstJoinBonus=true;
-}
 let swappedKing=false;
 if(!S.kingSwap){ // 예전에 받은 킹소드는 골든소드로 (한 번만)
  S.kingSwap=true;
  if(S.kingsword&&!(S.kills.gold>=100)){S.kingsword=false;S.goldsword=true;if(S.eq==='kingsword')S.eq='goldsword';swappedKing=true}
 }
-if(!S.giftAnchor){S.giftAnchor=true;S.anchor=true;S.eq='anchor'} // 블러드 앵커 지급 (한 번)
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(Object.assign({},S,{eq:'bat',eqx:S.eq})))}catch(_){}};
 save();
 const WEAPONS={
@@ -413,6 +429,7 @@ function ownedList(){
 }
 function say(t,sec){$('msg').textContent=t;msgT=sec||1.4}
 function hud(){
+ $('acc').textContent='👤 '+accName();
  $('gold').textContent='💰 '+S.gold.toLocaleString()+' 골드'+(armor()?'\n🛡️ '+armor().name:'');
  const owned=ownedList();
  const rageTag=(S.eq==='rage'?(rageMaxTimer>0?' [MAX '+rageMaxTimer.toFixed(1)+'s]':' ['+rageCd.toFixed(1)+'s]'):'');
@@ -3174,16 +3191,73 @@ function drawKiosk(){
  $('body').innerHTML='';
  BOSSES.forEach((b,i)=>b.blood||button(b.name+' — HP '+b.hp+' · 공격 '+b.atk+(b.cut?' · 피감 '+Math.round(b.cut*100)+'%':'')+' · 보상 '+b.reward+'G'+(b.king?' · 골든소드 · 처치 시 50% 블러드킹':''),false,()=>{closeModal();summon(i)}));
 }
+// ---- 계정 창 ----
+function storeAcc(a){try{localStorage.setItem(ACC_KEY,JSON.stringify(a));return true}catch(_){say('저장 공간을 쓸 수 없어요',2);return false}}
+function switchAccount(id){
+ if(id===ACC.cur)return;
+ save(); // 지금 계정을 저장하고, 새로 열어서 전투 상태까지 깨끗하게 초기화
+ if(storeAcc({cur:id,list:ACC.list}))location.reload();
+}
+function addAccount(){
+ if(ACC.list.length>=ACC_MAX)return;
+ let n=1;while(ACC.list.some(x=>x.name==='계정 '+n))n++;
+ const id=Date.now().toString(36);
+ ACC.list.push({id,name:'계정 '+n});
+ switchAccount(id);
+}
+function renameAccount(a){
+ const v=(prompt('새 계정 이름 (최대 10글자)',a.name)||'').trim().slice(0,10);
+ if(!v)return;
+ a.name=v;storeAcc(ACC);hud();drawAccounts();
+}
+function deleteAccount(a){
+ if(a.id===ACC.cur||!confirm('"'+a.name+'" 계정을 삭제할까요?\n골드와 무기가 모두 사라지고 되돌릴 수 없어요.'))return;
+ ACC.list=ACC.list.filter(x=>x!==a);
+ if(storeAcc(ACC)){try{localStorage.removeItem(saveKey(a.id))}catch(_){}}
+ drawAccounts();
+}
+function accInfo(id){
+ let o=null;
+ if(id===ACC.cur)o=Object.assign({},S,{eqx:S.eq});
+ else{try{o=JSON.parse(localStorage.getItem(saveKey(id)))}catch(_){}}
+ if(!o)return '새 계정';
+ const w=WEAPONS[o.eqx||o.eq]||WEAPONS.bat,ar=ARMORS.find(x=>x.key===o.armor);
+ return '💰 '+(Number(o.gold)||0).toLocaleString()+' · '+w.icon+' '+w.name+(ar?' · 🛡️ '+ar.name:'');
+}
+function drawAccounts(){
+ $('body').innerHTML='';
+ ACC.list.forEach(a=>{
+  const cur=a.id===ACC.cur,row=document.createElement('div');row.className='acc'+(cur?' cur':'');
+  const info=document.createElement('div');info.className='info';
+  const name=document.createElement('b');name.textContent=a.name+(cur?' (사용 중)':'');
+  info.append(name,accInfo(a.id));row.appendChild(info);
+  const btn=(text,off,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=off;b.onclick=fn;row.appendChild(b)};
+  btn('전환',cur,()=>switchAccount(a.id));
+  btn('이름',false,()=>renameAccount(a));
+  btn('삭제',cur,()=>deleteAccount(a));
+  $('body').appendChild(row);
+ });
+ const full=ACC.list.length>=ACC_MAX;
+ button(full?'계정은 '+ACC_MAX+'개까지 만들 수 있어요':'+ 새 계정 만들기',full,addAccount);
+}
+function openAccounts(){
+ $('acc').blur();
+ if(!modal.hidden)return;
+ $('title').textContent='계정';drawAccounts();showModal();
+}
 function openModal(){
  const p=spot();if(!p||!modal.hidden)return;
  if(p.act){p.act();return}
- $('title').textContent=p.title;p.draw();modal.hidden=false;use.hidden=true;$('resummon').hidden=true;atkHeld=false;
+ $('title').textContent=p.title;p.draw();showModal();
+}
+function showModal(){
+ modal.hidden=false;use.hidden=true;$('resummon').hidden=true;atkHeld=false;mouseHeld=false;
  for(const k in keys)keys[k]=false;joy.id=null;joy.x=joy.y=0;knob.style.transform='';
  if(document.pointerLockElement)document.exitPointerLock();
 }
 function closeModal(){modal.hidden=true;hud()}
-use.onclick=openModal;$('close').onclick=closeModal;
-for(const el of [use,$('swap'),$('resummon'),$('close')]){
+use.onclick=openModal;$('close').onclick=closeModal;$('acc').onclick=openAccounts;
+for(const el of [use,$('swap'),$('resummon'),$('close'),$('acc')]){
  el.addEventListener('pointerdown',e=>{e.stopPropagation()});
  el.addEventListener('click',e=>{e.stopPropagation()});
 }
@@ -3216,7 +3290,6 @@ $('hint').hidden=true;$('ver').hidden=true;
 keepScreenAwake();
 hud();
 if(swappedKing)say('킹소드가 골든소드로 바뀌었어요 (골든소드로 킹을 잡으면 1% 확률로 킹소드)',4);
-if(firstJoinBonus)say('첫 접속 보상 +100,000 골드 지급!',2.8);
 /*TEST*/
 let last=performance.now();
 function loop(t){
