@@ -3,7 +3,7 @@
 <title>하얀 방</title>
 <script>
 /* 자동 업데이트 부트스트랩: 저장해 둔 새 버전이 있으면 그 파일로 실행 */
-var PC_VERSION = '30.47.0';
+var PC_VERSION = '30.50.0';
 var PC_FROM_UPDATE = false;
 function pcNewer(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y}return false}
 (function(){
@@ -102,6 +102,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none;position:relative;
 }
 #panel{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #body{max-height:calc(92dvh - 100px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+/* 상점 창: 제목과 닫기는 고정, 내용만 스크롤 (손가락 스크롤은 스크립트에서 처리) */
+#modal #panel{display:flex;flex-direction:column;overflow:hidden;max-height:92dvh}
+#modal #body{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+#modal #panel,#modal #panel *{touch-action:none}
+#body button:disabled{pointer-events:none}
+@media (orientation:portrait){#modal #panel{max-height:92vw}}
 </style></head><body><div id="gameRoot">
 <canvas id="c"></canvas>
 <div id="dark"></div>
@@ -300,7 +306,7 @@ cv.addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;const p=ga
 for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(e.pointerId===look.id)look.id=null});
 const P=.35;
 const atAnvil=(x,z)=>((Math.abs(x-FORGE-.15)<.8+P||Math.abs(x-SHOP)<1.75+P||Math.abs(x-ARMOR)<1.75+P)&&Math.abs(z-AZ)<.4+P)||(Math.abs(x-HALL)<2.15+P&&Math.abs(z-LZ)<.45+P)||Math.hypot(x-HALL,z-LZ+.95)<.45+P||Math.hypot(x-SHOP,z-AZ+.95)<.45+P||Math.hypot(x-ARMOR,z-AZ+.95)<.45+P||(Math.abs(x-KX)<.58+P&&Math.abs(z-KZ)<.23+P);
-const inside=(x,z)=>!atAnvil(x,z)&&((Math.abs(x)<=W-P&&z>=-R+P&&z<=R-P)||ROOMS.some(c=>(Math.abs(x-c)<=DW-P&&z>=-R-P-.1&&z<=-R+P+.1)||(Math.abs(x-c)<=SW-P&&z>=END+P&&z<=-R-P))||(Math.abs(x-HALL)<=HDW-P&&z>=-R-P-.1&&z<=-R+P+.1)||(Math.abs(x-HALL)<=HW-P&&z>=HEND+P&&z<=-R-P)||(Math.abs(x-BX)<=BDW-P&&z>=R-P-.1&&z<=R+P+.1)||(palace?Math.abs(x-BX)<=(floorY(x,z)>0?PW-.6:PW-2)&&z>=R+P&&z<=PD-P&&!PILLARS.some(([a,b])=>Math.hypot(x-a,z-b)<.85+P)&&!(Math.abs(x-BX)<1.8+P&&z>THRONE_Z-.9):Math.abs(x-BX)<=BW-P&&z>=R+P&&z<=BD-P));
+const inside=(x,z)=>!atAnvil(x,z)&&((Math.abs(x)<=W-P&&z>=-R+P&&z<=R-P)||ROOMS.some(c=>(Math.abs(x-c)<=DW-P&&z>=-R-P-.1&&z<=-R+P+.1)||(Math.abs(x-c)<=SW-P&&z>=END+P&&z<=-R-P))||(Math.abs(x-HALL)<=HDW-P&&z>=-R-P-.1&&z<=-R+P+.1)||(Math.abs(x-HALL)<=HW-P&&z>=HEND+P&&z<=-R-P)||(Math.abs(x-BX)<=BDW-P&&z>=R-P-.1&&z<=R+P+.1)||(palace?Math.abs(x-BX)<=(floorY(x,z)>0?PW-.6:PW-2)&&z>=R+P&&z<=PD-P&&!PILLARS.some(([a,b])=>Math.hypot(x-a,z-b)<.85+P)&&!(Math.abs(x-BX)<1.8+P&&z>THRONE_Z-.9&&!(secretOpen()&&z>PD-1.6)):Math.abs(x-BX)<=BW-P&&z>=R+P&&z<=BD-P));
 
 // ---- 계정 ----
 // 첫 계정(id '')은 예전 저장 키를 그대로 써서 기존 진행 상황이 유지됨
@@ -315,14 +321,16 @@ try{
  }
 }catch(_){}
 const accName=()=>ACC.list.find(x=>x.id===ACC.cur).name;
+const secretOpen=()=>bloodCastle&&palace&&!boss&&S.secret;
 // ---- 저장 ----
 const SAVE=saveKey(ACC.cur);
 const MAX_LV=20;
-let S={armor:'',armors:[],gold:0,sword:false,spear:false,hammer:false,rage:false,storm:false,saw:false,scythe:false,hunter:false,bsaw:false,moon:false,redmoon:false,planet:false,goldsword:false,kingsword:false,kills:{scythe:0,storm:0,saw:0,gold:0},eq:'bat',lv:{bat:0,sword:0,spear:0,hammer:0,rage:0,storm:0,saw:0,scythe:0}};
+let S={armor:'',armors:[],gold:0,sword:false,spear:false,hammer:false,rage:false,storm:false,saw:false,scythe:false,hunter:false,bsaw:false,moon:false,redmoon:false,planet:false,goldsword:false,kingsword:false,frost:false,secret:false,bspear:false,bdagger:false,bhammer:false,baxe:false,kills:{scythe:0,storm:0,saw:0,gold:0},eq:'bat',lv:{bat:0,sword:0,spear:0,hammer:0,rage:0,storm:0,saw:0,scythe:0}};
 try{
  const o=JSON.parse(localStorage.getItem(SAVE));
  if(o)S=Object.assign(S,o,{lv:Object.assign({bat:0,sword:0,spear:0,hammer:0,rage:0,storm:0,saw:0,scythe:0},o.lv)})
 }catch(_){}
+if(S.bloodsword)S.secret=true; // 이미 블러드킹을 잡은 적이 있으면 비밀 상점 열림
 if(S.eqx){if(S.eq==='bat')S.eq=S.eqx;delete S.eqx}
 S.kills=Object.assign({scythe:0,storm:0,saw:0,gold:0},S.kills);
 for(const k in S.lv)S.lv[k]=Math.min(MAX_LV,Number(S.lv[k])||0);
@@ -350,7 +358,12 @@ const WEAPONS={
  goldsword:{name:'골든소드',icon:'⚜️',base:30000,step:0,range:3.6},
  kingsword:{name:'킹소드',icon:'👑',base:50000,step:0,range:3.8},
  bloodsword:{name:'블러드소드',icon:'🩸',base:15000,step:0,range:3.6,leech:500},
- anchor:{name:'블러드 앵커',icon:'⚓',base:100000,step:0,range:30}
+ anchor:{name:'블러드 앵커',icon:'⚓',base:100000,step:0,range:30},
+ frost:{name:'빙결대검',icon:'❄️',base:25000,step:0,range:3.8},
+ bspear:{name:'블러드스피어',icon:'🔱',base:18000,step:0,range:5.5,leech:500,noUp:true},
+ bdagger:{name:'블러드대거',icon:'🔪',base:9000,step:0,range:2.8,leech:300,cd:.2,noUp:true},
+ bhammer:{name:'블러드해머',icon:'⚒️',base:40000,step:0,range:3.3,leech:1200,cd:.8,noUp:true},
+ baxe:{name:'블러드액스',icon:'🪓',base:25000,step:0,range:3.5,leech:700,rage:true,noUp:true}
 };
 if(!WEAPONS[S.eq])S.eq=S.goldsword?'goldsword':'bat';
 const dmg=(k,lv)=>{
@@ -374,7 +387,9 @@ const STORM_PRICE=7000;
 const SAW_PRICE=2000;
 const MOON_PRICE=15000;
 const REDMOON_PRICE=15000;
-const REDMOON_ULT_HITS=20;
+const REDMOON_ULT_HITS=45;
+const MOON_KILL_WAVE=8; // 5타마다 참격, 8번째 참격(40타)이 즉살
+const FROST_PRICE=20000,FROST_FREEZE_HITS=10,FROST_FREEZE_SEC=2,FROST_SLOW_SEC=2,FROST_SLOW=.5,ICE=[.55,.85,1];
 const PLANET_PRICE=10000000;
 const PLANET_ULT_HITS=15;
 const PLANET_KILLS=150; // 전설무기별 강화보스 처치 수
@@ -423,9 +438,9 @@ let bleedLeft=0,bleedTimer=0,rageBleed=0,rageBleedT=0; // rageBleed: 광폭화 �
 function resetDot(){dotTimer=0;dotTicksLeft=0;dotPerTick=0;bleedLeft=0;bleedTimer=0;rageBleed=0;rageBleedT=0}
 const VOID=[.05,.01,.09],PURPLE=[.66,.25,1],MOONLIGHT=[1,.86,1.1];
 const CRIMSON_DARK=[.14,.01,.03],CRIMSON=[1,.18,.24],CRIMSON_CORE=[1,.84,.86];
-function currentCd(){return S.eq==='rage'?rageCd:(S.eq==='scythe'?.3:(S.eq==='planet'?.1:(S.eq==='anchor'?.2:.45)))}
+function currentCd(){if(WEAPONS[S.eq].cd)return WEAPONS[S.eq].cd;return S.eq==='rage'?rageCd:(S.eq==='scythe'?.3:(S.eq==='planet'?.1:(S.eq==='anchor'?.2:.45)))}
 function ownedList(){
- return ['bat',...(S.sword?['sword']:[]),...(S.spear?['spear']:[]),...(S.hammer?['hammer']:[]),...(S.rage?['rage']:[]),...(S.storm?['storm']:[]),...(S.saw?['saw']:[]),...(S.scythe?['scythe']:[]),...(S.hunter?['hunter']:[]),...(S.bsaw?['bsaw']:[]),...(S.moon?['moon']:[]),...(S.redmoon?['redmoon']:[]),...(S.planet?['planet']:[]),...(S.goldsword?['goldsword']:[]),...(S.kingsword?['kingsword']:[]),...(S.bloodsword?['bloodsword']:[]),...(S.anchor?['anchor']:[])];
+ return ['bat',...(S.sword?['sword']:[]),...(S.spear?['spear']:[]),...(S.hammer?['hammer']:[]),...(S.rage?['rage']:[]),...(S.storm?['storm']:[]),...(S.saw?['saw']:[]),...(S.scythe?['scythe']:[]),...(S.hunter?['hunter']:[]),...(S.bsaw?['bsaw']:[]),...(S.moon?['moon']:[]),...(S.redmoon?['redmoon']:[]),...(S.planet?['planet']:[]),...(S.goldsword?['goldsword']:[]),...(S.kingsword?['kingsword']:[]),...(S.bloodsword?['bloodsword']:[]),...(S.anchor?['anchor']:[]),...(S.frost?['frost']:[]),...['bspear','bdagger','bhammer','baxe'].filter(k=>S[k])];
 }
 function say(t,sec){$('msg').textContent=t;msgT=sec||1.4}
 function hud(){
@@ -433,14 +448,15 @@ function hud(){
  $('gold').textContent='💰 '+S.gold.toLocaleString()+' 골드'+(armor()?'\n🛡️ '+armor().name:'');
  const owned=ownedList();
  const rageTag=(S.eq==='rage'?(rageMaxTimer>0?' [MAX '+rageMaxTimer.toFixed(1)+'s]':' ['+rageCd.toFixed(1)+'s]'):'');
- const moonTag=S.eq==='moon'?' ['+moonCount+'/5 · 참격 '+ilseom+'/5]':'';
+ const moonTag=S.eq==='moon'?' ['+moonCount+'/5 · 참격 '+ilseom+'/'+MOON_KILL_WAVE+']':'';
  const redMoonTag=S.eq==='redmoon'?' ['+redCount+'/'+REDMOON_ULT_HITS+']':'';
  const planetTag=S.eq==='planet'?' ['+planetCount+'/'+PLANET_ULT_HITS+']':'';
  const kingTag=S.eq==='kingsword'?' ['+kingCount+'/25]':(S.eq==='goldsword'?' ['+goldCount+'/15]':(S.eq==='anchor'?' ['+anchorCount+'/20]':''));
- $('swap').textContent=WEAPONS[S.eq].icon+' '+WEAPONS[S.eq].name+(S.lv[S.eq]?' +'+S.lv[S.eq]:'')+rageTag+moonTag+redMoonTag+planetTag+kingTag+(owned.length>1?' (교체)':'');
+ const frostTag=S.eq==='frost'?' ['+frostCount+'/'+FROST_FREEZE_HITS+']':'';
+ $('swap').textContent=WEAPONS[S.eq].icon+' '+WEAPONS[S.eq].name+(S.lv[S.eq]?' +'+S.lv[S.eq]:'')+rageTag+moonTag+redMoonTag+planetTag+kingTag+frostTag+(owned.length>1?' (교체)':'');
  $('hp').firstChild.style.width=(100*Math.max(0,hp)/maxHp())+'%';$('hp').lastChild.textContent='HP '+Math.max(0,hp)+' / '+maxHp();
  $('bhp').hidden=!boss;
- if(boss){$('bhp').firstChild.style.width=(100*boss.hp/boss.t.hp)+'%';$('bhp').lastChild.textContent=(boss.t.short||boss.t.name)+(sealed()?' 🔒':' ')+Math.ceil(boss.hp)}
+ if(boss){$('bhp').firstChild.style.width=(100*boss.hp/boss.t.hp)+'%';$('bhp').lastChild.textContent=(boss.t.short||boss.t.name)+(sealed()?' 🔒':boss.frozen>0?' ❄️':' ')+Math.ceil(boss.hp)}
  $('resummon').hidden=!modal.hidden||!!boss||bloodPend>0||lastBossIdx===null;
  if(!$('resummon').hidden)$('resummon').textContent='다시 소환 ('+(BOSSES[lastBossIdx].short||BOSSES[lastBossIdx].name)+')';
  const showRage=(S.eq==='rage')&&(rageCd<.45||rageMaxTimer>0);
@@ -851,7 +867,7 @@ function drawKing(){
  let sit=0;
  if(it){const u=it.t<0?0:clamp01((it.t-.9)/1.3);sit=1-u*u*(3-2*u)}
  const B=mul(T(boss.x,(palace?daisY(boss.z):0)+(anchorGrab&&anchorGrab.lift||0),boss.z),mul(Ry(boss.face),Sc(size,size,size)));
- const col=boss.flash>0?[1,1,1]:boss.t.color,hip=.9-.45*sit;
+ const col=boss.flash>0?[1,1,1]:boss.frozen>0?ICE:boss.t.color,hip=.9-.45*sit;
  for(const x of [-.22,.22]){
   const leg=mul(B,mul(T(x,hip,0),Rx(-Math.PI/2*sit)));part(leg,0,-.225,0,.3,.48,.3,DARK);
   const shin=mul(leg,mul(T(0,-.45,0),Rx(Math.PI/2*sit)));part(shin,0,-.225,0,.3,.45,.3,DARK);
@@ -1043,15 +1059,25 @@ function drawThings(mat){
  part(I,KX,.55,KZ,.35,1.1,.35,[.5,.5,.55]);part(I,KX,1.4,KZ,1.15,.75,.45,DARK);
  if(palace)drawPalace(mat);
  if(bloodCastle&&palace)drawLevers();
+ if(secretOpen()){ // 왕좌 뒤의 두건 쓴 상인
+  const M=mul(T(BX,DAIS,PD-.9),Ry(Math.PI/2)),hood=[.1,0,.02],red=[1,.12,.1];
+  figure(M,hood,-.15);part(M,0,2.42,-.02,.72,.18,.7,hood);part(M,0,2.12,-.3,.72,.66,.12,hood);for(const x of [-.34,.34])part(M,x,2.1,0,.1,.64,.62,hood);
+  for(const x of [-.13,.13])part(M,x,2.16,.31,.1,.07,.03,red);
+  for(const x of [-1.1,1.1]){const y=DAIS+1.5+.12*Math.sin(performance.now()/300+x);part(I,BX+x,y,PD-.55,.1,.9,.06,[.7,0,.03]);part(I,BX+x,y-.55,PD-.55,.3,.07,.1,[.15,.02,.03]);part(I,BX+x,y+.6,PD-.55,.2,.2,.12,red)}
+ }
  if(boss&&boss.t.king)drawKing();
  else if(boss){
   const B=mul(T(boss.x,anchorGrab&&anchorGrab.lift||0,boss.z),mul(Ry(boss.face),Sc(boss.t.size,boss.t.size,boss.t.size)));
-  const col=boss.flash>0?[1,1,1]:boss.t.color;
+  const col=boss.flash>0?[1,1,1]:boss.frozen>0?ICE:boss.t.color;
   let a=-.3;if(boss.wind>0)a=-.3-3*Math.min(1,(.7-boss.wind)/.45);else if(boss.swing>0)a=-.8-2.5*(boss.swing/.22);
   const A=figure(B,col,a);
   part(A,0,-.78,.45,.15,.15,.9,WOOD);part(A,0,-.78,1.02,.27,.27,.55,WOOD);
   if(boss.t.size>1){part(B,-.2,2.5,0,.12,.3,.12,GOLD);part(B,.2,2.5,0,.12,.3,.12,GOLD)}
   if(boss.t.size>1.4)part(B,0,2.56,0,.14,.42,.14,GOLD);
+ }
+ if(boss&&boss.frozen>0){ // 발밑에서 솟은 얼음 결정
+  const z=boss.t.size,y=palace?daisY(boss.z):0;
+  for(let i=0;i<9;i++){const a=i/9*Math.PI*2,h=(.5+(i%3)*.3)*z,x=boss.x+Math.cos(a)*.75*z,bz=boss.z+Math.sin(a)*.75*z;part(I,x,y+h/2,bz,.2*z,h,.2*z,ICE);part(I,x,y+h+.08,bz,.09*z,.2,.09*z,[.93,.98,1])}
  }
  drawBolts();
  drawIngots();
@@ -1110,6 +1136,7 @@ function drawSaw(){
   }
  }
 }
+const isSpear=()=>S.eq==='spear'||S.eq==='bspear';
 function drawWeapon(aspect){
  gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,16,0);gl.vertexAttribPointer(al,1,gl.FLOAT,false,16,12);
@@ -1117,9 +1144,9 @@ function drawWeapon(aspect){
  gl.uniformMatrix4fv(um,false,new Float32Array([fx,0,0,0,0,fy,0,0,0,0,-1.002,-1,0,0,-.1001,0]));
  const dur=Math.min(.3,Math.max(.08,currentCd()*.85));
  const k=swing<dur?Math.sin(Math.PI*swing/dur):0;
- const hx=(aspect<1?.42:.55)-(S.eq==='spear'?0:.4*k),hy=aspect<1?-.62:-.52;
- const hz=S.eq==='spear'?-1.15-.65*k:-1.15;
- const M=S.eq==='spear'
+ const hx=(aspect<1?.42:.55)-(isSpear()?0:.4*k),hy=aspect<1?-.62:-.52;
+ const hz=isSpear()?-1.15-.65*k:-1.15;
+ const M=isSpear()
   ?mul(T(hx,hy,hz),mul(Rz(-.15),Rx(-1.25)))
   :mul(T(hx,hy,hz),mul(Rz(-.22+.9*k),Rx(-.35-1.15*k)));
  if(isSaw(S.eq)){drawSaw();return}
@@ -1154,6 +1181,17 @@ function drawWeapon(aspect){
   part(M,0,.9,0,.3,.09,.09,IR);part(M,0,.99,0,.08,.12,.07,ED);for(const s of [-1,1]){part(M,s*.19,.83,0,.14,.1,.09,IR);part(M,s*.27,.73,0,.09,.16,.09,IR);part(M,s*.27,.6,0,.14,.1,.07,ED);part(M,s*.27,.53,0,.06,.08,.06,ED)}
   return;
  }
+ if(S.eq==='frost'){ // 넓은 얼음 대검
+  part(M,0,-.02,0,.07,.34,.07,[.08,.16,.3]);part(M,0,-.22,0,.12,.09,.12,ICE);
+  part(M,0,.19,0,.46,.09,.12,[.2,.42,.68]);for(const s of [-1,1])part(M,s*.23,.26,0,.07,.14,.07,ICE);
+  part(M,0,.68,0,.22,.9,.045,ICE);part(M,0,.68,0,.06,.86,.056,[.95,.99,1]);part(M,0,1.17,0,.14,.1,.045,ICE);part(M,0,1.25,0,.06,.08,.04,[.95,.99,1]);
+  return;
+ }
+ const BR=[.75,.01,.05],BD2=[.16,.02,.03],BL=[1,.2,.2];
+ if(S.eq==='bspear'){part(M,0,.45,0,.06,1.2,.06,BD2);part(M,0,1.05,0,.2,.06,.07,BR);part(M,0,1.24,0,.13,.34,.05,BR);part(M,0,1.24,0,.035,.32,.062,BL);part(M,0,1.45,0,.05,.12,.04,BL);return}
+ if(S.eq==='bdagger'){part(M,0,.05,0,.06,.2,.06,BD2);part(M,0,.17,0,.22,.05,.09,BR);part(M,0,.38,0,.09,.38,.035,BR);part(M,0,.38,0,.025,.36,.045,BL);part(M,0,.6,0,.045,.09,.03,BL);return}
+ if(S.eq==='bhammer'){part(M,0,.42,0,.09,.86,.09,BD2);part(M,0,.9,0,.54,.32,.32,BR);for(const s of [-1,1])part(M,s*.29,.9,0,.07,.36,.36,BD2);part(M,0,.9,0,.12,.34,.34,BL);return}
+ if(S.eq==='baxe'){part(M,0,.4,0,.07,.95,.07,BD2);for(const s of [-1,1]){part(M,s*.15,.82,0,.22,.2,.05,BR);part(M,s*.29,.82,0,.08,.44,.04,BR);part(M,s*.34,.82,0,.025,.48,.045,BL)}part(M,0,.95,0,.07,.18,.07,BL);return}
  if(S.eq==='goldsword'){
   part(M,0,.02,0,.065,.28,.065,[.45,.28,.05]);part(M,0,-.14,0,.11,.08,.11,[1,.84,.3]);
   part(M,0,.19,0,.36,.09,.13,[.86,.62,.1]);part(M,0,.215,0,.26,.05,.14,[1,.9,.45]);
@@ -1225,13 +1263,14 @@ function drawWeapon(aspect){
 }
 // ---- 전투 ----
 const inBoss=()=>cam.z>R+.1;
-function resetBoss(){if(!boss)return;Object.assign(boss,{x:BX,z:boss.t.king?THRONE_Z:R+12,hp:boss.t.hp,wind:0,swing:0,cd:1,face:Math.PI,flash:0,intro:boss.t.king?{t:-1}:null,idle:0,warn:0,tent:null,tentCd:1.5,thrust:null,needThrust:false,rain:null,rainCd:6+Math.random()*3,exec:null,levers:[false,false],spears:[],spikes:[],spearCd:2,spikeCd:4,lead:false,px:null,pz:null});ingots.length=0;resetDot();pendingHits=[]}
+function resetBoss(){if(!boss)return;Object.assign(boss,{x:BX,z:boss.t.king?THRONE_Z:R+12,hp:boss.t.hp,wind:0,swing:0,cd:1,face:Math.PI,flash:0,intro:boss.t.king?{t:-1}:null,idle:0,warn:0,tent:null,tentCd:1.5,thrust:null,needThrust:false,rain:null,rainCd:6+Math.random()*3,exec:null,levers:[false,false],spears:[],spikes:[],spearCd:2,spikeCd:4,lead:false,px:null,pz:null,frozen:0,chill:0});ingots.length=0;resetDot();pendingHits=[]}
 const rising=()=>!!(boss&&boss.intro&&boss.intro.t>=0);
 const doomed=()=>!!(boss&&boss.exec);
 const pulled=()=>!!(boss&&boss.tent&&boss.tent.done);
+let frostCount=0;
 let ingots=[],goldCount=0; // 골든소드 금주괴
 function playerDie(msg){
- boss=null;resetDot();resetRage();pendingHits=[];wave=null;ult=null;redUlt=null;planetUlt=null;kingUlt=null;kingDrain=null;kingBeamLeft=0;kingGoldRoom=0;moons.length=0;bolts.length=0;lasers.length=0;darkT=0;$('eclipse').hidden=true;$('dark').style.opacity=0;cam.x=0;cam.z=6;cam.yaw=0;cam.pitch=0;camY=0;bloodCastle=false;hp=maxHp();wasIn=false;moonCount=0;ilseom=0;redCount=0;planetCount=0;kingCount=0;goldCount=0;anchorCount=0;anchorGrab=null;anchorShot=null;anchorUlt=null;say(msg,2.8);
+ boss=null;resetDot();resetRage();pendingHits=[];wave=null;ult=null;redUlt=null;planetUlt=null;kingUlt=null;kingDrain=null;kingBeamLeft=0;kingGoldRoom=0;moons.length=0;bolts.length=0;lasers.length=0;darkT=0;$('eclipse').hidden=true;$('dark').style.opacity=0;cam.x=0;cam.z=6;cam.yaw=0;cam.pitch=0;camY=0;bloodCastle=false;hp=maxHp();wasIn=false;moonCount=0;ilseom=0;redCount=0;planetCount=0;kingCount=0;goldCount=0;frostCount=0;anchorCount=0;anchorGrab=null;anchorShot=null;anchorUlt=null;say(msg,2.8);
 }
 function hurtPlayer(n){
  const a=armor(),taken=Math.round(n*(1-(a?a.cut:0)));hp-=taken;hurtT=.45;if(boss)boss.idle=0;
@@ -1312,8 +1351,10 @@ function kingReward(by){ // 처음엔 골든소드, 골든소드로 잡을 때�
  let note='';
  if(boss&&boss.t.blood){
   const k=Math.random()<.1?'anchor':'bloodsword';
-  if(!S[k]){S[k]=true;S.eq=k;return ' · '+WEAPONS[k].icon+' '+WEAPONS[k].name+' 획득!'}
-  return ' · '+WEAPONS[k].name+' (이미 있음)';
+  S.secret=true;
+  const hint=' · 🕯️ 왕좌 뒤가 열렸다';
+  if(!S[k]){S[k]=true;S.eq=k;return ' · '+WEAPONS[k].icon+' '+WEAPONS[k].name+' 획득!'+hint}
+  return ' · '+WEAPONS[k].name+' (이미 있음)'+hint;
  }
  if(by==='goldsword'&&!S.kingsword){
   if(Math.random()<KING_DROP){S.kingsword=true;S.eq='kingsword';note=' · 👑 킹소드 획득!'}
@@ -1326,6 +1367,7 @@ function applyDamage(n,label,src){
  if(!boss||boss.intro||boss.exec)return;
  if(sealed()){say('🔒 봉인! 선반 위 레버 2개를 내려요',.9);return}
  boss.idle=0;
+ if(boss.frozen>0){n*=2;if(label)label=label.replace(/\d+$/,n)} // 얼어 있으면 2배
  const boost=armor()&&armor().boost;
  if(boost){n=Math.round(n*(1+boost));if(label)label=label.replace(/\d+$/,n)}
  if(boss.t.cut)n=Math.max(1,Math.round(n*(1-boss.t.cut)));
@@ -1345,8 +1387,8 @@ function applyDamage(n,label,src){
   say(boss.t.name+' 처치! +'+boss.t.reward+' 골드'+note,3);boss=null;resetDot();pendingHits=[];hp=maxHp()}
  hud();
 }
-// 흑월도: 직선 참격. 5타째는 일직선 흑월참격, 참격 5번째는 즉사 컷신
-// 적월도: 흑월도와 같은 스탯. 20타마다 赤月一閃 즉사 컷신
+// 흑월도: 직선 참격. 5타째는 일직선 흑월참격, 8번째 참격(40타)은 즉사 컷신
+// 적월도: 흑월도와 같은 스탯. 45타마다 赤月一閃 즉사 컷신
 let moons=[],moonCount=0,ilseom=0,redCount=0,planetCount=0,kingCount=0,darkT=0,wave=null,ult=null,redUlt=null,planetUlt=null,kingUlt=null,lasers=[];
 let kingDrain=null,kingBeamLeft=0,kingBeamCd=0,kingGoldRoom=0;
 const KING_SKILL1=5,KING_SKILL2=25,KING_BEAM_DMG=10000,KING_BEAM_TICKS=100,KING_BEAM_GAP=.05,KING_ULT_FIRE=6.4,KING_ULT_END=7.4;
@@ -1382,7 +1424,7 @@ function moonHit(){
  if(d>1.2&&(-Math.sin(cam.yaw)*dx-Math.cos(cam.yaw)*dz)/d<.35)return;
  if(!ready){moonCount++;darkT=.3;moonArc(false,false);applyDamage(dmg('moon'),'-'+dmg('moon'),'moon');hud();return}
  moonCount=0;ilseom++;
- wave={x:cam.x+ux*.8,z:cam.z+uz*.8,dx:ux,dz:uz,yaw:Math.atan2(-ux,-uz),dist:0,t:0,hit:false,target:boss,kill:ilseom>=5};
+ wave={x:cam.x+ux*.8,z:cam.z+uz*.8,dx:ux,dz:uz,yaw:Math.atan2(-ux,-uz),dist:0,t:0,hit:false,target:boss,kill:ilseom>=MOON_KILL_WAVE};
  if(wave.kill)ilseom=0;
  darkT=.6;say('흑월참격!',1);hud();
 }
@@ -1532,7 +1574,7 @@ function drawMoonScene(g,w,h,t){
  }
  g.globalAlpha=1;
 }
-// 적월도 20타 컷신: 묵직한 박자로 진행 (흰달 홀드 → 혈월 침식 → 균열 → 파열 → 한자 한 글자씩 → 참격 한 방씩 → 섬광)
+// 적월도 45타 컷신: 묵직한 박자로 진행 (흰달 홀드 → 혈월 침식 → 균열 → 파열 → 한자 한 글자씩 → 참격 한 방씩 → 섬광)
 function drawRedUlt(g,w,h,t){
  g.clearRect(0,0,w,h);
  const x=w/2,y=h*.44,r=Math.min(w,h)*.27;
@@ -2872,7 +2914,7 @@ function hit(){
  const dx=boss.x-cam.x,dz=boss.z-cam.z,d=Math.hypot(dx,dz),w=WEAPONS[S.eq];
  if(d-.5*boss.t.size>w.range)return;
  if(d>1.2&&(-Math.sin(cam.yaw)*dx-Math.cos(cam.yaw)*dz)/d<.35)return;
- const n=dmg(S.eq);
+ const n=dmg(S.eq)*(w.rage&&hp<=maxHp()*.5?2:1);
  if(S.eq==='storm'){
   const each=Math.round(n/3);
   const bx=boss.x,bz=boss.z,size=boss.t.size;
@@ -2904,10 +2946,19 @@ function hit(){
   }
  }
  applyDamage(n,'-'+n);
+ if(S.eq==='frost'){frostHit();hud()}
  if(S.eq==='goldsword'&&boss&&!boss.intro&&!boss.exec&&++goldCount>=15){ // 15타: 골든레인
   goldCount=0;goldBarrage(boss);
  }
  if(S.eq==='goldsword')hud();
+}
+// 빙결대검: 때리면 둔화, 10타째에 빙결. 얼어 있는 동안의 타격은 다음 빙결에 안 셈
+function frostHit(){
+ if(!boss||boss.intro||boss.exec||sealed()||boss.frozen>0)return;
+ boss.chill=FROST_SLOW_SEC;
+ if(++frostCount>=FROST_FREEZE_HITS){
+  frostCount=0;boss.frozen=FROST_FREEZE_SEC;boss.wind=0;boss.swing=0;boss.tent=null;say('❄️ 빙결! 데미지 2배',1.2);
+ }
 }
 let wasIn=false,regenT=0;
 function fight(dt){
@@ -2980,6 +3031,8 @@ function fight(dt){
  if(!boss)return;
  boss.flash-=dt;
  if(!here||!modal.hidden||moonBusy()||anchorGrab)return;
+ if(boss.frozen>0){boss.frozen-=dt;if(boss.frozen<=0)hud();return} // 빙결: 아무것도 못 함
+ if(boss.chill>0){boss.chill-=dt;dt*=FROST_SLOW} // 둔화: 이동과 공격이 절반 속도
  if(boss.intro){ // 왕좌에 앉아 있다가 다가가면 일어남
   const it=boss.intro;
   if(it.t<0){
@@ -3096,14 +3149,41 @@ const SPOTS=[
  {label:'전설 상인과 거래',title:'전설무기상점',near:()=>Math.hypot(cam.x-HALL,cam.z-LZ)<2.8,draw:()=>drawShop(true)},
  {label:'갑옷 상인과 거래',title:'갑옷상점',near:()=>Math.hypot(cam.x-ARMOR,cam.z-AZ)<2.8,draw:drawArmor},
  {label:'보스 소환',title:'보스 소환',near:()=>Math.hypot(cam.x-KX,cam.z-KZ)<2.2,draw:drawKiosk},
+ {label:'비밀 상인과 거래',title:'🕯️ 비밀 상점',near:()=>secretOpen()&&Math.hypot(cam.x-BX,cam.z-(PD-.9))<3.2&&cam.z>PD-1.8,draw:drawSecret},
  {label:'레버 내리기',near:leverNear(0),act:()=>pullLever(0)},
  {label:'레버 내리기',near:leverNear(1),act:()=>pullLever(1)}
 ];
 const spot=()=>SPOTS.find(p=>p.near());
 function button(text,off,fn){const b=document.createElement('button');b.className='buy';b.textContent=text;b.disabled=off;b.onclick=fn;$('body').appendChild(b)}
+// 손가락 끌기 스크롤: 세로 폰에서는 화면이 90도 돌아가 있어서 기본 스크롤이 안 되므로 직접 처리
+{
+ const box=$('body');let drag=null,dragged=false,fling=0;
+ box.addEventListener('pointerdown',e=>{
+  cancelAnimationFrame(fling);dragged=false;
+  if(e.pointerType==='mouse')return;
+  const y=gamePoint(e).y;drag={id:e.pointerId,y0:y,y,top:box.scrollTop,t:e.timeStamp,v:0,moved:false};
+ });
+ addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const y=gamePoint(e).y;
+  if(Math.abs(y-drag.y0)>8)drag.moved=true;
+  if(!drag.moved)return;
+  box.scrollTop=drag.top-(y-drag.y0);
+  drag.v=(drag.y-y)/Math.max(1,e.timeStamp-drag.t);drag.y=y;drag.t=e.timeStamp;
+ });
+ for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  dragged=drag.moved;
+  let v=dragged&&e.timeStamp-drag.t<80?drag.v*16:0; // 튕기면 조금 더 미끄러짐
+  const glide=()=>{if(Math.abs(v)<.5||modal.hidden)return;box.scrollTop+=v;v*=.94;fling=requestAnimationFrame(glide)};
+  drag=null;glide();
+ });
+ // 끌어서 스크롤한 것은 누른 것으로 치지 않음 (실수 구매 방지)
+ box.addEventListener('click',e=>{if(dragged){dragged=false;e.preventDefault();e.stopPropagation()}},true);
+}
 function drawForge(){
  const k=S.eq,w=WEAPONS[k],lv=S.lv[k];
- if(k==='hunter'||k==='bsaw'||k==='moon'||k==='redmoon'||k==='planet'||k==='goldsword'||k==='kingsword'||k==='bloodsword'||k==='anchor'){$('body').innerHTML=`<div class="row"><div class="slot"><span>${w.icon}</span>${w.name}<br>데미지 ${dmg(k)}</div></div><div class="subnote">${w.name}은(는) 강화할 수 없어요.</div>`;return}
+ if(k==='hunter'||k==='bsaw'||k==='moon'||k==='redmoon'||k==='planet'||k==='goldsword'||k==='kingsword'||k==='bloodsword'||k==='anchor'||k==='frost'||w.noUp){$('body').innerHTML=`<div class="row"><div class="slot"><span>${w.icon}</span>${w.name}<br>데미지 ${dmg(k)}</div></div><div class="subnote">${w.name}은(는) 강화할 수 없어요.</div>`;return}
  if(lv>=MAX_LV){
   $('body').innerHTML=`<div class="row"><div class="slot"><span>${w.icon}</span>${w.name} +${lv} (MAX)<br>데미지 ${dmg(k,lv)}</div></div><div class="subnote">최대 강화(+20)에 도달했습니다.</div>`;
   return;
@@ -3121,7 +3201,18 @@ function drawForge(){
   say('강화 성공! +'+S.lv[k],1.5);
  });
 }
+// 블러드 성 비밀 상점 (블러드킹을 잡으면 열림)
+function goSecret(){
+ closeModal();boss=null;bloodPend=0;resetDot();pendingHits=[];
+ palace=true;bloodCastle=true;cam.x=BX+2.7;cam.z=PD-.9;cam.yaw=Math.PI/2;cam.pitch=0;camY=0;hud();
+}
+function goHome(){closeModal();cam.x=0;cam.z=6;cam.yaw=0;cam.pitch=0;camY=0}
+function drawSecret(){drawShop('secret');button('🚪 하얀 방으로 돌아가기',false,goHome)}
 const SHOP_ITEMS=[
+ {key:'bspear',icon:'🔱',name:'블러드스피어',price:20000,secret:true,extra:()=>'<br>긴 사거리<br>타격 흡혈 500',boughtMsg:'블러드스피어를 샀어요!'},
+ {key:'bdagger',icon:'🔪',name:'블러드대거',price:21000,secret:true,extra:()=>'<br>공속 0.2초<br>타격 흡혈 300',boughtMsg:'블러드대거를 샀어요!'},
+ {key:'bhammer',icon:'⚒️',name:'블러드해머',price:23000,secret:true,extra:()=>'<br>공속 0.8초<br>타격 흡혈 1200',boughtMsg:'블러드해머를 샀어요!'},
+ {key:'baxe',icon:'🪓',name:'블러드액스',price:25000,secret:true,extra:()=>'<br>타격 흡혈 700<br>체력 절반 이하 2배',boughtMsg:'블러드액스를 샀어요!'},
  {key:'sword',icon:'🗡️',name:'검',price:SWORD_PRICE,extra:()=>'',boughtMsg:'검을 샀어요!'},
  {key:'spear',icon:'🔱',name:'창',price:SPEAR_PRICE,extra:()=>`<br>도트 ${dotTotal('spear')}/5초`,boughtMsg:'창을 샀어요!'},
  {key:'hammer',icon:'🔨',name:'망치',price:HAMMER_PRICE,extra:()=>'',boughtMsg:'망치를 샀어요!'},
@@ -3129,10 +3220,11 @@ const SHOP_ITEMS=[
  {key:'storm',icon:'⚡',name:'스톰브레이커',price:STORM_PRICE,tier:'S티어',legend:true,extra:()=>'<br>3연타 번개',boughtMsg:'스톰브레이커를 샀어요!'},
  {key:'saw',icon:'🪚',name:'풀충전 전기톱',price:SAW_PRICE,extra:()=>`<br>꾹 누르면 ${sawGap(0)}초마다`,boughtMsg:'풀충전 전기톱을 샀어요!'},
  {key:'hunter',icon:'⚔️',name:'헌터블레이드',price:HUNTER_PRICE,legend:true,locked:()=>!hunterOpen(),progress:hunterProgress,extra:()=>hunterOpen()?'':'<br>🔒 '+hunterProgress().replace(' · ','<br>'),boughtMsg:'헌터블레이드를 샀어요!'},
- {key:'moon',icon:'🌑',name:'흑월도',price:MOON_PRICE,legend:true,extra:()=>'<br>직선 참격<br>참격 5번 즉사',boughtMsg:'흑월도를 샀어요!'},
+ {key:'moon',icon:'🌑',name:'흑월도',price:MOON_PRICE,legend:true,extra:()=>'<br>직선 참격<br>40타 즉사',boughtMsg:'흑월도를 샀어요!'},
  {key:'redmoon',icon:'🌕',name:'적월도',price:REDMOON_PRICE,tier:'S티어',legend:true,extra:()=>`<br>${REDMOON_ULT_HITS}타 赤月一閃<br>붉은 달 즉사`,boughtMsg:'적월도를 샀어요!'},
  {key:'bsaw',icon:'🪚',name:'광폭화 전기톱',price:BSAW_PRICE,legend:true,locked:()=>!bsawOpen(),progress:bsawProgress,extra:()=>bsawOpen()?'<br>0.1초 · 출혈':'<br>🔒 풀충전 톱으로<br>'+bsawProgress(),boughtMsg:'광폭화 전기톱을 샀어요!'},
  {key:'scythe',icon:'🩸',name:'흡혈낫',price:SCYTHE_PRICE,tier:'S티어',legend:true,extra:()=>`<br>공속 0.3초<br>+${MAX_LV}에 출혈·흡혈`,boughtMsg:'흡혈낫을 샀어요!'},
+ {key:'frost',icon:'❄️',name:'빙결대검',price:FROST_PRICE,tier:'S티어',legend:true,extra:()=>`<br>타격 시 둔화<br>${FROST_FREEZE_HITS}타 빙결 ${FROST_FREEZE_SEC}초<br>빙결 중 2배`,boughtMsg:'빙결대검을 샀어요!'},
  {key:'planet',icon:'🪐',name:'행성파괴자',price:PLANET_PRICE,tier:'S티어',legend:true,extra:()=>`<br>레일건 ${dmg('planet')}<br>${PLANET_ULT_HITS}타 행성파괴`,boughtMsg:'행성파괴자를 샀어요!'}
 ];
 function buyShopItem(item){
@@ -3142,10 +3234,11 @@ function buyShopItem(item){
  S.lv[item.key]=0;
  S.eq=item.key;
  if(item.key==='rage')resetRage();
- save();hud();drawShop(!!item.legend);say(item.boughtMsg);
+ save();hud();if(item.secret)drawSecret();else drawShop(!!item.legend);say(item.boughtMsg);
 }
 function drawShop(legend){
- const items=SHOP_ITEMS.filter(i=>!!i.legend===legend);
+ const items=SHOP_ITEMS.filter(i=>legend==='secret'?i.secret:!i.secret&&!!i.legend===legend);
+ const at=$('body').scrollTop;
  $('body').innerHTML='';
  const row=document.createElement('div');
  row.className='row';
@@ -3170,8 +3263,10 @@ function drawShop(legend){
    ()=>buyShopItem(item)
   );
  });
+ $('body').scrollTop=at;
 }
 function drawArmor(){
+ const at=$('body').scrollTop;
  $('body').innerHTML='';
  const row=document.createElement('div');row.className='row';
  ARMORS.forEach(a=>{
@@ -3186,9 +3281,11 @@ function drawArmor(){
   row.appendChild(card);
  });
  $('body').appendChild(row);
+ $('body').scrollTop=at;
 }
 function drawKiosk(){
  $('body').innerHTML='';
+ if(S.secret)button('🕯️ 블러드 성 비밀 상점 가기',false,goSecret);
  BOSSES.forEach((b,i)=>b.blood||button(b.name+' — HP '+b.hp+' · 공격 '+b.atk+(b.cut?' · 피감 '+Math.round(b.cut*100)+'%':'')+' · 보상 '+b.reward+'G'+(b.king?' · 골든소드 · 처치 시 50% 블러드킹':''),false,()=>{closeModal();summon(i)}));
 }
 // ---- 계정 창 ----
@@ -3251,7 +3348,7 @@ function openModal(){
  $('title').textContent=p.title;p.draw();showModal();
 }
 function showModal(){
- modal.hidden=false;use.hidden=true;$('resummon').hidden=true;atkHeld=false;mouseHeld=false;
+ modal.hidden=false;$('body').scrollTop=0;use.hidden=true;$('resummon').hidden=true;atkHeld=false;mouseHeld=false;
  for(const k in keys)keys[k]=false;joy.id=null;joy.x=joy.y=0;knob.style.transform='';
  if(document.pointerLockElement)document.exitPointerLock();
 }
